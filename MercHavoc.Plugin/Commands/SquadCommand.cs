@@ -51,7 +51,7 @@ internal static class SquadCommand
             squad.Squadmates.Count == 0 ? "No squadmates" : $"Squadmates: {string.Join(", ", squad.Squadmates.Select(Name))}",
             $"Active unit: {UnitBay.ActiveUnit?.ToString() ?? "none"}"
         };
-        lines.AddRange(SquadDeployment.Deployed.Select(d => $"In the field: #{d.UnitId} {d.Ally.Describe()}"));
+        lines.AddRange(SquadDeployment.Deployed.Select(d => $"In the field: #{d.UnitId} with {SquadDeployment.Describe(SquadDeployment.CrewOf(d.UnitId))} {d.Ally.Describe()}"));
         if (SquadDeployment.LastReport is { } report)
             lines.Add($"Last report: {SquadDeployment.Describe(report)}");
         return string.Join("\n", lines);

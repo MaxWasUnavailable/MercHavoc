@@ -49,20 +49,33 @@ internal sealed class RosterEntry(UnitInstance unit, DeployRefusal refusal, int?
     public int? Threat => Value is { } value ? PriceThreat.Of(value) : null;
 }
 
-/// <summary>What is dragged on the squad selection: a roster unit or a filled slot.</summary>
-internal sealed class DragSource(int? unitId, int? slot)
+/// <summary>What is dragged on the squad selection: a roster unit, a filled slot's unit, a pilot or the base crew.</summary>
+internal sealed class DragSource
 {
-    /// <summary>The roster unit dragged, or null.</summary>
-    public int? UnitId { get; } = unitId;
+    private DragSource()
+    {
+    }
 
-    /// <summary>The slot dragged, or null.</summary>
-    public int? Slot { get; } = slot;
+    /// <summary>The base crew.</summary>
+    public static DragSource BaseCrew { get; } = new();
+
+    /// <summary>The roster unit dragged, or null.</summary>
+    public int? UnitId { get; private init; }
+
+    /// <summary>The slot whose unit is dragged, or null.</summary>
+    public int? Slot { get; private init; }
+
+    /// <summary>The pilot dragged, from the list or their seat, or null.</summary>
+    public int? PilotId { get; private init; }
 
     /// <summary>A roster unit.</summary>
-    public static DragSource Roster(int unitId) => new(unitId, null);
+    public static DragSource Roster(int unitId) => new() { UnitId = unitId };
 
     /// <summary>A slot's unit.</summary>
-    public static DragSource FromSlot(int slot) => new(null, slot);
+    public static DragSource FromSlot(int slot) => new() { Slot = slot };
+
+    /// <summary>A pilot.</summary>
+    public static DragSource Pilot(int pilotId) => new() { PilotId = pilotId };
 }
 
 /// <summary>
@@ -177,6 +190,15 @@ internal sealed class SquadSelection
     /// <summary>Empties <paramref name="slot" />, as a click on a filled slot does.</summary>
     public void Empty(int slot) => Change(() => Require(Slots.Empty(slot), null));
 
+    /// <summary>Puts the pilot <paramref name="pilotId" /> into the first squadmate's seat without one, as a click on them does.</summary>
+    public void FillSeat(int pilotId) => Change(() => Require(Slots.FillSeat(pilotId), pilotId));
+
+    /// <summary>Puts the pilot <paramref name="pilotId" /> into the seat of <paramref name="slot" />, swapping with their own seat if they have one.</summary>
+    public void Seat(int pilotId, int slot) => Change(() => Require(Slots.Seat(pilotId, slot), pilotId));
+
+    /// <summary>Gives the seat of <paramref name="slot" /> to the base crew, as a click on its pilot does.</summary>
+    public void EmptySeat(int slot) => Change(() => Require(Slots.EmptySeat(slot), null));
+
     /// <summary>
     ///     Fills the slots with <paramref name="unitIds" /> in order, the first as the main unit, and empties the rest;
     ///     nothing changes if a unit can't deploy, is listed twice, or there are more units than slots.
@@ -197,8 +219,8 @@ internal sealed class SquadSelection
     });
 
     /// <summary>
-    ///     Drops what is dragged: a roster unit is placed into <paramref name="slot" />, a slot's unit swaps with it. A
-    ///     drop outside any slot (null) changes nothing.
+    ///     Drops what is dragged: a roster unit is placed into <paramref name="slot" />, a slot's unit swaps with it, a pilot
+    ///     takes its seat and the base crew takes it over. A drop outside any slot (null) changes nothing.
     /// </summary>
     public void Drop(DragSource source, int? slot)
     {
@@ -206,6 +228,10 @@ internal sealed class SquadSelection
             return;
         if (source.UnitId is { } unitId)
             Place(unitId, target);
+        else if (source.PilotId is { } pilotId)
+            Seat(pilotId, target);
+        else if (source == DragSource.BaseCrew)
+            EmptySeat(target);
         else if (source.Slot is { } from && from != target)
             Swap(from, target);
     }
@@ -236,7 +262,8 @@ internal sealed class SquadSelection
     {
         var company = ActiveOutfit.Company;
         string Unit(int? id) => id is not { } unitId ? "empty" : company?.Units.FirstOrDefault(u => u.Id == unitId)?.ToString() ?? $"#{unitId}";
-        return $"contract '{Contract.Name}', slots [{string.Join(", ", Slots.Units.Select((id, i) => $"{i + 1}: {Unit(id)}"))}], " +
+        string Pilot(int slot) => Slots.PilotAt(slot) is { } pilot ? $" with {pilot}" : "";
+        return $"contract '{Contract.Name}', slots [{string.Join(", ", Slots.Units.Select((id, i) => $"{i + 1}: {Unit(id)}{Pilot(i)}"))}], " +
                $"filter {Filter}, sort {Sort}";
     }
 
@@ -251,6 +278,22 @@ internal sealed class SquadSelection
         if (Current != this)
             throw new InvalidOperationException("The squad selection is closed.");
         change();
+    }
+
+    private void Require(SeatRefusal refusal, int? pilotId)
+    {
+        if (refusal == SeatRefusal.None)
+            return;
+        var name = pilotId is { } id ? ActiveOutfit.Company!.Pilots.Find(id)?.Callsign ?? $"#{id}" : "The base crew";
+        throw new InvalidOperationException(refusal switch
+        {
+            SeatRefusal.NoSuchPilot => $"The outfit has no pilot {name}.",
+            SeatRefusal.MainUnit => "You fly the main unit.",
+            SeatRefusal.NoUnit => "No unit in that slot.",
+            SeatRefusal.AlreadySeated => $"{name} is already Squadmate {Slots.SeatOf(pilotId!.Value)}.",
+            SeatRefusal.NoFreeSeat => "No free seat.",
+            _ => $"The squad has {Slots.Count} slot(s)."
+        });
     }
 
     private void Require(SlotRefusal refusal, int? unitId)

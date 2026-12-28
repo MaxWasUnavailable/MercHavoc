@@ -16,7 +16,7 @@ internal sealed class PilotPicture : UIBehaviour
     // What a size may fall short of a whole pixel by, as the canvas scale is a rounded fraction.
     private const float Tolerance = 0.01f;
 
-    private static readonly Dictionary<int, Texture2D> Textures = new();
+    private static readonly Dictionary<(bool BaseCrew, int Number), Texture2D> Textures = new();
     private static FaceBook? _texturesOf;
 
     private RectTransform _face = null!;
@@ -24,8 +24,14 @@ internal sealed class PilotPicture : UIBehaviour
     private Vector2 _box;
     private float _scale;
 
-    /// <summary>Adds the face drawn from <paramref name="number" /> to <paramref name="parent" />, in a box of <paramref name="size" /> units.</summary>
-    public static RectTransform Create(Transform parent, FaceBook faces, int number, Vector2 size)
+    /// <summary>The face's lines, white on nothing.</summary>
+    public Texture Lines { get; private set; } = null!;
+
+    /// <summary>
+    ///     Adds the face drawn from <paramref name="number" />, or the base crew's for null, to <paramref name="parent" />, in
+    ///     a box of <paramref name="size" /> units.
+    /// </summary>
+    public static RectTransform Create(Transform parent, FaceBook faces, int? number, Vector2 size)
     {
         var box = new GameObject("MercHavoc.PilotPicture", typeof(RectTransform));
         box.transform.SetParent(parent, false);
@@ -38,6 +44,7 @@ internal sealed class PilotPicture : UIBehaviour
         image.texture = TextureOf(faces, number);
         image.raycastTarget = false;
         var picture = box.AddComponent<PilotPicture>();
+        picture.Lines = image.texture;
         picture._face = image.rectTransform;
         picture._face.anchorMin = picture._face.anchorMax = picture._face.pivot = new Vector2(0.5f, 0f);
         picture._face.anchoredPosition = Vector2.zero;
@@ -61,7 +68,7 @@ internal sealed class PilotPicture : UIBehaviour
     }
 
     // The lit pixels of a face, white on nothing; made once for each number and book.
-    private static Texture2D TextureOf(FaceBook faces, int number)
+    private static Texture2D TextureOf(FaceBook faces, int? number)
     {
         if (_texturesOf != faces)
         {
@@ -71,19 +78,20 @@ internal sealed class PilotPicture : UIBehaviour
             _texturesOf = faces;
         }
 
-        if (Textures.TryGetValue(number, out var texture))
+        var key = (number == null, number ?? 0);
+        if (Textures.TryGetValue(key, out var texture))
             return texture;
-        var face = faces.Of(number);
+        var face = number is { } drawn ? faces.Of(drawn) : faces.BaseCrew;
         var pixels = new Color32[PilotFace.Width * PilotFace.Height];
         for (var y = 0; y < PilotFace.Height; y++)
         for (var x = 0; x < PilotFace.Width; x++)
             pixels[(PilotFace.Height - 1 - y) * PilotFace.Width + x] = new Color32(255, 255, 255, face[x, y] == FacePixel.Lit ? (byte)255 : (byte)0);
         texture = new Texture2D(PilotFace.Width, PilotFace.Height, TextureFormat.RGBA32, false)
         {
-            name = $"MercHavoc.Face {number}", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave
+            name = $"MercHavoc.Face {number?.ToString() ?? "base crew"}", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave
         };
         texture.SetPixels32(pixels);
         texture.Apply(false, true);
-        return Textures[number] = texture;
+        return Textures[key] = texture;
     }
 }

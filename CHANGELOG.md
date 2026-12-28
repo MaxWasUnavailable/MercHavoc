@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Some defences are shelled by guns that set up out of sight of the site. They are marked on the map, and the shelling stops once they are destroyed.
 - In some defences the attackers come down in pods round the site.
 - A convoy contract against the raiders, the Coalition or the Militia: Supply Trucks, at Forest Factory. Two of its three marked trucks have to be stopped.
+- The squad selection has a seat beside each squadmate, for one of your pilots or else the base crew. The last pairing is remembered.
+- A squadmate shoots as well as its pilot's Gunnery.
+- The squad strip shows each squadmate's pilot.
 
 ### Changed
 - Loading is shorter: about five seconds on the way back to the menu after a contract and for a new outfit, and about half a second into a mission.

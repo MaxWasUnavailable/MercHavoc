@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Pilots;
 
 namespace MercHavoc.Core.Squads;
 
@@ -54,6 +55,10 @@ public sealed class Squad
 
     /// <summary>The ids of every unit in the squad, the main unit first.</summary>
     public IEnumerable<int> Units => Main is { } main ? Squadmates.Prepend(main) : Squadmates;
+
+    /// <summary>Who flies the squadmate <paramref name="unitId" />: its pilot, or the base crew of <paramref name="rules" /> without one in <paramref name="company" />.</summary>
+    public Crew CrewOf(int unitId, Company company, PilotRules rules) =>
+        Crew.Of(Pilots.TryGetValue(unitId, out var pilot) ? company.Pilots.Find(pilot) : null, rules);
 
     /// <summary>Why the unit <paramref name="unitId" /> can't deploy now, or <see cref="DeployRefusal.None" />.</summary>
     public static DeployRefusal Refusal(Company company, int unitId)

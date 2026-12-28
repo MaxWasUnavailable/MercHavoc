@@ -200,7 +200,7 @@ On `HealthHandler.OnDeath` the vehicle invokes its own `OnPlayerDeath.OnPlayerDe
 - **Escorted units** (D91): the player-side vehicles of an escort objective ([05](05-contracts.md), Escort) aren't squadmates. They follow the player's unit as its squad's rear block (above), so `SquadDeployment`'s report doesn't reach them; the squad strip shows them as one escort row and the squad keys address them as one ([11](11-ui.md)), and they give way as any player-side vehicle does, to squadmates too.
 
 ## Pilots
-Decisions D113 to D120. A squadmate's seat has a pilot in it, or the base crew; the main unit has none, and neither do escorted units and fixtures. The rules and the save are in Core (`Pilots/`); the driver doesn't read them.
+Decisions D113 to D120. A squadmate's seat has a pilot in it, or the base crew; the main unit has none, and neither do escorted units and fixtures. The rules and the save are in Core (`Pilots/`); the driver doesn't read them, the squad's deployment hands it their effect.
 
 ### Model
 - **`Pilot`:** a number in the outfit that is never reused, a `PilotProfile` (given and family name, the number its face is drawn from, the habit's id and the `PilotSkills`), the callsign the player gave, the day it joined, the contracts flown, the ones completed since the last skill point, and the skill points not spent. `Callsign` is the player's, else the family name; `Company.RenamePilot` sets it by the rules of `UnitNickname`.
@@ -234,7 +234,8 @@ A pilot has one. `HabitBook` holds them; content names a habit and picks an effe
 - **Killed** (`PilotRules.KilledChance`): 20% in a completed contract, 40% in any other, times what the habit does.
 - **Hiring** (`HiringList.Restock`): once the market has had a restock, `candidates` (3) and what the base's `marketOffers` add in `pilots` are drawn from `StockDraw.Random` with the founding seed, the restock's number and a sequence of their own. Points come from the `pointWeights` row of the contract ceiling, or the nearest one, and are spread over the skills at random. No candidate shares a family name with another, with a pilot or with one of the dead while names are left. `OutfitMarket.Stocked` draws the list together with the market's stock. `Company.Hire` charges the fee (1,000, 3,000, 8,000, 16,000 for 1 to 4 points) as a `Hiring` entry in the ledger; it is refused without the funds. `Company.Dismiss` is free.
 - **Founding pilots:** a scenario's `pilots` lists their skills, 1 where left out, so `{ "gunnery": 3 }` is 3/1/1. Name, face and habit are drawn from the founding seed (`Company.Found`).
-- **Seats:** a `Squad` has the pilot of each squadmate by unit id, one pilot in one unit; units and pilots that left the outfit are dropped when it is read.
+- **Seats:** a `Squad` has the pilot of each squadmate by unit id, one pilot in one unit; units and pilots that left the outfit are dropped when it is read. While a squad is chosen, `SquadSlots` has a seat per squadmate: squadmates that swap slots keep their pilots, a pilot whose unit is replaced or swaps with the main unit takes the new one, and a unit put into an empty seat brings the pilot it last had if they are free. A pilot taken out is no longer the unit's.
+- **In the field:** `Squad.CrewOf` says who flies a squadmate, a `Crew` of the pilot or the base crew with name, skills and habit. `SquadDeployment` gives the spawned vehicle what the crew's skills do in one place (`Man`: the Gunnery) and keeps the crew for the mission (`SquadDeployment.CrewOf(unitId)`).
 
 ### Pilots page and commands
 The Hub's Pilots page ([11](11-ui.md), Hub tab) hires, dismisses, renames and improves pilots through `OutfitPilots`, which saves the company after each.

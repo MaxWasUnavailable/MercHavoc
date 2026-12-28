@@ -4,7 +4,9 @@ using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Squads;
+using MercHavoc.Core.Text;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI.Native.Hub;
@@ -20,12 +22,16 @@ namespace MercHavoc.Plugin.UI.Native.Deployment;
 ///     The squad selection screen, a <see cref="ModalScreen" /> over the main game menu that shows the
 ///     <see cref="SquadSelection" /> under way. Under the contract's name, difficulty, type and target: the roster's movement filters (All, Walker,
 ///     Wheeled, Tracked, Hover) and orders (Number, Name, Condition, Threat), the roster as unit tiles
-///     (<see cref="NativeWidgets.UnitTile" />), and at the bottom the slots, the first for the main unit, with Deploy and
-///     Cancel. A roster unit that can't deploy is faded and can't be chosen, its reason on the tile (the cogwheel and the
+///     (<see cref="NativeWidgets.UnitTile" />) with the pilots and the base crew beside it (<see cref="PilotRow" />), and at
+///     the bottom the slots, the first for the main unit, each a unit and its seat (<see cref="SeatCard" />), with Deploy
+///     and Cancel. A roster unit that can't deploy is faded and can't be chosen, its reason on the tile (the cogwheel and the
 ///     days left, or "Wreck") and on its card; one already in a slot is tinted and framed. Clicking a roster unit fills
 ///     the first empty slot, clicking a filled slot empties it; a roster unit dragged onto a slot goes there (swapping with
 ///     its own slot if it is in one), a slot dragged onto another swaps them (<see cref="UnitDrag" />). Hovering a unit
 ///     shows its <see cref="HoverCard" /> (<see cref="StatCards.OfUnit" />, with why it can't deploy and its threat).
+///     Pilots work the same way: a click on one puts them in the first free seat, a click on their seat takes them out,
+///     and one dragged onto a slot sits there, swapping with who has the seat if they come from another; the base crew
+///     dragged onto a slot takes its pilot out. Without pilot content there are neither pilots nor seats.
 ///     Each of these changes only the tiles, slots and buttons that show it: a unit's tile is made when the roster first
 ///     lists it and kept. Cancel, Escape and Back close it and leave the contract on the board.
 /// </summary>
@@ -37,6 +43,11 @@ internal sealed class SquadSelectionScreen : ModalScreen
 {
     internal const string FeatureName = "Squad selection";
     private const float Spacing = 8f;
+    private const float PaneSpacing = 24f;
+    private const float RosterShare = 5f;
+    private const float PilotsShare = 3f;
+    private const float PilotSpacing = 10f;
+    private const float SlotSpacing = 32f;
     private const float ActionWidth = 320f;
     private const float FactsInset = 8f;
     private static readonly Vector2 WindowMin = new(0.04f, 0.04f);
@@ -50,7 +61,9 @@ internal sealed class SquadSelectionScreen : ModalScreen
 
     // The parts of the page that show the selection, of the page's last build.
     private readonly Dictionary<int, NativeTile> _roster = [];
-    private readonly List<(RectTransform Holder, int? Unit)> _slots = [];
+    private readonly List<SlotView> _slots = [];
+    private readonly List<(Pilot Pilot, PilotRow Row)> _pilots = [];
+    private PilotRow? _baseCrew;
     private RectTransform _grid = null!;
     private TMP_Text _none = null!;
     private Button _deploy = null!;
@@ -130,19 +143,28 @@ internal sealed class SquadSelectionScreen : ModalScreen
             ShowRoster(company);
         }));
 
-        list = NativeWidgets.ScrollList(column);
+        var book = PilotContent.Book;
+        var panes = NativeWidgets.Row(column, PaneSpacing);
+        NativeWidgets.Layout(panes).flexibleHeight = 1f;
+        list = NativeWidgets.ScrollList(HubRows.Pane(panes, RosterShare, true));
         _none = NativeWidgets.Label(list, company.Units.Count == 0 ? "No units" : "None");
+        if (book != null)
+            BuildPilots(HubRows.Pane(panes, PilotsShare, true), company, book);
         NativeWidgets.LayOut(context.Root);
-        _grid = NativeWidgets.TileGrid(list, HubRows.TileColumns(context.Root, 1f, 0f));
+        var tileColumns = book == null
+            ? HubRows.TileColumns(context.Root, 1f, 0f)
+            : HubRows.TileColumns(context.Root, RosterShare / (RosterShare + PilotsShare), PaneSpacing);
+        _grid = NativeWidgets.TileGrid(list, tileColumns);
         _roster.Clear();
 
         NativeWidgets.SubHeader(column, "Squad");
-        var slotRow = NativeWidgets.Row(column, Spacing, false);
+        var slotRow = NativeWidgets.Row(column, SlotSpacing, false);
         _slots.Clear();
         for (var slot = 0; slot < _selection.Slots.Count; slot++)
         {
-            _slots.Add((SlotHolder(slotRow, slot), null));
+            _slots.Add(Slot(slotRow, slot, book != null));
             FillSlot(slot, company);
+            FillSeat(slot, company);
         }
 
         var actions = NativeWidgets.Row(column, Spacing, false);
@@ -151,6 +173,7 @@ internal sealed class SquadSelectionScreen : ModalScreen
         NativeWidgets.Layout(NativeWidgets.Button(actions, "Cancel", () => context.Run(_selection.Cancel))).preferredWidth = ActionWidth;
         _noMainUnit = NativeWidgets.Label(column, "No main unit", NativeWidgets.MutedColor);
         ShowRoster(company);
+        ShowPilots();
         ShowDeployable();
     }
 
@@ -159,10 +182,58 @@ internal sealed class SquadSelectionScreen : ModalScreen
     {
         var company = ActiveOutfit.Company!;
         ShowRoster(company);
+        ShowPilots();
         for (var slot = 0; slot < _slots.Count; slot++)
-            if (_slots[slot].Unit != _selection.Slots.Units[slot])
-                RefillSlot(slot, company);
+        {
+            var view = _slots[slot];
+            var unit = _selection.Slots.Units[slot];
+            var seatChanged = view.Pilot != _selection.Slots.PilotAt(slot)?.Id || view.Unit == null != (unit == null);
+            if (view.Unit != unit)
+                Refill(view.Tile, () => FillSlot(slot, company));
+            if (seatChanged)
+                Refill(view.Seat, () => FillSeat(slot, company));
+        }
+
         ShowDeployable();
+    }
+
+    // The pilots in the order they joined and the base crew after them, under the names of the skills.
+    private void BuildPilots(RectTransform pane, Company company, PilotBook book)
+    {
+        _pilots.Clear();
+        NativeWidgets.SubHeader(pane, "Pilots");
+        var columns = NativeWidgets.Column(pane);
+        var list = NativeWidgets.ScrollList(pane, PilotSpacing);
+        PilotRow.Header(columns, list, false);
+        foreach (var pilot in company.Pilots.Pilots)
+            _pilots.Add((pilot, Row(Crew.Of(pilot, book.Rules), DragSource.Pilot(pilot.Id), () => Change(() => _selection.FillSeat(pilot.Id), ShowSquad))));
+        _baseCrew = Row(Crew.Of(null, book.Rules), DragSource.BaseCrew, () => { });
+        _baseCrew.Button.interactable = false;
+
+        PilotRow Row(Crew crew, DragSource source, Action onClick)
+        {
+            var row = PilotRow.Create(list, book.Faces, crew.Pilot?.Profile.Face, crew.Skills, crew.Pilot is { Nickname: null } pilot ? pilot.Name : crew.Name,
+                new StatusLine(""), null, onClick);
+            UnitDrag.Attach(row.Button.gameObject, this, null, null, source);
+            return row;
+        }
+    }
+
+    // Marks the pilots and the base crew who fly, each with their squadmates.
+    private void ShowPilots()
+    {
+        foreach (var (pilot, row) in _pilots)
+            ShowSeats(row, _selection.Slots.SeatOf(pilot.Id) is { } slot ? [slot] : []);
+        if (_baseCrew != null)
+            ShowSeats(_baseCrew, Enumerable.Range(1, _selection.Slots.Count - 1)
+                .Where(slot => _selection.Slots.Units[slot] != null && _selection.Slots.PilotAt(slot) == null).ToList());
+    }
+
+    private static void ShowSeats(PilotRow row, IReadOnlyList<int> slots)
+    {
+        row.Mark(slots.Count > 0);
+        row.Say(slots.Count == 0 ? new StatusLine("Ready", StatusTone.Good)
+            : new StatusLine($"{(slots.Count == 1 ? "Squadmate" : "Squadmates")} {string.Join(", ", slots)}", StatusTone.Warning));
     }
 
     private void ShowDeployable()
@@ -275,37 +346,49 @@ internal sealed class SquadSelectionScreen : ModalScreen
 
     private static string SlotName(int slot) => slot == 0 ? "Main Unit" : $"Squadmate {slot}";
 
-    // A slot's name over the holder of its tile.
-    private static RectTransform SlotHolder(Transform row, int slot)
+    // A slot's name over the holders of its unit's tile and, with seats, of its seat.
+    private static SlotView Slot(Transform row, int slot, bool seats)
     {
         var cell = NativeWidgets.Column(row, 2f, false);
-        var size = NativeTemplates.Current!.TileGrid.cellSize;
-        var layout = NativeWidgets.Layout(cell);
-        layout.preferredWidth = size.x;
-        layout.flexibleWidth = 0f;
+        NativeWidgets.Layout(cell).flexibleWidth = 0f;
         NativeWidgets.Label(cell, SlotName(slot), slot == 0 ? NativeWidgets.SelectedColor : NativeWidgets.MutedColor);
-        var holder = NativeWidgets.TileGrid(cell, 1);
+        var cards = NativeWidgets.Row(cell, Spacing, false);
+        var tile = CardHolder(cards);
+        if (!seats)
+            return new SlotView(tile, null);
+        var seat = CardHolder(cards);
+        SeatCard.Fit(seat.GetComponent<GridLayoutGroup>());
+        return new SlotView(tile, seat);
+    }
+
+    // Holds a card in a tile's size.
+    private static RectTransform CardHolder(Transform row)
+    {
+        var size = NativeTemplates.Current!.TileGrid.cellSize;
+        var holder = NativeWidgets.TileGrid(row, 1);
         var cellLayout = NativeWidgets.Layout(holder);
-        cellLayout.preferredHeight = size.y;
-        cellLayout.preferredWidth = size.x;
+        cellLayout.minHeight = cellLayout.preferredHeight = size.y;
+        cellLayout.minWidth = cellLayout.preferredWidth = size.x;
         return holder;
     }
 
-    // Replaces a slot's tile, whose focus goes to the new one.
-    private void RefillSlot(int slot, Company company)
+    // Replaces the card in a holder, whose focus goes to the new one.
+    private static void Refill(RectTransform? holder, Func<Button?> fill)
     {
-        var holder = _slots[slot].Holder;
+        if (holder == null)
+            return;
         var events = EventSystem.current;
         var focused = events != null && events.currentSelectedGameObject is var control && control != null && control.transform.IsChildOf(holder);
         NativeWidgets.Discard(holder);
-        var tile = FillSlot(slot, company);
-        if (focused)
-            events!.SetSelectedGameObject(tile.Button.gameObject);
+        var card = fill();
+        if (focused && card != null)
+            events!.SetSelectedGameObject(card.gameObject);
     }
 
-    private NativeTile FillSlot(int slot, Company company)
+    private Button FillSlot(int slot, Company company)
     {
-        var holder = _slots[slot].Holder;
+        var view = _slots[slot];
+        var holder = view.Tile;
         var unitId = _selection.Slots.Units[slot];
         var unit = unitId is { } id ? company.Units.FirstOrDefault(u => u.Id == id) : null;
         NativeTile tile;
@@ -317,11 +400,41 @@ internal sealed class SquadSelectionScreen : ModalScreen
         }
         else
             tile = NativeWidgets.UnitTile(holder, company, unit, Items, () => Change(() => _selection.Empty(slot), ShowSquad));
-        _slots[slot] = (holder, unitId);
+        view.Unit = unitId;
         UnitDrag.Attach(tile.GameObject, this, unit?.Id, slot, unit == null ? null : DragSource.FromSlot(slot));
         if (unit != null && _selection.Entry(unit.Id, Items) is { } entry)
             Card(tile, company, entry);
-        return tile;
+        return tile.Button;
+    }
+
+    // The seat beside a squadmate's unit; a slot without a unit has none.
+    private Button? FillSeat(int slot, Company company)
+    {
+        var view = _slots[slot];
+        var pilot = _selection.Slots.PilotAt(slot);
+        view.Pilot = pilot?.Id;
+        if (view.Seat == null || PilotContent.Book is not { } book)
+            return null;
+        if (slot == 0)
+        {
+            SeatCard.You(view.Seat);
+            return null;
+        }
+
+        if (_selection.Slots.Units[slot] == null)
+            return null;
+        var seat = SeatCard.Create(view.Seat, book.Faces, Crew.Of(pilot, book.Rules), () => Change(() => _selection.EmptySeat(slot), ShowSquad));
+        UnitDrag.Attach(seat.gameObject, this, null, slot, pilot == null ? null : DragSource.Pilot(pilot.Id));
+        return seat;
+    }
+
+    // The holders of a slot's cards and what they show.
+    private sealed class SlotView(RectTransform tile, RectTransform? seat)
+    {
+        public RectTransform Tile { get; } = tile;
+        public RectTransform? Seat { get; } = seat;
+        public int? Unit { get; set; }
+        public int? Pilot { get; set; }
     }
 
     private void Card(NativeTile tile, Company company, RosterEntry entry)

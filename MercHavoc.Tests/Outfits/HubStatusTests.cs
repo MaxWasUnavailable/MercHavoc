@@ -110,6 +110,18 @@ public class HubStatusTests
     }
 
     [Test]
+    public void Pilots_OfAnEndedOutfit_AreNothing()
+    {
+        var company = PilotFixtures.Outfit(1300, pilots: PilotFixtures.Founding);
+        HiringList.Restock(company, PilotFixtures.Book, 2);
+        company.GrantSkillPoint(1);
+        company.Advance(30, Upkeep);
+
+        company.HasEnded.Should().BeTrue();
+        HubStatus.Pilots(company).Should().BeNull();
+    }
+
+    [Test]
     public void WithoutUpkeepRates_TheTimelineHasNone_AndTheOverviewShowsTheFunds()
     {
         HubStatus.Timeline(Stocked(250), null).Should().BeNull();

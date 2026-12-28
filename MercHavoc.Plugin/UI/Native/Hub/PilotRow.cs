@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.Linq;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Text;
@@ -11,10 +10,11 @@ using UnityEngine.UI;
 namespace MercHavoc.Plugin.UI.Native.Hub;
 
 /// <summary>
-///     The rows of the Pilots page's lists: a framed button with the face, the name over a line, the level of each skill in a
-///     column of its own and, for a candidate, the fee; and the line over them that names the columns.
+///     A row of a list of pilots, on the Pilots page and the squad selection: a framed button with the face, the name over a
+///     line, the level of each skill in a column of its own and, for a candidate, the fee. <see cref="Header" /> names the
+///     columns over the list.
 /// </summary>
-internal static class PilotRow
+internal sealed class PilotRow
 {
     private const float Height = 87f;
     private const float FaceWidth = 72f;
@@ -39,24 +39,43 @@ internal static class PilotRow
     /// <summary>The skills in the order of their columns.</summary>
     public static readonly PilotSkill[] Skills = (PilotSkill[])Enum.GetValues(typeof(PilotSkill));
 
-    /// <summary>Adds the names of the columns to <paramref name="list" />, for candidates with <paramref name="fees" />.</summary>
-    public static void Header(Transform list, bool fees)
+    private readonly EdgeFrame _frame;
+    private readonly TMP_Text _line;
+
+    private PilotRow(Button button, EdgeFrame frame, TMP_Text line)
     {
-        var row = NativeWidgets.Row(list, 0f, false);
-        row.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(0, Right, 0, 0);
-        NativeWidgets.Spacer(row, 0f).flexibleWidth = 1f;
+        Button = button;
+        _frame = frame;
+        _line = line;
+    }
+
+    /// <summary>The row's button.</summary>
+    public Button Button { get; }
+
+    /// <summary>
+    ///     Adds the names of the columns to <paramref name="parent" />, for candidates with <paramref name="fees" />, over the
+    ///     rows of <paramref name="list" />, whose width the line follows as its scrollbar comes and goes.
+    /// </summary>
+    public static void Header(Transform parent, RectTransform list, bool fees)
+    {
+        var row = NativeWidgets.Row(parent, 0f, false);
+        var spacer = NativeWidgets.Spacer(row, 0f);
+        spacer.flexibleWidth = 1f;
         foreach (var skill in Skills)
-            Cell(row, skill.ToString(), HeaderSize, NativeWidgets.MutedColor, WidthOf(fees), TextAlignmentOptions.Center);
+            HeaderCell(skill.ToString(), WidthOf(fees), TextAlignmentOptions.Center);
         if (fees)
-            Cell(row, "Fee", HeaderSize, NativeWidgets.MutedColor, FeeWidth, TextAlignmentOptions.Right);
+            HeaderCell("Fee", FeeWidth, TextAlignmentOptions.Right);
+        row.gameObject.AddComponent<ListInset>().Follow(list, Right);
+
+        void HeaderCell(string text, float width, TextAlignmentOptions alignment) => Cell(row, text, HeaderSize, NativeWidgets.MutedColor, width, alignment);
     }
 
     /// <summary>
-    ///     Adds the row of <paramref name="who" />, shown as <paramref name="name" /> over <paramref name="line" />, to
-    ///     <paramref name="list" />, with the <paramref name="fee" /> of a candidate; pressing it runs <paramref name="onClick" />.
-    ///     Returns what marks it as the selected one or not.
+    ///     Adds a row to <paramref name="list" /> for whoever has the face drawn from <paramref name="face" /> (null for the
+    ///     base crew's) and <paramref name="skills" />, shown as <paramref name="name" /> over <paramref name="line" />, with
+    ///     the <paramref name="fee" /> of a candidate; pressing it runs <paramref name="onClick" />.
     /// </summary>
-    public static Action<bool> Create(Transform list, FaceBook faces, PilotProfile who, string name, StatusLine line, (int Amount, bool Covered)? fee, Action onClick)
+    public static PilotRow Create(Transform list, FaceBook faces, int? face, PilotSkills skills, string name, StatusLine line, (int Amount, bool Covered)? fee, Action onClick)
     {
         TMP_Text label = null!;
         var row = NativeWidgets.BareButton(list, name, onClick, (button, text) =>
@@ -72,7 +91,7 @@ internal static class PilotRow
             ButtonStyle.Card.Apply(button);
         });
 
-        PilotPicture.Create(row.transform, faces, who.Face, new Vector2(FaceWidth, Height - 2f * FaceTop + FrameWidth));
+        PilotPicture.Create(row.transform, faces, face, new Vector2(FaceWidth, Height - 2f * FaceTop + FrameWidth));
         var gap = NativeWidgets.Spacer(row.transform, 0f);
         gap.minWidth = gap.preferredWidth = Spacing;
 
@@ -85,19 +104,31 @@ internal static class PilotRow
         label.enableAutoSizing = true;
         label.fontSizeMin = SmallestName;
         label.fontSizeMax = NameSize;
-        Style(NativeWidgets.Label(texts, line.Text), LineSize, HubRows.ToneColor(line.Tone) ?? NativeWidgets.MutedColor, TextAlignmentOptions.Left);
+        var lineText = NativeWidgets.Label(texts, "");
+        Style(lineText, LineSize, Color.white, TextAlignmentOptions.Left);
 
         foreach (var skill in Skills)
-            Cell(row.transform, who.Skills[skill].ToString(CultureInfo.InvariantCulture), LevelSize, Color.white, WidthOf(fee != null), TextAlignmentOptions.Center);
+            Cell(row.transform, skills[skill].ToString(CultureInfo.InvariantCulture), LevelSize, Color.white, WidthOf(fee != null), TextAlignmentOptions.Center);
         if (fee is var (amount, covered))
             Cell(row.transform, Formats.Amount(amount), FeeSize, covered ? Color.white : NativeWidgets.RefusalColor, FeeWidth, TextAlignmentOptions.Right);
 
-        var frame = new EdgeFrame(row.transform, FrameColor, FrameWidth);
-        return selected =>
-        {
-            (selected ? ButtonStyle.SelectedCard : ButtonStyle.Card).Apply(row);
-            frame.Show(selected ? NativeWidgets.SelectedColor : FrameColor, selected ? SelectedFrameWidth : FrameWidth);
-        };
+        var created = new PilotRow(row, new EdgeFrame(row.transform, FrameColor, FrameWidth), lineText);
+        created.Say(line);
+        return created;
+    }
+
+    /// <summary>Shows the row as selected or not.</summary>
+    public void Mark(bool selected)
+    {
+        (selected ? ButtonStyle.SelectedCard : ButtonStyle.Card).Apply(Button);
+        _frame.Show(selected ? NativeWidgets.SelectedColor : FrameColor, selected ? SelectedFrameWidth : FrameWidth);
+    }
+
+    /// <summary>Changes the line under the name.</summary>
+    public void Say(StatusLine line)
+    {
+        _line.text = line.Text;
+        _line.color = HubRows.ToneColor(line.Tone) ?? NativeWidgets.MutedColor;
     }
 
     private static float WidthOf(bool fees) => fees ? NarrowColumnWidth : ColumnWidth;
@@ -117,5 +148,33 @@ internal static class PilotRow
         text.alignment = alignment;
         text.textWrappingMode = TextWrappingModes.NoWrap;
         text.overflowMode = TextOverflowModes.Ellipsis;
+    }
+
+    // Keeps the right end of a line over a scroll list above the list's rows, which the scrollbar makes narrower.
+    private sealed class ListInset : MonoBehaviour
+    {
+        private RectTransform _list = null!;
+        private RectTransform _view = null!;
+        private float _margin;
+        private float _inset = -1f;
+
+        public void Follow(RectTransform list, float margin)
+        {
+            _list = list;
+            _view = (RectTransform)list.GetComponentInParent<ScrollRect>(true).transform;
+            _margin = margin;
+            LateUpdate();
+        }
+
+        private void LateUpdate()
+        {
+            var inset = _margin + Mathf.Max(0f, _view.rect.width - _list.rect.width);
+            if (Mathf.Approximately(inset, _inset))
+                return;
+            _inset = inset;
+            var group = GetComponent<HorizontalLayoutGroup>();
+            group.padding = new RectOffset(0, Mathf.RoundToInt(inset), 0, 0);
+            LayoutRebuilder.MarkLayoutForRebuild((RectTransform)transform);
+        }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Pilots;
 
 namespace MercHavoc.Core.Squads;
 
@@ -24,6 +25,31 @@ public enum SlotRefusal
     NoSuchSlot
 }
 
+/// <summary>Why a pilot can't take a seat.</summary>
+public enum SeatRefusal
+{
+    /// <summary>They can.</summary>
+    None,
+
+    /// <summary>The outfit has no such pilot.</summary>
+    NoSuchPilot,
+
+    /// <summary>There is no such slot.</summary>
+    NoSuchSlot,
+
+    /// <summary>The player flies the main unit.</summary>
+    MainUnit,
+
+    /// <summary>The slot has no unit.</summary>
+    NoUnit,
+
+    /// <summary>The pilot already has a seat.</summary>
+    AlreadySeated,
+
+    /// <summary>Every squadmate has a pilot.</summary>
+    NoFreeSeat
+}
+
 /// <summary>Whether the slots can deploy now, or why not.</summary>
 public enum SquadCheck
 {
@@ -43,12 +69,19 @@ public enum SquadCheck
 /// <summary>
 ///     The slots of the squad being chosen for a contract: the first slot is the main unit the player controls, the others
 ///     its squadmates. Only units that can deploy go into a slot (<see cref="Squad.Refusal" />), each into one slot at most.
-///     The squad deploys once the first slot is filled.
+///     The squad deploys once the first slot is filled. A squadmate's slot has a seat beside its unit, for one of the
+///     outfit's pilots, each in one seat at most, or else the base crew. Squadmates that swap slots keep their pilots; a
+///     pilot whose unit is replaced takes the new one. A unit that comes into an empty seat brings the pilot it last had,
+///     if they are free.
 /// </summary>
 public sealed class SquadSlots
 {
     private readonly Company _company;
     private readonly int?[] _slots;
+    private readonly int?[] _seats;
+
+    // The pilot each unit last had, by unit id.
+    private readonly Dictionary<int, int> _lastPilots = [];
 
     /// <summary>Empty slots, <paramref name="count" /> of them, for <paramref name="company" />'s units.</summary>
     /// <exception cref="ArgumentOutOfRangeException">There would be no slot.</exception>
@@ -58,6 +91,7 @@ public sealed class SquadSlots
             throw new ArgumentOutOfRangeException(nameof(count), count, "A squad has at least one slot");
         _company = company;
         _slots = new int?[count];
+        _seats = new int?[count];
     }
 
     /// <summary>
@@ -70,12 +104,14 @@ public sealed class SquadSlots
 
     /// <summary>
     ///     <paramref name="count" /> slots filled from <paramref name="last" />, the squad deployed last: its main unit in
-    ///     the first slot and its squadmates in order in the next ones, as far as they can deploy now and there are slots.
-    ///     A main unit that can't deploy leaves the first slot empty.
+    ///     the first slot and its squadmates in order, with their pilots, in the next ones, as far as they can deploy now
+    ///     and there are slots. A main unit that can't deploy leaves the first slot empty.
     /// </summary>
     public static SquadSlots Prefill(Company company, int count, Squad last)
     {
         var slots = new SquadSlots(company, count);
+        foreach (var seat in last.Pilots)
+            slots._lastPilots[seat.Key] = seat.Value;
         if (last.Main is { } main && slots.Refusal(main) == DeployRefusal.None)
             slots._slots[0] = main;
         var next = 1;
@@ -83,7 +119,7 @@ public sealed class SquadSlots
         {
             if (next >= count)
                 break;
-            slots._slots[next++] = squadmate;
+            slots.PutIn(squadmate, next++);
         }
 
         return slots;
@@ -99,11 +135,13 @@ public sealed class SquadSlots
     public bool CanDeploy => _slots[0] != null;
 
     /// <summary>The slot the unit <paramref name="unitId" /> is in, or null.</summary>
-    public int? SlotOf(int unitId)
-    {
-        var slot = Array.IndexOf(_slots, unitId);
-        return slot < 0 ? null : slot;
-    }
+    public int? SlotOf(int unitId) => IndexOf(_slots, unitId);
+
+    /// <summary>The pilot in the seat of <paramref name="slot" />, or null for the base crew, the main unit and an empty slot.</summary>
+    public Pilot? PilotAt(int slot) => Exists(slot) && _seats[slot] is { } id ? _company.Pilots.Find(id) : null;
+
+    /// <summary>The slot whose seat the pilot <paramref name="pilotId" /> has, or null.</summary>
+    public int? SeatOf(int pilotId) => IndexOf(_seats, pilotId);
 
     /// <summary>Why the unit <paramref name="unitId" /> can't deploy now, or <see cref="DeployRefusal.None" />.</summary>
     public DeployRefusal Refusal(int unitId) => Squad.Refusal(_company, unitId);
@@ -118,7 +156,7 @@ public sealed class SquadSlots
         var empty = Array.IndexOf(_slots, null);
         if (empty < 0)
             return SlotRefusal.SquadFull;
-        _slots[empty] = unitId;
+        PutIn(unitId, empty);
         return SlotRefusal.None;
     }
 
@@ -134,7 +172,7 @@ public sealed class SquadSlots
             return SlotRefusal.CantDeploy;
         if (SlotOf(unitId) is { } from)
             return Swap(from, slot);
-        _slots[slot] = unitId;
+        PutIn(unitId, slot);
         return SlotRefusal.None;
     }
 
@@ -144,16 +182,57 @@ public sealed class SquadSlots
         if (!Exists(from) || !Exists(to))
             return SlotRefusal.NoSuchSlot;
         (_slots[from], _slots[to]) = (_slots[to], _slots[from]);
+        if (from != 0 && to != 0)
+            (_seats[from], _seats[to]) = (_seats[to], _seats[from]);
+        SettleSeat(from);
+        SettleSeat(to);
         return SlotRefusal.None;
     }
 
-    /// <summary>Empties <paramref name="slot" />.</summary>
+    /// <summary>Empties <paramref name="slot" /> and its seat.</summary>
     public SlotRefusal Empty(int slot)
     {
         if (!Exists(slot))
             return SlotRefusal.NoSuchSlot;
         _slots[slot] = null;
+        SettleSeat(slot);
         return SlotRefusal.None;
+    }
+
+    /// <summary>Puts the pilot <paramref name="pilotId" /> into the first squadmate's seat without one; returns why not otherwise.</summary>
+    public SeatRefusal FillSeat(int pilotId)
+    {
+        if (_company.Pilots.Find(pilotId) == null)
+            return SeatRefusal.NoSuchPilot;
+        if (SeatOf(pilotId) != null)
+            return SeatRefusal.AlreadySeated;
+        var free = Enumerable.Range(1, Count - 1).Where(slot => _slots[slot] != null && PilotAt(slot) == null).Cast<int?>().FirstOrDefault();
+        return free is { } seat ? Seat(pilotId, seat) : SeatRefusal.NoFreeSeat;
+    }
+
+    /// <summary>
+    ///     Puts the pilot <paramref name="pilotId" /> into the seat of <paramref name="slot" />. A pilot in another seat swaps
+    ///     places with the one there; otherwise they replace them. Returns why not if they can't.
+    /// </summary>
+    public SeatRefusal Seat(int pilotId, int slot)
+    {
+        if (_company.Pilots.Find(pilotId) == null)
+            return SeatRefusal.NoSuchPilot;
+        if (SeatRefused(slot) is var refusal && refusal != SeatRefusal.None)
+            return refusal;
+        if (SeatOf(pilotId) is { } from)
+            SetSeat(from, _seats[slot]);
+        SetSeat(slot, pilotId);
+        return SeatRefusal.None;
+    }
+
+    /// <summary>Gives the seat of <paramref name="slot" /> to the base crew; returns why not if it has no seat.</summary>
+    public SeatRefusal EmptySeat(int slot)
+    {
+        var refusal = SeatRefused(slot);
+        if (refusal == SeatRefusal.None)
+            SetSeat(slot, null);
+        return refusal;
     }
 
     /// <summary>
@@ -171,8 +250,52 @@ public sealed class SquadSlots
     public IReadOnlyList<(int UnitId, DeployRefusal Refusal)> Refused() =>
         _slots.OfType<int>().Select(id => (id, Refusal(id))).Where(r => r.Item2 != DeployRefusal.None).ToList();
 
-    /// <summary>The squad the slots hold: the first slot's unit as the main unit, the others as squadmates in slot order.</summary>
-    public Squad ToSquad() => new(_slots[0], _slots.Skip(1).OfType<int>());
+    /// <summary>The squad the slots hold: the first slot's unit as the main unit, the others as squadmates in slot order with their pilots.</summary>
+    public Squad ToSquad() => new(_slots[0], _slots.Skip(1).OfType<int>(),
+        Enumerable.Range(1, Count - 1).Where(slot => PilotAt(slot) != null).ToDictionary(slot => _slots[slot]!.Value, slot => _seats[slot]!.Value));
+
+    // Puts a unit that is in no slot into one, whose pilot stays.
+    private void PutIn(int unitId, int slot)
+    {
+        _slots[slot] = unitId;
+        SettleSeat(slot);
+    }
+
+    // Matches the seat of a slot to the unit that is in it now: without a unit nobody has it, and an empty one goes to the
+    // pilot the unit last had.
+    private void SettleSeat(int slot)
+    {
+        if (slot == 0)
+            return;
+        if (_slots[slot] is not { } unit)
+            _seats[slot] = null;
+        else if (PilotAt(slot) == null)
+            SetSeat(slot, _lastPilots.TryGetValue(unit, out var pilot) && SeatOf(pilot) == null && _company.Pilots.Find(pilot) != null ? pilot : null);
+        else
+            _lastPilots[unit] = _seats[slot]!.Value;
+    }
+
+    private void SetSeat(int slot, int? pilotId)
+    {
+        _seats[slot] = pilotId;
+        var unit = _slots[slot]!.Value;
+        if (pilotId is { } id)
+            _lastPilots[unit] = id;
+        else
+            _lastPilots.Remove(unit);
+    }
+
+    private SeatRefusal SeatRefused(int slot) =>
+        !Exists(slot) ? SeatRefusal.NoSuchSlot
+        : slot == 0 ? SeatRefusal.MainUnit
+        : _slots[slot] == null ? SeatRefusal.NoUnit
+        : SeatRefusal.None;
 
     private bool Exists(int slot) => slot >= 0 && slot < _slots.Length;
+
+    private static int? IndexOf(int?[] slots, int id)
+    {
+        var slot = Array.IndexOf(slots, id);
+        return slot < 0 ? null : slot;
+    }
 }
