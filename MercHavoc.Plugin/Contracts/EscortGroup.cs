@@ -296,7 +296,7 @@ internal sealed class EscortGroup : MonoBehaviour
         var body = PlayerUnit.Body();
         for (var number = 1; number <= _terms.Count; number++)
         {
-            var unit = SpawnUnit(number, near, EscortBehaviour.Instance, body == null ? null : body.transform);
+            var unit = SpawnUnit(number, near, StandardBehaviour.Instance, body == null ? null : body.transform);
             unit.Vehicle.Rear = true;
             if (_stranded)
             {
@@ -651,15 +651,5 @@ internal sealed class EscortGroup : MonoBehaviour
     {
         public DrivingBehaviour Behaviour { get; } = behaviour;
         public Transform Goal { get; } = goal;
-    }
-
-    /// <summary>Keeps its place in the rear block at the squad's follow distance, and never roams.</summary>
-    internal sealed class EscortBehaviour : IAiBehaviour
-    {
-        public static EscortBehaviour Instance { get; } = new();
-
-        public AiTuning Tuning { get; } = AiTuning.Default with { RoamRadius = 0f };
-
-        public AiOrder Decide(AiOrder ordered, AiSituation situation) => ordered;
     }
 }

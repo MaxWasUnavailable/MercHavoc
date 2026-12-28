@@ -22,7 +22,6 @@ public enum AiOrder
 /// <param name="EngageSpacing">How far an engaging vehicle stands from its side's others once it stops closing in; 0 for no matter how near.</param>
 /// <param name="FireConeDegrees">A weapon fires when the target is within this angle of its aim.</param>
 /// <param name="FollowDistance">How far from the leader a following vehicle's formation slot is.</param>
-/// <param name="RoamRadius">How far from its slot a following vehicle roams while the leader stands still; 0 for not at all.</param>
 /// <param name="Speed">The part of its full speed the vehicle drives at; 0 to stand where it is.</param>
 public sealed record AiTuning(
     float DetectionRadius = 60f,
@@ -31,7 +30,6 @@ public sealed record AiTuning(
     float EngageSpacing = 0f,
     float FireConeDegrees = 12f,
     float FollowDistance = 12f,
-    float RoamRadius = 8f,
     float Speed = 1f)
 {
     /// <summary>The tuning of a vehicle without a personality.</summary>
@@ -81,7 +79,7 @@ public sealed class StandardBehaviour : IAiBehaviour
 public sealed class DrivingBehaviour : IAiBehaviour
 {
     /// <inheritdoc />
-    public AiTuning Tuning { get; private set; } = AiTuning.Default with { FollowDistance = 0f, RoamRadius = 0f };
+    public AiTuning Tuning { get; private set; } = AiTuning.Default with { FollowDistance = 0f };
 
     /// <summary>The part of its full speed the vehicle drives at; 0 to stand where it is.</summary>
     public float Speed

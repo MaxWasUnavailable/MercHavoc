@@ -594,8 +594,8 @@ internal sealed class PathBench : MonoBehaviour
         return null;
     }
 
-    // Where a member first comes to rest in a stop, having stood RestTime: how far from its station (its place without the
-    // roam; -1 without one), with "h" when its goal was held and "g" when it gave way; an event when that is over FarFromGoal.
+    // Where a member first comes to rest in a stop, having stood RestTime: how far from its station (-1 without
+    // one), with "h" when its goal was held and "g" when it gave way; an event when that is over FarFromGoal.
     private void Rest(Runner runner, float lag)
     {
         var vehicle = runner.Vehicle;

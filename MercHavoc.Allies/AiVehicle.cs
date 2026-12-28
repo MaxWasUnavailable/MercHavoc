@@ -48,7 +48,6 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>How far a vehicle that stopped at its place lets it get before it drives again.</summary>
     internal const float ResumeDistance = 5f;
 
-    private const float SquadSpacing = 6f;
     private const float SpotInterval = 0.25f;
     private const float SpreadSpacing = 0.75f;
     private const float StuckWindow = 2f;
@@ -85,7 +84,6 @@ public sealed class AiVehicle : MonoBehaviour
 
     private Transform _aim = null!;
     private AiNavigator _navigator = null!;
-    private SquadRoam _roam = null!;
     private Rigidbody2D _body = null!;
     private P_MoveController _mover = null!;
     private HealthHandler _health = null!;
@@ -296,10 +294,10 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>Where the vehicle drives to; null while it stands.</summary>
     public Vector2? Goal => _goal;
 
-    /// <summary>Where a squad member keeps station, its roam included; null while it follows the leader point or is in no squad.</summary>
+    /// <summary>Where a squad member stands to keep station, on its grid; null while it follows the leader point or is in no squad.</summary>
     internal Vector2? SquadPlace { get; private set; }
 
-    /// <summary>Where a squad member keeps station without its roam; null while it follows the leader point or is in no squad.</summary>
+    /// <summary>Where a squad member keeps station; null while it follows the leader point or is in no squad.</summary>
     internal Vector2? SquadStation { get; private set; }
 
     /// <summary>What a squad member keeps: 0 its slot of the arc, 1 its place in the file, -1 neither.</summary>
@@ -335,7 +333,6 @@ public sealed class AiVehicle : MonoBehaviour
         _mover = GetComponentInChildren<P_MoveController>();
         _health = GetComponent<HealthHandler>();
         _navigator = Navigator();
-        _roam = new SquadRoam(new System.Random(index));
         LoadLoadout();
         SizeHealth();
         // Before the side flip: a weapon's damage is counted through prefabs, which the flip's templates aren't.
@@ -368,7 +365,6 @@ public sealed class AiVehicle : MonoBehaviour
         if (order == AiOrder.Hold)
             HoldPosition = _body.position;
         ClearStrikes();
-        _roam.Return();
         _settled = false;
         _struckOutAt = null;
         Act(Behaviour.Decide(Order, Situation()));
@@ -416,7 +412,6 @@ public sealed class AiVehicle : MonoBehaviour
         _body.linearVelocity = Vector2.zero;
         _navigator.Drop();
         ClearStrikes();
-        _roam.Return();
         _settled = false;
         _struckOutAt = null;
         _backOffUntil = 0f;
@@ -820,34 +815,25 @@ public sealed class AiVehicle : MonoBehaviour
             return goal;
         _spot = -1;
         SquadPlace = SquadStation = null;
-        _roam.Return();
         _settled = false;
         return LeaderPoint(position, leader, Behaviour.Tuning.FollowDistance);
     }
 
-    // The member's spot plus where it roams around it while the leader stands still and no opponent is known, snapped;
-    // none while it stands there. It stops within Arrived and drives again once the place is ResumeDistance away. False
-    // without a spot in reach, and from two stuck strikes until the leader moves on.
+    // The member's spot, snapped; none while it stands there. While the leader stands it stops within Arrived and drives again
+    // once the place is ResumeDistance away, also when the leader sets off; while the leader moves it keeps pace with its
+    // place. False without a spot in reach, and from two stuck strikes until the leader moves on.
     private bool SquadPoint(Vector2 position, Vector2 leader, AiSquad squad, out Vector2? goal)
     {
         goal = null;
-        var tuning = Behaviour.Tuning;
         var lead = squad.Lead;
         _slot = squad.Slots.PlaceOf(Index);
         _slots = squad.Active.Count;
         if (_stuck.Strikes >= StrikesBeforeLeader)
             _struckOutAt = lead.Moves;
-        if (_slot < 0 || _struckOutAt == lead.Moves || SquadSpot(leader, squad, tuning.FollowDistance) is not { } spot)
+        if (_slot < 0 || _struckOutAt == lead.Moves || SquadSpot(leader, squad, Behaviour.Tuning.FollowDistance) is not { } spot)
             return false;
 
-        if (!lead.IsStill(Time.time))
-            _roam.Return();
-        else if (_target == null)
-            _roam.Step(Time.time, AiSquads.Numeric(spot), tuning.RoamRadius,
-                new SquadMover(AiSquads.Numeric(position), AiSquads.Numeric(Facing), _mover is P_WalkerMoveController), _settled,
-                point => Roamable(AiSquads.Unity(point), spot, leader, squad.Members, tuning.FollowDistance));
-
-        var place = _navigator.Snap(spot + AiSquads.Unity(_roam.Offset));
+        var place = _navigator.Snap(spot);
         SquadPlace = place;
         SquadStation = spot;
         var off = (place - position).magnitude;
@@ -876,7 +862,6 @@ public sealed class AiVehicle : MonoBehaviour
     {
         _slot = squad.RearSlots.PlaceOf(Index);
         _slots = squad.Rear.Count;
-        _roam.Return();
         var goal = squad.RearGoal(Index);
         _halted = goal.Halted;
         _aside = goal.Aside;
@@ -994,25 +979,6 @@ public sealed class AiVehicle : MonoBehaviour
     private bool InReach(Vector2 leader, Vector2 place, float distance) =>
         _navigator.Fits(leader, place) && (_navigator.Nearest(place) - leader).magnitude >= distance * 0.5f;
 
-    // A roam point in sight of the vehicle's spot, three quarters of the follow distance from the leader, the squad spacing
-    // from the other members and where they are heading, clear of the hulls standing at the rear block's places (their
-    // reaches and twice the give-way margin), and reached by a straight way passing the leader at half the follow distance
-    // or more.
-    private bool Roamable(Vector2 point, Vector2 spot, Vector2 leader, List<AiVehicle> members, float distance) =>
-        (point - leader).magnitude >= distance * 0.75f &&
-        Passing(leader, Position, point) >= distance * 0.5f &&
-        members.All(m => m == this || (m.Position - point).magnitude >= SquadSpacing && (m._goal is not { } goal || (goal - point).magnitude >= SquadSpacing) &&
-            (!m.Rear || m.SquadStation is not { } station || (station - point).magnitude >= Reach + m.Reach + 2f * GiveWay.Margin)) &&
-        _navigator.InSight(spot, point);
-
-    // How close the straight way from one point to another passes a point.
-    private static float Passing(Vector2 point, Vector2 from, Vector2 to)
-    {
-        var way = to - from;
-        var along = way.sqrMagnitude == 0f ? 0f : Mathf.Clamp01(Vector2.Dot(point - from, way) / way.sqrMagnitude);
-        return (from + way * along - point).magnitude;
-    }
-
     // The point at the follow distance on the vehicle's side of the leader, or the leader itself when an obstacle stands
     // between the leader and that point or the vehicle got stuck twice on the way; none while the vehicle is within reach
     // and in sight of the leader, or within half the follow distance of it. Sight is blocked by props as well as walls (both
@@ -1114,7 +1080,7 @@ public sealed class AiVehicle : MonoBehaviour
     }
 
     // The vehicle's place in the squad or its rear block, what it keeps (the arc or block, the file, or the leader or the one
-    // ahead) and its roam offset.
+    // ahead).
     private string Squad()
     {
         if (_slots == 0 || Rear && ActingOn != AiOrder.Follow)
@@ -1124,7 +1090,7 @@ public sealed class AiVehicle : MonoBehaviour
             return $"rear place {_slot + 1}/{_slots} ({(_spot < 0 ? "ahead" : _spot == 0 ? "block" : "file")}), goal {goal}" +
                    $"{(_halted ? " (halted)" : _aside ? " (aside)" : "")}{(_settled ? " (settled)" : "")}";
         var spot = _spot < 0 ? "leader" : _spot == 0 ? "arc" : "file";
-        return $"squad slot {_slot + 1}/{_slots} ({spot}), roam {_roam.Offset.X:0.#},{_roam.Offset.Y:0.#}, goal {goal}{(_settled ? " (settled)" : "")}";
+        return $"squad slot {_slot + 1}/{_slots} ({spot}), goal {goal}{(_settled ? " (settled)" : "")}";
     }
 
     /// <summary>A line about the vehicle's side, order, position, health, target and shots, for the debug channel.</summary>
