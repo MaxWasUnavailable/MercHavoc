@@ -66,7 +66,10 @@ internal sealed class Gunner
     }
 
     /// <summary>Where <paramref name="weapon" /> is aimed.</summary>
-    public Vector2 AimOf(MountedWeapon weapon) => _aims.First(entry => entry.Weapon == weapon).Aim.position;
+    public Vector2 AimOf(MountedWeapon weapon) => AimPointOf(weapon).position;
+
+    /// <summary>The aim point of <paramref name="weapon" />, which moves with its aim.</summary>
+    public Transform AimPointOf(MountedWeapon weapon) => _aims.First(entry => entry.Weapon == weapon).Aim;
 
     /// <summary>The aim of the weapon <paramref name="turret" /> is aimed for; null for a turret without one.</summary>
     public Transform? AimOf(TurretHandler turret)
@@ -84,13 +87,18 @@ internal sealed class Gunner
         return TurretGun.Pick(_guns) is { } best ? _gunAims[best] : null;
     }
 
-    /// <summary>Where <paramref name="weapon" />'s shots are meant to meet <paramref name="target" />, as far as the gunner leads it.</summary>
+    /// <summary>
+    ///     Where <paramref name="weapon" />'s shots are meant to meet <paramref name="target" />, as far as the gunner leads it;
+    ///     the target's centre where terrain is in the way to that point.
+    /// </summary>
     public Vector2 Ahead(MountedWeapon weapon, Collider2D target)
     {
         var center = (Vector2)target.bounds.center;
-        return Skill.Lead <= 0f
-            ? center
-            : AiSquads.Unity(AimAhead.Of(AiSquads.Numeric(weapon.Handler.transform.position), AiSquads.Numeric(center), _motion.Velocity, Skill.Lead, weapon.FlightTime));
+        if (Skill.Lead <= 0f || !weapon.Flies)
+            return center;
+        var from = (Vector2)weapon.Handler.transform.position;
+        var ahead = AiSquads.Unity(AimAhead.Of(AiSquads.Numeric(from), AiSquads.Numeric(center), _motion.Velocity, Skill.Lead, weapon.FlightTime));
+        return Physics2D.Linecast(from, ahead, 1 << AiVehicle.TerrainLayer).collider == null ? ahead : center;
     }
 
     // The part of the target that moves as a whole, which stands for it whichever of its hitboxes is aimed at.

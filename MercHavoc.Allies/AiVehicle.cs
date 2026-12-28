@@ -42,7 +42,7 @@ namespace MercHavoc.Allies;
 [RequiresMember(typeof(AI.Units.UnitWeaponHandler), nameof(AI.Units.UnitWeaponHandler.IsActive))]
 public sealed class AiVehicle : MonoBehaviour
 {
-    private const int TerrainLayer = 0;
+    internal const int TerrainLayer = 0;
     private const float Arrived = PlaceReached.Near;
 
     // How near the point it drives to a vehicle keeping its leader's pace stops.
@@ -113,7 +113,11 @@ public sealed class AiVehicle : MonoBehaviour
     private P_MoveController _mover = null!;
     private HealthHandler _health = null!;
     private MountedWeapon[] _weapons = [];
+
+
+    // The gunner that aims the weapons, null without a gunnery, and the one the vehicle has had since it was first given one.
     private Gunner? _gunner;
+    private Gunner? _ownGunner;
     private TurretHandler[] _turrets = [];
 
     private Transform? _templates;
@@ -200,12 +204,15 @@ public sealed class AiVehicle : MonoBehaviour
         get => _gunner?.Skill;
         set
         {
-            if (value == null)
-                _gunner = null;
-            else if (_gunner == null)
-                _gunner = new Gunner(this, _weapons, value);
-            else
+            _gunner = null;
+            if (value != null)
+            {
+                _gunner = _ownGunner ??= new Gunner(this, _weapons, value);
                 _gunner.Skill = value;
+            }
+
+            foreach (var weapon in _weapons)
+                weapon.GoOffAt(_gunner?.AimPointOf(weapon));
         }
     }
 

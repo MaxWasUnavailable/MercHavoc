@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Combat;
+using ManagerData;
 using MercHavoc.Allies.Sides;
 using MercHavoc.Common.Driving;
 using MercHavoc.Common.Items;
@@ -38,6 +39,8 @@ namespace MercHavoc.Allies;
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._salvoCount))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.EnableDynamicRange))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.DynamicRange))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._gameData))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._targetPoint))]
 [RequiresMember(typeof(DynamicWeaponRange), nameof(DynamicWeaponRange._maxRange))]
 [RequiresMember(typeof(HitscanProjectileHandler), nameof(HitscanProjectileHandler._distance))]
 [RequiresMember(typeof(BeamProjectileHandler), nameof(BeamProjectileHandler._beamDistance))]
@@ -60,6 +63,8 @@ internal sealed class MountedWeapon
     private readonly bool _turnsRound;
     private readonly float _halfWidth;
     private readonly Flight? _flight;
+    private readonly ProjectileWeaponHandler? _ranged;
+    private GameData? _pointer;
 
     /// <summary>
     ///     The weapon <paramref name="handler" /> controls, with its stats as they are now, on a vehicle whose body is
@@ -78,6 +83,7 @@ internal sealed class MountedWeapon
             }
 
         var projectile = handler.GetComponent<ProjectileWeaponHandler>();
+        _ranged = projectile != null && projectile.EnableDynamicRange ? projectile : null;
         var beam = handler.GetComponent<BeamWeaponHandler>();
         var muzzle = projectile != null ? projectile.Firepoint : beam != null ? beam.Firepoint : null;
         _muzzle = muzzle == null ? handler.transform : muzzle;
@@ -118,6 +124,23 @@ internal sealed class MountedWeapon
     ///     Seconds a shot takes to a target <paramref name="distance" /> away; 0 for one that is there at once or steers itself.
     /// </summary>
     public float FlightTime(float distance) => _flight?.Seconds(distance) ?? 0f;
+
+    /// <summary>True for a weapon whose shots take time to a target and don't steer.</summary>
+    public bool Flies => _flight != null;
+
+    /// <summary>
+    ///     Has shots that go off at a distance set as they are fired (<see cref="DynamicWeaponRange" />) go off as far away as
+    ///     <paramref name="aim" />, or for null as the vehicle's pointer.
+    /// </summary>
+    public void GoOffAt(Transform? aim)
+    {
+        if (_ranged == null)
+            return;
+        if (_pointer == null)
+            _pointer = _ranged._gameData;
+        _ranged._targetPoint = aim;
+        _ranged._gameData = aim == null ? _pointer : null;
+    }
 
     /// <summary>True if <paramref name="target" /> is within the weapon's reach.</summary>
     public bool Reaches(Collider2D target)
