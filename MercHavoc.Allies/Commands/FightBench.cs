@@ -87,14 +87,7 @@ internal sealed class FightBench : MonoBehaviour
         _playerMover = _player.transform.root.GetComponentInChildren<P_MoveController>();
         var across = Vector2.Perpendicular((foesAt - at).normalized);
         for (var i = 0; i < foes; i++)
-        {
-            var foe = AiVehicles.Spawn(Loadout(foeChassis), AiVehicles.FreeSpotNear(foesAt + across * FoeSpacing * (i - (foes - 1) / 2f)), UnitSide.Enemy,
-                null, $"bench foe {foeChassis}");
-            foe.ScaleDamage(FoeDamage);
-            foe.Health.ToggleInvulnerable(true);
-            foe.Command(AiOrder.Hold);
-            _foes.Add(foe);
-        }
+            _foes.Add(SpawnFoe(foeChassis, foesAt + across * FoeSpacing * (i - (foes - 1) / 2f)));
 
         var back = -(foesAt - at).normalized;
         for (var i = 0; i < count; i++)
@@ -104,6 +97,16 @@ internal sealed class FightBench : MonoBehaviour
             member.Health.ToggleInvulnerable(true);
             _members.Add(new Member(member));
         }
+    }
+
+    /// <summary>Spawns an enemy vehicle near a point that holds it, invulnerable and dealing next to no damage.</summary>
+    internal static AiVehicle SpawnFoe(string chassis, Vector2 at)
+    {
+        var foe = AiVehicles.Spawn(Loadout(chassis), AiVehicles.FreeSpotNear(at), UnitSide.Enemy, null, $"bench foe {chassis}");
+        foe.ScaleDamage(FoeDamage);
+        foe.Health.ToggleInvulnerable(true);
+        foe.Command(AiOrder.Hold);
+        return foe;
     }
 
     private static PlayerLoadoutData Loadout(string chassis)

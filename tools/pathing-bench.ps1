@@ -1,6 +1,7 @@
 # Runs the pathing bench (`pathing bench`) from a plan file in an owner's game copy and writes one report per run.
 # Each plan line is "<scene> | <bench arguments> | <max seconds>"; lines starting with # are comments. Every run loads its
 # scene afresh, takes the map's units out, runs until the bench is done or the time is up, and stops the bench.
+# A follow run also leaves its trace as a .csv, which tools/pathing-bench/trace.py measures and draws.
 # With -KeepScene, a run on the scene the run before it used skips the reload (placed runs such as pin).
 # The game must be running for the owner (tools/game.ps1 start).
 #
@@ -39,8 +40,10 @@ foreach ($entry in Get-Content $Plan | Where-Object { $_.Trim() -and -not $_.Tri
         if ($report -match 'done True') { break }
     }
     $report = Send 'pathing bench report'
+    $trace = if ($bench -match '^follow') { Send 'pathing bench trace' }
     Send 'pathing bench stop' | Out-Null
     $name = '{0:00}-{1}-{2}' -f $n, $scene, ($bench -replace '[^A-Za-z0-9]+', '-')
+    if ($trace) { Set-Content (Join-Path $OutDir "$name.csv") ($trace -replace '(?s)^.*?(?=player,)', '') }
     Set-Content (Join-Path $OutDir "$name.txt") "$entry`n$report"
     $strikes = ([regex]::Matches($report, 'strikes (\d+) \(') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
     $failed = ([regex]::Matches($report, 'failed (\d+) of') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum

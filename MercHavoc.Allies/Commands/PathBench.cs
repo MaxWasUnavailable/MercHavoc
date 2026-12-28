@@ -27,7 +27,8 @@ internal sealed class PathBench : MonoBehaviour
 {
     public const string Usage =
         "drive <chassis> <n> <legs> <seed> [speed] | route <chassis> <n> <x1> <y1> <x2> <y2> <legs> [speed] | " +
-        "escort <chassis> <n> <path> <rounds> [speed] | follow <chassis> <n> <legs> <seed> | followroute <chassis> <n> <x1> <y1> <x2> <y2> ... | " +
+        "escort <chassis> <n> <path> <rounds> [speed] | follow <chassis>[+<chassis>...] <n> <legs> <seed> [stop:<s>] [foe:<x>,<y>] | " +
+        "followroute <chassis>[+<chassis>...] <n> <x1> <y1> <x2> <y2> ... [stop:<s>] [foe:<x>,<y>] | trace | " +
         "pin <chassis> <x> <y> <degrees> <gx> <gy> [back] [speed] [held] | " + FightBench.Usage + " | room <x> <y> | clear | report | stop";
 
     private const float ClearInterval = 2f;
@@ -80,6 +81,9 @@ internal sealed class PathBench : MonoBehaviour
     private Vector2 _playerAnchor;
     private float _playerAnchorTime;
     private bool _done;
+    private float _stopTime = PlayerStop;
+    private AiVehicle? _foe;
+    private FollowTrace? _trace;
 
     /// <summary>Runs a `pathing bench` command line, without the verb.</summary>
     public static string Command(IReadOnlyList<string> args)
@@ -97,6 +101,8 @@ internal sealed class PathBench : MonoBehaviour
                 return FightBench.Start(args);
             case "report":
                 return FightBench.Running ? FightBench.Report() : _instance == null ? "No bench running" : _instance.Report();
+            case "trace":
+                return _instance == null || _instance._trace == null ? "No follow run" : _instance._trace.ToString();
             case "room" when args.Count >= 3:
                 return Room(new Vector2(Float(args[1]), Float(args[2])));
             case "stop":
@@ -108,10 +114,14 @@ internal sealed class PathBench : MonoBehaviour
 
         if (PlayerUnit.Body() == null || AiVehicles.PlayerLoadout == null)
             throw new CommandException("No player vehicle has spawned in this scene");
+        var stop = Option(args, "stop:") is { } seconds ? Float(seconds) : PlayerStop;
+        var foe = Option(args, "foe:");
+        args = args.Where(arg => !arg.Contains(':')).ToList();
         if (args.Count < 5)
             throw new CommandException($"Usage: pathing bench {Usage}");
         var chassis = args[1].Replace('_', ' ');
-        SideCommand.FindVehicle(chassis);
+        foreach (var name in chassis.Split('+'))
+            SideCommand.FindVehicle(name);
         switch (verb)
         {
             case "drive":
@@ -128,7 +138,7 @@ internal sealed class PathBench : MonoBehaviour
                 return $"Driving {chassis} on escort path {args[3]} of {points.Length} points";
             }
             case "follow":
-                Create().StartFollow(chassis, Int(args[2]), Int(args[3]), Int(args[4]), null);
+                Create().StartFollow(chassis, Int(args[2]), Int(args[3]), Int(args[4]), null, stop, foe);
                 return $"{chassis} following the player";
             case "pin" when args.Count >= 7:
             {
@@ -144,13 +154,17 @@ internal sealed class PathBench : MonoBehaviour
                 var points = new Vector2[(args.Count - 3) / 2];
                 for (var i = 0; i < points.Length; i++)
                     points[i] = new Vector2(Float(args[3 + 2 * i]), Float(args[4 + 2 * i]));
-                Create().StartFollow(chassis, Int(args[2]), points.Length - 1, 0, points);
+                Create().StartFollow(chassis, Int(args[2]), points.Length - 1, 0, points, stop, foe);
                 return $"{chassis} following the player on a route of {points.Length} points";
             }
         }
 
         throw new CommandException($"Usage: pathing bench {Usage}");
     }
+
+    // The value of the argument that starts with the prefix; null without one.
+    private static string? Option(IReadOnlyList<string> args, string prefix) =>
+        args.FirstOrDefault(arg => arg.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))?.Substring(prefix.Length);
 
     // The points of the scene's escort path, at least 20 apart.
     private static Vector2[] EscortPath(int index)
@@ -206,6 +220,12 @@ internal sealed class PathBench : MonoBehaviour
                 Destroy(runner.Goal.gameObject);
         }
 
+        if (_foe != null)
+        {
+            Destroy(_foe.gameObject);
+            PlayerAim.Pin(null);
+        }
+
         if (_playerMover != null)
             _playerMover.MoveVector = Vector2.zero;
         _playerNavigator = null;
@@ -241,8 +261,9 @@ internal sealed class PathBench : MonoBehaviour
         }
     }
 
-    // With a route, the player starts at its first point and stops at each of the others in turn.
-    private void StartFollow(string chassis, int count, int legs, int seed, Vector2[]? route)
+    // With a route, the player starts at its first point and stops at each of the others in turn. The members take the
+    // chassis in turn. With a foe, one that holds its point, harmless and invulnerable, is there and the player aims at it.
+    private void StartFollow(string chassis, int count, int legs, int seed, Vector2[]? route, float stop, string? foe)
     {
         _mode = route == null ? $"follow {chassis}" : $"followroute {chassis}";
         _random = new Random(seed);
@@ -258,8 +279,25 @@ internal sealed class PathBench : MonoBehaviour
 
         _playerMover = _player.transform.root.GetComponentInChildren<P_MoveController>();
         _playerNavigator = new AiNavigator(1f, 0.6f, turnsInPlace: true);
+        _stopTime = stop;
+        var names = chassis.Split('+');
         for (var i = 0; i < count; i++)
-            _runners.Add(new Runner(Spawn(chassis, (route?[0] ?? _player.position) + new Vector2(8f * i - 4f * count, -12f), _player.transform, null), null, chassis));
+        {
+            var name = names[i % names.Length];
+            _runners.Add(new Runner(Spawn(name, (route?[0] ?? _player.position) + new Vector2(8f * i - 4f * count, -12f), _player.transform, null), null, name));
+            if (foe != null)
+                _runners[i].Vehicle.Health.ToggleInvulnerable(true);
+        }
+
+        if (foe != null)
+        {
+            var at = foe.Split(',');
+            if (at.Length != 2)
+                throw new CommandException("Usage: foe:<x>,<y>");
+            _foe = FightBench.SpawnFoe("Badger", new Vector2(Float(at[0]), Float(at[1])));
+        }
+
+        _trace = new FollowTrace(_runners.Select(r => r.Vehicle), _runners.Select(r => r.Chassis));
         _pauseUntil = Time.time + 4f;
         _paused = true;
     }
@@ -282,8 +320,12 @@ internal sealed class PathBench : MonoBehaviour
                 FollowUpdate(runner);
         }
 
-        if (_playerNavigator != null && !_done)
-            PlayerUpdate();
+        if (_foe != null)
+            PlayerAim.Pin(_foe.Position);
+        if (_playerNavigator == null || _done)
+            return;
+        PlayerUpdate();
+        _trace?.Sample(Time.time - _started, _player!, _paused, _runners.Select(r => r.Vehicle));
     }
 
     // Sets the vehicle facing the pose's heading, its centre the pose's distance (by default its hull's reach and a little)
@@ -585,7 +627,7 @@ internal sealed class PathBench : MonoBehaviour
             runner.StopHeld++;
     }
 
-    // Drives the player from stop to stop; a stop lasts PlayerStop seconds, and the player skips a leg it is stuck on.
+    // Drives the player from stop to stop; a stop lasts the run's stop time (PlayerStop seconds unless given), and the player skips a leg it is stuck on.
     private void PlayerUpdate()
     {
         var p = _player!.position;
@@ -641,7 +683,7 @@ internal sealed class PathBench : MonoBehaviour
         }
 
         _paused = true;
-        _pauseUntil = Time.time + PlayerStop;
+        _pauseUntil = Time.time + _stopTime;
         foreach (var runner in _runners)
         {
             runner.RejoinFrom = Time.time;

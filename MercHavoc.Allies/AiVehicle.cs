@@ -301,6 +301,15 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>What a squad member keeps: 0 its slot of the arc, 1 its place in the file, -1 neither.</summary>
     internal int SquadSpotKept => _spot;
 
+    /// <summary>The number, from 0, of the place a squad member keeps in its squad's shape.</summary>
+    internal int SquadNumber => _slot;
+
+    /// <summary>The length of the drive input the vehicle's controller has.</summary>
+    internal float DriveInput => _mover.MoveVector.magnitude;
+
+    /// <summary>The drag on the vehicle's body: its speed nears what its engine holds by this part of the difference a second.</summary>
+    internal float Damping => _body.linearDamping;
+
     /// <summary>The opponent the vehicle closes on or fires at; null for none.</summary>
     internal Collider2D? EngageTarget => _target;
 
