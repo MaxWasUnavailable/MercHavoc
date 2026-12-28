@@ -128,6 +128,25 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
   - *(in game, `tools/pathing-bench/stances.txt` on Respite, three Badgers against four that hold a point and deal 0.15 of their damage, 30 s, means of 2 runs; distance from the nearest foe, health and armor lost by the squad, shots. Follow, foes 30 ahead: 45, 529, 1276 without a stance, 35, 856, 1096 Aggressive, 51, 346, 1227 Evasive. Hold, foes 30 ahead: 47, 589, 1274 without, 36, 840, 1257 Aggressive, 51, 324, 1230 Evasive. Engage, foes 42 ahead: 37, 852, 1116 without, 45, 732, 1189 Defensive, 59, 499, 755 Evasive. Engage, foes 80 ahead: 47, 692, 847 without, 64, 423, 534 Evasive; Defensive stayed with the player and fired no shot.)*
 *(in game, Canyon Cargo: walker, tank and wheeled allies kept formation behind a teleported player, engaged on order and destroyed an MX-SP-14 Barrier with the player's HUD ammo untouched, and held position while the player moved away.)*
 
+### Gunnery
+`AiVehicle.Gunnery` takes a `GunnerySkill` (Common, `Gunnery/`): how far the aim wanders, how long the driver takes to react and how much it leads. Without one, as spawned, the vehicle fires at once at the centre of its target, on either side. It changes nothing about where the vehicle drives, which target it takes or what it is ordered; a tank turning in place for a narrow mount turns to where that weapon is led.
+
+| Level (`GunnerySkill.Of`) | Wander, either side | Reaction | Lead |
+|---|---|---|---|
+| 1 | 3.6° | 1.0 s | none |
+| 2 | 2.2° | 0.7 s | 30% |
+| 3 | 1.3° | 0.4 s | 65% |
+| 4 | 0 | 0.2 s | all |
+
+- **An aim per weapon:** `Gunner` keeps an aim point for each weapon, and each `P_TurretHandler` and the walker's body turret (`_bodyTurret`) takes that of the weapon it is aimed for (`TurretGun`): the strongest it carries itself, or without one the strongest on the turrets mounted on it. So a unit with a laser and a cannon on turrets of their own leads only with the cannon. A weapon fires within the fire cone of its own aim.
+- **Wander** (`AimWander`): two slow swings that don't fall into step, so the aim passes over the target and beyond it every second or two. It is an angle, so shots go further past a distant target than a near one. Each weapon drifts in its own way. A weapon fixed to the hull points where the hull does and doesn't wander.
+- **Reaction** (`Reaction`): counts from when a target comes in sight, once per target. A target is known for 4 seconds after it was last the target, so a vehicle between two opponents that are nearest in turn still fires. The turrets turn meanwhile.
+- **Lead** (`AimAhead`): part of the way the target covers while the shot flies, from the projectile's speed, deceleration and life (`ProjectileFlight.Seconds`). Hitscan rounds, beams and missiles that steer aren't led. The target's velocity is read from its positions (`TargetMotion`), whatever moves it, and follows a turn within about 0.15 s, so a target that changes its way is missed for a moment also at level 4.
+- **Pointer:** missiles that steer go to the target's centre with the driver's wander, without lead.
+- Mounted turret modules aim by themselves and shoot the same at every level.
+
+MEASURED
+
 ### Death
 On `HealthHandler.OnDeath` the vehicle invokes its own `OnPlayerDeath.OnPlayerDeathEvent` (vanilla death effects; the guards refuse that component's own subscription to `PlayerHealthManager.OnPlayerDeath`), stops, disables its weapons and the colliders on its side's layer so the other side stops targeting the wreck, and raises `Destroyed`. The detached avoidance objects go with the vehicle, and an enemy-side vehicle's projectile templates when the wreck is destroyed. `PlayerHealthManager.OnPlayerDeath` is raised only by `PlayerHealthManager.UpdateHealth` at 0 health, fed only by `PlayerHealthHandler.OnHealthUpdate`, which only a `PlayerHealthHandler` raises from its own `HealthHandler`; an AI vehicle has none, so its death can't reach the player's death flow. *(In game, Depot contract: six enemy-side Badgers and Buster H-1s destroyed while the player lived, five by direct damage and one by squadmate fire, raised `OnPlayerDeath` no times; it was raised once, by the player's own vehicle at 0 health. The wrecks' layer-9 colliders were off, and removing the vehicles removed their templates.)*
 

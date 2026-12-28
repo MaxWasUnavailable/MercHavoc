@@ -51,6 +51,7 @@ internal sealed class GunneryBench : MonoBehaviour
     private const int Rows = 8;
     private const int TerrainLayer = 0;
     private const float Health = 100000f;
+    private const float Pushed = 1f;
     private const double DamageFactor = 0.14;
     private const double FightingDistance = 60;
 
@@ -190,7 +191,9 @@ internal sealed class GunneryBench : MonoBehaviour
             if (Mathf.Abs(off.x) > _run.Sway)
                 lane.Way = -Mathf.Sign(off.x);
             lane.Mover.ControllerInput = true;
-            lane.Mover.MoveVector = _run.Sway > 0f ? new Vector2(lane.Way, Mathf.Clamp(-off.y * 0.2f, -0.5f, 0.5f)).normalized : Vector2.zero;
+            // Hits push a standing target off its place, to which it steps back.
+            lane.Mover.MoveVector = _run.Sway > 0f ? new Vector2(lane.Way, Mathf.Clamp(-off.y * 0.2f, -0.5f, 0.5f)).normalized
+                : off.magnitude > Pushed ? -off.normalized : Vector2.zero;
             lane.Driven += (lane.Target.Position - lane.Last).magnitude;
             lane.Last = lane.Target.Position;
         }
