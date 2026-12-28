@@ -21,7 +21,7 @@ Config.Bind("Combat", "SpawnRate", 1f,
 
 The configuration managers' `ConfigurationManagerAttributes` tag is read too, by the class's name: `Browsable`, `IsAdvanced`, `ReadOnly`, `Order` (highest first in its section), `DispName`, and `NotInGame` for this menu.
 
-Names and descriptions are shown as plain text, without rich text tags, and cut when they are long.
+A setting without a `DispName` is named by its key, with spaces between the words: `UseModdedUnits` reads "Use Modded Units". Names and descriptions are shown as plain text, without rich text tags, and cut when they are long.
 
 ## Switching a mod on and off
 A mod can give itself a switch in the menu. The menu keeps its state (in its own config file) and tells the mod at start whether it is on. The dependency is soft: without the menu the mod just loads.

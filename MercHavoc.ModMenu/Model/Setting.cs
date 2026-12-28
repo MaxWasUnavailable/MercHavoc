@@ -48,7 +48,7 @@ internal sealed class Setting
         _entry = entry;
         _logger = logger;
         Tags = SettingTags.Of(entry.Description.Tags);
-        Name = PlainText.Line(string.IsNullOrWhiteSpace(Tags.Name) ? entry.Definition.Key : Tags.Name);
+        Name = PlainText.Line(string.IsNullOrWhiteSpace(Tags.Name) ? SpacedName.Of(entry.Definition.Key) : Tags.Name);
         Section = PlainText.Line(entry.Definition.Section);
         Description = PlainText.Block(entry.Description.Description);
         Kind = KindOf(entry.SettingType, entry.Description.AcceptableValues, out var choices, out var range);
@@ -61,7 +61,7 @@ internal sealed class Setting
     /// <summary>The section it is in.</summary>
     public string Section { get; }
 
-    /// <summary>Its name, the display name its tags give it or its key.</summary>
+    /// <summary>Its name, the display name its tags give it or its key with spaces between the words.</summary>
     public string Name { get; }
 
     /// <summary>What it is for, as its mod says.</summary>
