@@ -9,7 +9,7 @@ public class AimAheadTests
     private const float ShotSpeed = 50f;
 
     private static readonly Vector2 Target = new(0f, 40f);
-    private static readonly Vector2 Across = new(6f, 0f);
+    private static readonly Vector2 Across = new(20f, 0f);
 
     private static float Flight(float distance) => distance / ShotSpeed;
 
