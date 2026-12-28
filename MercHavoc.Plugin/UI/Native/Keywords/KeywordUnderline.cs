@@ -39,7 +39,7 @@ internal sealed class KeywordUnderline : MonoBehaviour
                 continue;
             var line = text.lineInfo[i];
             _lines[i].sizeDelta = new Vector2(line.lineExtents.max.x - line.lineExtents.min.x, Thickness);
-            _lines[i].localPosition = new Vector3(line.lineExtents.min.x, line.descender, 0f);
+            _lines[i].localPosition = new Vector3(line.lineExtents.min.x, line.descender + Thickness, 0f);
         }
     }
 

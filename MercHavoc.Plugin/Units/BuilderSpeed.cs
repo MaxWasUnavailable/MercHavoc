@@ -19,13 +19,16 @@ internal static class BuilderSpeed
     /// <summary>The self-check feature of the builder's speed stat.</summary>
     public const string FeatureName = "Builder speed traits";
 
+    // Smaller than the number, so a speed of three digits stays clear of its weight modifier.
+    private const string Unit = $"<size=85%> {MercText.SpeedUnit}</size>";
+
     /// <summary>Sets the speed stat of <paramref name="stats" />, which the game has just set for <paramref name="vehicle" />.</summary>
     public static void Show(VehiclePropertyListSetter stats, VehicleItemData vehicle)
     {
         SetTraits(stats, vehicle);
         var speed = stats._speedProperty == null ? null : stats._speedProperty._valueText;
-        if (speed != null && !speed.text.EndsWith(MercText.SpeedUnit, StringComparison.Ordinal))
-            speed.text += $" {MercText.SpeedUnit}";
+        if (speed != null && !speed.text.EndsWith(Unit, StringComparison.Ordinal))
+            speed.text += Unit;
     }
 
     // Sets the stat again when the vehicle is the active unit's chassis and the unit has speed traits.
