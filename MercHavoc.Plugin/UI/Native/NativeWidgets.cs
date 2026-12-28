@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Common.Gui;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
 using MercHavoc.Damage.Core;
 using MercHavoc.Damage.Hud;
@@ -66,7 +67,9 @@ internal static class NativeWidgets
     ///     A unit's label for a widget's text: its number, shaded to half the text's opacity so the name stands out, then its
     ///     name.
     /// </summary>
-    public static string UnitLabel(UnitInstance unit) => $"<alpha=#80>#{unit.Id}<alpha=#FF> {unit.Name}";
+    public static string UnitLabel(UnitInstance unit) => UnitLabel(unit, unit.Name);
+
+    private static string UnitLabel(UnitInstance unit, string name) => $"<alpha=#80>#{unit.Id}<alpha=#FF> {name}";
 
     private static NativeTemplates Templates =>
         NativeTemplates.Current ?? throw new InvalidOperationException("The native menu widgets are only available once the native menu tabs were installed.");
@@ -334,14 +337,15 @@ internal static class NativeWidgets
         NativeTile.Create(Templates, parent, item, caption, onClick);
 
     /// <summary>
-    ///     A unit's tile: its chassis picture tinted by its damage (<see cref="SectionPicture.OnTile" />), its
-    ///     <see cref="UnitLabel" /> as the caption, its condition in whole percent as the badge in the colour of its shade
+    ///     A unit's tile: its chassis picture tinted by its damage (<see cref="SectionPicture.OnTile" />), its label with its
+    ///     name for tiles (<see cref="Formats.UnitTileName" />) as the caption, its condition in whole percent as the badge in the colour of its shade
     ///     (<see cref="DamageShades" />) and, while it is in work, the Unit Bay's cogwheel with the days left.
     /// </summary>
     public static NativeTile UnitTile(Transform parent, Company company, UnitInstance unit, GameItems items, Action onClick)
     {
         var chassis = items.Find(unit.Chassis);
-        var tile = ConditionBadge(Tile(parent, chassis, UnitLabel(unit), onClick), unit);
+        var name = Formats.UnitTileName(unit, unit.Variant == null ? null : UnitVariants.Current.Find(unit.Variant));
+        var tile = ConditionBadge(Tile(parent, chassis, UnitLabel(unit, name), onClick), unit);
         SectionPicture.OnTile(tile, chassis, UnitDamage.Of(unit));
         if (MenuTabs.BayIcon is { } workIcon && company.StateOf(unit).DaysLeft(company.Date) is { } days)
             tile.Work(workIcon, MercText.Days(days));

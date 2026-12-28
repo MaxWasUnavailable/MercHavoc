@@ -58,6 +58,12 @@ public static class Formats
     };
 
     /// <summary>
+    ///     The name of <paramref name="unit" /> on its tile: the designation of the <paramref name="variant" /> it was built
+    ///     as while it is named after that ("Scout Car H-0" for "Scout Car H-0 \"Jalopy\""), else its name.
+    /// </summary>
+    public static string UnitTileName(UnitInstance unit, Variant? variant) => variant != null && unit.Name == variant.Name ? variant.Designation : unit.Name;
+
+    /// <summary>
     ///     "#3 Creaker", or "#3 Creaker - Badger S-1 \"Scrapheap\"" for a unit built as <paramref name="variant" />; a
     ///     unit named after its variant names it once.
     /// </summary>
