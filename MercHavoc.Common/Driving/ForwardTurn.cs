@@ -16,6 +16,12 @@ public sealed class ForwardTurn
     /// <summary>The furthest a squad member reverses to a point rather than turn round.</summary>
     public const float Reversing = 9f;
 
+    /// <summary>
+    ///     The least drive input with which a squad member turns round for a far way, since a wheeled vehicle turns only as fast
+    ///     as it drives.
+    /// </summary>
+    public const float Input = 0.7f;
+
     // A turn for a far way ends well ahead of the reverse angle, so the vehicle doesn't change between forward and reverse there.
     private const float FarAhead = 90f;
 

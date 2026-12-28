@@ -767,7 +767,10 @@ public sealed class AiVehicle : MonoBehaviour
         var way = Vector2.SignedAngle(ahead, move);
         var behind = Mathf.Abs(way) > Common.Driving.BackOff.ReverseAngle;
         var steer = _forwardTurn.Steer(way, behind && Blocked(ahead), behind && Blocked(-ahead), far);
-        return steer == way ? move : (Vector2)(Quaternion.Euler(0f, 0f, steer - way) * move);
+        if (steer == way)
+            return move;
+        var turn = (Vector2)(Quaternion.Euler(0f, 0f, steer - way) * move);
+        return far ? turn.normalized * Mathf.Max(turn.magnitude, ForwardTurn.Input) : turn;
     }
 
     private bool Blocked(Vector2 direction) => _navigator.Gap(_body.position, direction, BlockedGap) < BlockedGap;
