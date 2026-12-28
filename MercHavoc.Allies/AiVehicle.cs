@@ -865,8 +865,14 @@ public sealed class AiVehicle : MonoBehaviour
         _settled = !_leavesFire && (off < Arrived && !lead.IsMoving || _settled && off <= ResumeDistance);
         var stays = _stay.Step(still, inLine, hampered, lane != null, (position - leader).magnitude, off,
             Behaviour.Tuning.FollowDistance);
-        var way = _settled || stays ? place : RoundLeader(position, place, leader);
-        goal = _settled || stays ? null : lead.IsMoving ? PacePoint(position, way, lead.Velocity) : way;
+        if (_settled || stays)
+        {
+            _round.Forget();
+            return true;
+        }
+
+        var way = RoundLeader(position, place, leader);
+        goal = lead.IsMoving ? PacePoint(position, way, lead.Velocity) : way;
         return true;
     }
 

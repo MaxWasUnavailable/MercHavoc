@@ -6,7 +6,7 @@ namespace MercHavoc.Common.Driving;
 /// <summary>
 ///     How a vehicle steers to a place on the other side of a round room, such as the room kept from its leader's hull: along
 ///     the tangent to the room (<see cref="RoundWay" />), on the shorter side. It keeps to the side it took until the way to
-///     the place is clear of the room, and changes side when an obstacle is there.
+///     the place is clear of the room or the trip is over (<see cref="Forget" />), and changes side when an obstacle is there.
 /// </summary>
 public sealed class RoundTrip
 {
@@ -46,4 +46,7 @@ public sealed class RoundTrip
 
         Vector2 Point(float side) => centre + Vector2.Transform(a / distance * radius / MathF.Cos(round - tangent), Matrix3x2.CreateRotation(side * round));
     }
+
+    /// <summary>Ends the trip: the next one takes the shorter side.</summary>
+    public void Forget() => _side = 0f;
 }

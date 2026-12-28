@@ -54,11 +54,14 @@ public class RoundTripTests
     }
 
     [Test]
-    public void Toward_KeepsTheSideItTookWhenAnObstacleSentItRoundTheOther()
+    public void Toward_KeepsTheSideAnObstacleSentItRoundUntilTheTripIsOver()
     {
         var to = Centre + new Vector2(12f, 0f);
         _trip.Toward(Centre + new Vector2(-6f, 1f), to, Centre, 5f, point => point.Y < Centre.Y);
 
         _trip.Toward(Centre + new Vector2(-6f, 0.5f), to, Centre, 5f, _ => true).Y.Should().BeLessThan(Centre.Y);
+
+        _trip.Forget();
+        _trip.Toward(Centre + new Vector2(-6f, 0.5f), to, Centre, 5f, _ => true).Y.Should().BeGreaterThan(Centre.Y);
     }
 }
