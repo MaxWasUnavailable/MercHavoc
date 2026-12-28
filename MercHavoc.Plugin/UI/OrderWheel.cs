@@ -134,6 +134,8 @@ internal sealed class OrderWheel : MonoBehaviour
             else if ((SquadKeys.Wheel.WasPressedThisFrame() || _pressed) && CanOpen())
                 Open();
             _pressed = false;
+            if (_held && _open == null)
+                Close();
             _overlay.enabled = _open != null || Time.timeScale > 0f && ContractRun.Playing &&
                 (Time.time < _markersUntil || SquadKeys.AddressNext.IsPressed()) && SquadOrders.AnyoneListens;
             _overlay.Wheel = _open;

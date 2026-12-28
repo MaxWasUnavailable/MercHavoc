@@ -50,7 +50,8 @@ internal sealed class MenuStyle
         };
         HudValue = new GUIStyle(HudText) { alignment = TextAnchor.MiddleRight };
         HudName = new GUIStyle(HudText) { font = bold, fontSize = HudFontSize + 2 };
-        HudLabel = new GUIStyle(HudText) { alignment = TextAnchor.MiddleCenter };
+        WheelOrder = new GUIStyle(HudText) { font = bold, fontSize = HudFontSize - 1, alignment = TextAnchor.MiddleCenter };
+        WheelStance = new GUIStyle(HudText) { fontSize = HudFontSize - 2, alignment = TextAnchor.MiddleCenter };
         HudButton = new GUIStyle(HudText) { font = bold, alignment = TextAnchor.MiddleCenter };
         HudCaption = new GUIStyle(HudName) { alignment = TextAnchor.MiddleCenter };
         HudClock = new GUIStyle(HudName) { fontSize = HudFontSize + 6 };
@@ -71,8 +72,11 @@ internal sealed class MenuStyle
     /// <summary>A unit's or contract's name in the docked HUD.</summary>
     public GUIStyle HudName { get; }
 
-    /// <summary>A centred line of the docked HUD.</summary>
-    public GUIStyle HudLabel { get; }
+    /// <summary>The label of an order on the order wheel.</summary>
+    public GUIStyle WheelOrder { get; }
+
+    /// <summary>The label of a stance on the order wheel.</summary>
+    public GUIStyle WheelStance { get; }
 
     /// <summary>The centred label of a docked HUD button.</summary>
     public GUIStyle HudButton { get; }

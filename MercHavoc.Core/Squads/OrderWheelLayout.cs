@@ -50,10 +50,10 @@ public sealed record WheelSlice(WheelItem Item, double From, double Sweep, doubl
 public static class OrderWheelLayout
 {
     /// <summary>The wheel's radius.</summary>
-    public const double Radius = 160;
+    public const double Radius = 168;
 
     /// <summary>The radius between the stances and the orders.</summary>
-    public const double RingRadius = 96;
+    public const double RingRadius = 100;
 
     /// <summary>The radius of the hub.</summary>
     public const double HubRadius = 26;

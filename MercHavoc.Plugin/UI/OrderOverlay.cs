@@ -30,8 +30,8 @@ internal sealed class OrderOverlay : MonoBehaviour
     private const float CrossArm = 9f;
     private const float CrossGap = 3f;
 
-    private static readonly Color Fill = new(0f, 0f, 0f, 0.62f);
-    private static readonly Color DisabledFill = new(0f, 0f, 0f, 0.5f);
+    private static readonly Color Fill = new(0f, 0f, 0f, 0.72f);
+    private static readonly Color DisabledFill = new(0f, 0f, 0f, 0.6f);
     private static readonly Color Divider = new(1f, 1f, 1f, 0.35f);
 
     private readonly OrderMarkers _markers = new();
@@ -51,6 +51,8 @@ internal sealed class OrderOverlay : MonoBehaviour
 
     private void OnGUI()
     {
+        // Behind the squad strip, which the markers of units under it would cover.
+        GUI.depth = 1;
         if (Event.current.type == EventType.Repaint)
             _guard.Run();
     }
@@ -99,7 +101,7 @@ internal sealed class OrderOverlay : MonoBehaviour
             var top = centre.y + (float)slice.LabelY - slice.Label.Count * LabelLine / 2;
             for (var i = 0; i < slice.Label.Count; i++)
                 HudPaint.Label(new Rect(centre.x + (float)slice.LabelX - LabelWidth / 2, top + i * LabelLine, LabelWidth, LabelLine), slice.Label[i],
-                    slice.Item.Stance == null ? style.HudButton : style.HudLabel, color);
+                    slice.Item.Stance == null ? style.WheelOrder : style.WheelStance, color);
         }
 
         HudPaint.Text(new Rect(centre.x - FooterWidth / 2, centre.y + (float)OrderWheelLayout.Radius + 6, FooterWidth, FooterHeight - 6), Footer(wheel.Addressed),
