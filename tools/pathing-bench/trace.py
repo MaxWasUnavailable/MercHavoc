@@ -22,6 +22,7 @@ PLAYER = (60, 60, 60)
 WALKING, STOPPED = 2.0, 0.5  # speeds, in units a second
 DRIVING, BRAKED = 0.9, 0.5  # parts of the player's speed: a member that drove and then falls below the lower one brakes
 WAY, CONE, SETTLING = 15.0, 6.0, 4.0  # units ahead of the player, degrees either side of its aim, seconds
+LEAST_REST = 0.05  # minutes the player has to stand for a member's rest to count
 JUMP = 3.0  # units a place moves relative to the player from one sample to the next
 
 
@@ -72,7 +73,7 @@ def measure(trace, i):
     walking = held_for(trace.speed > WALKING, trace.t, 1.5)
     standing = held_for(trace.speed < STOPPED, trace.t, SETTLING)
     minutes = max(trace.dt[walking].sum() / 60, 1e-6)
-    rest = max(trace.dt[standing].sum() / 60, 1e-6)
+    rest = trace.dt[standing].sum() / 60
 
     brakes, moving = 0, False
     for k in range(len(speed)):
@@ -112,8 +113,8 @@ def measure(trace, i):
         "back s": trace.dt[(forward < -STOPPED)].sum(),
         "way s": trace.dt[in_way].sum(),
         "line s": trace.dt[in_line].sum(),
-        "rest drive/min": (speed * trace.dt)[standing].sum() / rest,
-        "rest turn/min": turn[standing[1:]].sum() / rest,
+        "rest drive/min": (speed * trace.dt)[standing].sum() / rest if rest > LEAST_REST else float("nan"),
+        "rest turn/min": turn[standing[1:]].sum() / rest if rest > LEAST_REST else float("nan"),
     }
 
 
