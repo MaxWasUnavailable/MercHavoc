@@ -107,7 +107,7 @@ internal static class StatCards
             KeywordStack.Show((RectTransform)table, special.Where(row => row.IsRule).Select(row => row.Keyword!).ToList());
     }
 
-    /// <summary>Adds the rows of <paramref name="piece" />: the pieces held of a full set, and the empty unit that set builds.</summary>
+    /// <summary>Adds the rows of <paramref name="piece" />: the pieces held of a full set, and the unit that set builds, with only its locked items fitted.</summary>
     public static void Piece(Transform table, Company company, GameItems items, ChassisBuilds builds, ChassisPiece piece)
     {
         if (items.Find(piece.Chassis) is not VehicleItemData chassis)
@@ -117,7 +117,8 @@ internal static class StatCards
         StatTable.Rows(table, GameStatPanel.TypeOf(chassis));
         StatTable.Rows(table, Chassis(items.Name(piece.Chassis), builds.NameOf(piece)));
         StatTable.Rows(table, [new TableRow("Pieces", UnitAssembly.Needed(piece) is { } needed ? $"{held} of {needed}" : held.ToString(CultureInfo.InvariantCulture))]);
-        Fitted(table, chassis, variant == null ? chassis : UnitVehicles.For(variant, chassis), UnitLoadout.Empty, variant?.Changes.Traits ?? [], items);
+        Fitted(table, chassis, variant == null ? chassis : UnitVehicles.For(variant, chassis), variant?.Changes.Locked ?? UnitLoadout.Empty,
+            variant?.Changes.Traits ?? [], items);
     }
 
     /// <summary>Adds the rows of a unit built as <paramref name="variant" />.</summary>
