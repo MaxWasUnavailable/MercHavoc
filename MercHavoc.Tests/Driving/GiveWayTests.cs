@@ -133,13 +133,13 @@ public class GiveWayTests
         Step(Vector2.Zero, new Passer(new Vector2(-12f, 6f), new Vector2(12f, 0f), Truck)).Yield.Should().Be(Yield.None);
 
     [Test]
-    public void Step_FollowsOneMovingOnAwayAheadAndFallsBackWithinItsRoom()
+    public void Step_FollowsOneMovingOnAwayAheadHoweverNearAndBrakesWhenClosing()
     {
         var ahead = new Passer(new Vector2(5f, 0f), new Vector2(6f, 0f), Truck);
 
         Step(East, ahead, velocity: new Vector2(5f, 0f)).Yield.Should().Be(Yield.None);
-        Step(East, ahead, velocity: new Vector2(8f, 0f)).Yield.Should().Be(Yield.Wait);
-        Step(East, new Passer(new Vector2(4f, 0f), new Vector2(6f, 0f), Truck), velocity: new Vector2(6f, 0f)).Yield.Should().Be(Yield.Wait);
+        Step(East, ahead, velocity: new Vector2(7f, 0f)).Yield.Should().Be(Yield.Wait);
+        Step(East, new Passer(new Vector2(4f, 0f), new Vector2(6f, 0f), Truck), velocity: new Vector2(5f, 0f)).Yield.Should().Be(Yield.None);
     }
 
     [Test]
@@ -153,31 +153,36 @@ public class GiveWayTests
         var passer = new Passer(new Vector2(12f, 0f), Vector2.Zero, Truck);
 
         Step(East, passer, velocity: new Vector2(4f, 0f)).Yield.Should().Be(Yield.None);
-        var step = Step(new Vector2(0f, 1f), passer, velocity: new Vector2(10f, 0f));
-        step.Yield.Should().Be(Yield.Wait, "it drives toward the passer whatever it steers at");
-        step.Move.X.Should().BeInRange(-0.5f, -0.1f);
+        Step(new Vector2(0f, 1f), passer, velocity: new Vector2(10f, 0f)).Should().Be(new GiveWayStep(-East, Yield.Wait, true),
+            "it drives toward the passer whatever it steers at");
     }
 
     [Test]
-    public void Step_BrakesTheHarderTheFasterItClosesOnTheRoom()
+    public void Step_BrakesAtFullShortOfTheHullAndLessTheNearerTheEdgeOfTheRoomItWouldPass()
     {
-        var passer = new Passer(new Vector2(9f, 0f), Vector2.Zero, Truck);
+        var velocity = new Vector2(10f, 0f);
 
-        var moves = new[] { 5f, 8f, 12f, 20f }.Select(speed => Step(East, passer, velocity: new Vector2(speed, 0f)).Move.X).ToList();
+        Step(East, new Passer(new Vector2(10f, 3.7f), Vector2.Zero, Truck), velocity: velocity).Should().Be(new GiveWayStep(-East, Yield.Wait, true));
+        Step(East, new Passer(new Vector2(10f, 4.55f), Vector2.Zero, Truck), velocity: velocity).Move.X.Should().BeApproximately(0f, 0.01f);
+        Step(East, new Passer(new Vector2(10f, 5.2f), Vector2.Zero, Truck), velocity: velocity).Yield.Should().Be(Yield.None, "it hardly brakes");
+    }
 
-        moves.Should().BeInDescendingOrder().And.OnlyHaveUniqueItems();
-        Step(East, new Passer(new Vector2(4.5f, 0f), Vector2.Zero, Truck), velocity: new Vector2(12f, 0f)).Move.X.Should().BeLessThan(-0.8f);
+    [Test]
+    public void Step_BrakesForTheOneThatCallsForItMost()
+    {
+        Passer[] passers = [new Passer(new Vector2(10f, 5f), Vector2.Zero, Truck), new Passer(new Vector2(10f, -1f), Vector2.Zero, Truck)];
+
+        _giveWay.Step(0f, Vector2.Zero, new Vector2(10f, 0f), Truck, East, passers, _ => true).Move.Should().Be(-East);
     }
 
     [Test]
     public void Step_EasesUpBehindAnotherWithoutStoppingAndStarting()
     {
-        var giveWay = new GiveWay();
         float at = 0f, speed = 12f, ahead = 14f;
         var (starts, waiting, slowest) = (0, false, speed);
         for (var time = 0f; time < 15f; time += 0.02f)
         {
-            var step = giveWay.Step(time, new Vector2(at, 0f), new Vector2(speed, 0f), Truck, East, [new Passer(new Vector2(ahead, 0f), new Vector2(5f, 0f), Truck)],
+            var step = _giveWay.Step(time, new Vector2(at, 0f), new Vector2(speed, 0f), Truck, East, [new Passer(new Vector2(ahead, 0f), new Vector2(5f, 0f), Truck)],
                 _ => true);
             starts += step.Yield == Yield.Wait && !waiting ? 1 : 0;
             waiting = step.Yield == Yield.Wait;
@@ -206,8 +211,8 @@ public class GiveWayTests
     [Test]
     public void Step_BrakesForOneThatDoesNotGoFirstOnlyShortOfTheClearanceFromItsHull()
     {
-        Step(East, new Passer(new Vector2(8.5f, 0f), Vector2.Zero, Truck, first: false), velocity: new Vector2(5.5f, 0f)).Yield.Should().Be(Yield.None);
-        Step(East, new Passer(new Vector2(8.5f, 0f), Vector2.Zero, Truck), velocity: new Vector2(5.5f, 0f)).Yield.Should().Be(Yield.Wait);
+        Step(East, new Passer(new Vector2(10f, 0f), Vector2.Zero, Truck, first: false), velocity: new Vector2(6f, 0f)).Yield.Should().Be(Yield.None);
+        Step(East, new Passer(new Vector2(10f, 0f), Vector2.Zero, Truck), velocity: new Vector2(6f, 0f)).Yield.Should().Be(Yield.Wait);
     }
 
     [Test]
