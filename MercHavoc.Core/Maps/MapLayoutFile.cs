@@ -30,6 +30,9 @@ public sealed class MapLayoutFile
     /// <summary>How far from the map's edge enemies enter: their groups appear up to about 20 from their spawn point.</summary>
     public const float EntryMargin = 30f;
 
+    // How far from their spawn point a group of enemies appears.
+    private const float GroupReach = 20f;
+
     // How far beyond the map's edge its terrain reaches.
     private const float TerrainMargin = 20f;
 
@@ -176,6 +179,11 @@ public sealed class MapLayoutFile
             foreach (var water in layout.Water.Where(w => w.Contains(at)))
                 yield return FormattableString.Invariant($"{what} ({at.X}, {at.Y}) is on {Name(water, json)}");
         }
+
+        // An enemy that appears on water stays there.
+        foreach (var (sector, at) in layout.Sectors.SelectMany(s => s.Spawn.Select(p => (s.Name, p))))
+        foreach (var water in layout.Water.Where(w => w.Distance(at) is > 0 and < GroupReach))
+            yield return FormattableString.Invariant($"spawn of sector '{sector}' ({at.X}, {at.Y}) must be {GroupReach} or more from {Name(water, json)}");
     }
 
     private static IEnumerable<string> CheckSectors(MapLayout layout)

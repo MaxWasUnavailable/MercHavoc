@@ -160,6 +160,12 @@ public sealed record MapWater
         return inside;
     }
 
+    /// <summary>How far <paramref name="place" /> is from it, 0 on it.</summary>
+    public float Distance(Vector2 place) => Contains(place)
+        ? 0
+        : Points.Select((p, i) => (A: p, Way: Points[(i + 1) % Points.Count] - p))
+            .Min(e => Vector2.Distance(place, e.A + e.Way * Math.Max(0, Math.Min(1, Vector2.Dot(place - e.A, e.Way) / Math.Max(e.Way.LengthSquared(), 0.001f)))));
+
     /// <summary>Its outline moved <paramref name="distance" /> inwards.</summary>
     public IReadOnlyList<Vector2> Inset(float distance)
     {

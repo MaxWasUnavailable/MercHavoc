@@ -188,7 +188,8 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             grid.center = new Vector3(layout.Width / 2f, layout.Height / 2f, 0);
             grid.SetDimensions(Mathf.CeilToInt(layout.Width / grid.nodeSize), Mathf.CeilToInt(layout.Height / grid.nodeSize), grid.nodeSize);
             // The grids close where the water is, as the map is built and wherever they are updated later.
-            grid.collision.mask |= 1 << MapLayers.Water;
+            if (layout.Water.Count > 0)
+                grid.collision.mask |= 1 << MapLayers.Water;
         }
 
         foreach (var border in shell.Root.Cast<Transform>().Where(ShellPieces.IsKept).SelectMany(g => g.GetComponentsInChildren<Transform>()).Where(t => t.name.StartsWith("MapBorder -", StringComparison.Ordinal)))

@@ -2,7 +2,7 @@
 
 Every `*.json` file in this folder is a hand-made map: the pieces it places in the scene of one of the game's maps, its shell, and the places contracts use. A template plays on it with `"layout": "<id>"` in place of `map` (`../contracts/_format.md`).
 
-A layout with a problem is left out, with the templates on it, and the BepInEx log names the file and the problem. The same goes for one that names something its shell turns out to lack as it is built: the log names it, that mission is played on the shell's own map, and contracts on the layout aren't offered until the game is restarted.
+A layout with a problem is left out, with the templates on it, and the BepInEx log names the file and the problem, with the line for a piece or a stretch of water. The same goes for one that names something its shell turns out to lack as it is built: the log names it, that mission is played on the shell's own map, and contracts on the layout aren't offered until the game is restarted.
 
 Coordinates are world units from the bottom left corner of the map, `[x, y]`; rotations are degrees counterclockwise. `id`s of parts are free text, shown in problems. Fields marked * are required.
 
@@ -13,13 +13,15 @@ Coordinates are world units from the bottom left corner of the map, `[x, y]`; ro
 | `id`* `name`* | content id, and the name on the board, in briefings and labels |
 | `shell`* | the map scene it is built in; `../map-shells.json` lists what a layout can use of it. The scene's look, light, weather and missions come with it |
 | `width`* `height`* | 300 to 700. Terrain can reach 20 beyond the edge |
-| `ground`* `road`* | colours (`#RRGGBB`) of the picture on the tac map and the board. Floors, walls, pieces and rocks have fixed colours |
+| `ground`* `road`* | colours (`#RRGGBB`) of the picture on the tac map and the board. Floors, walls, pieces, rocks and water have fixed colours |
+| `clearGround` | `true` takes away what the shell has painted on its ground, such as a city's streets. Its ground texture stays |
 
 ## Terrain
 
 | Field | |
 |---|---|
 | `rocks` | `points` of the outline, `round` from 0 (straight) to 1. Rocks that close the map off reach about 10 beyond its edge |
+| `water` | `points` of the outline, straight from one to the next. No unit gets onto it, hover units included; shots and sight cross it. It covers lines and floors, so a bridge or a pier is a gap in the outline or between two shapes. Shapes that touch show an edge between them: draw one shape. No place may be on it, and enemies enter 20 or more from it, since one that appears on water stays there |
 | `lines` | `name` of a line of the shell, `points`, `width` (1), `closed` for a painted outline, `road` for a road on the picture |
 | `pieces` | `name` of a piece of the shell, `x` `y` of its centre, `rotation`, `scale` |
 | `buildings` | a copy of the piece `template`, painted anew around `x` `y`: `legend` (`"#": "wall:<tile>"`, kinds `wall`, `window`, `floor`), `rows` of its characters and spaces from the top, `cell` units a character (1; steps of 0.25, and 2 for a floor's tiles), `under` for the floor tile under walls and windows. A floor without rows takes `size` `[width, height]` and one legend entry |
