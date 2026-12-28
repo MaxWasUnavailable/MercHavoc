@@ -37,5 +37,16 @@ public class StatChangeTests
     }
 
     [Test]
+    public void OfReload_CountsTheUnitsReloadSpeedIn()
+    {
+        TraitEffect[] slower = [new(TraitEffectKind.ReloadTime, 150)];
+
+        StatChange.OfReloadTime(slower, 1).Should().Be(new StatChange("+150%", false));
+        StatChange.OfReloadTime(slower, 1.25).Should().Be(new StatChange("+100%", false));
+        StatChange.OfReloadTime(slower, 2.5).Should().BeNull("both cancel out");
+        StatChange.OfReloadRate(slower, 5).Should().Be(new StatChange("+100%", true));
+    }
+
+    [Test]
     public void Reversed_CountsTheOtherWay() => new StatChange("+75%", false).Reversed.Should().Be(new StatChange("+75%", true));
 }

@@ -101,6 +101,19 @@ internal static class GameStatPanel
         return new ItemSheet(identity, Parts(item, title, properties, effects, shown), shown);
     }
 
+    /// <summary>
+    ///     The rows of <paramref name="panel" />, filled for <paramref name="item" />, whose stats effects can change, each
+    ///     with the effect kind and what <paramref name="effects" /> change on it, null for nothing.
+    /// </summary>
+    public static IEnumerable<(ItemPropertyCardHandler Row, TraitEffectKind Kind, StatChange? Change)> StatRows(ItemInformationPanel panel, ItemData item,
+        IReadOnlyList<TraitEffect> effects) =>
+        from row in panel.GetComponentsInChildren<ItemPropertyCardHandler>(true)
+        where row.gameObject.activeSelf && !IsHeading(row) && row != panel._typeProperty && row != panel.WeaponProperties._sizeProperty &&
+              (panel._propertiesList == null || !row.transform.IsChildOf(panel._propertiesList.transform))
+        let kind = KindOf(panel, row, item)
+        where kind != null
+        select (row, kind.Value, Change(panel, row, effects, kind.Value));
+
     // The game formats the numbers in the current culture; the table's are in the invariant one.
     private static void Fill(ItemInformationPanel panel, ItemData item)
     {

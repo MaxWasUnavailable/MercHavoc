@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New Game shows the damaged sections a scenario starts with.
 - Some defences are shelled by guns that set up out of sight of the site. They are marked on the map, and the shelling stops once they are destroyed.
 - In some defences the attackers come down in pods round the site.
-- A convoy contract against the raiders, the Coalition or the Militia: Supply trucks, at Forest Factory. Two of its three marked trucks have to be stopped.
+- A convoy contract against the raiders, the Coalition or the Militia: Supply Trucks, at Forest Factory. Two of its three marked trucks have to be stopped.
 
 ### Changed
 - Loading is shorter: about five seconds on the way back to the menu after a contract and for a new outfit, and about half a second into a mission.
@@ -32,22 +32,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enemy guards stand at a contract's required objectives before its bonus ones, where they can see them.
 - Enemy patrols, and guards where there are too few, split up to guard the required objectives. The number of enemies is the same.
 - When you pick up cargo, the enemy reacts at once: counterattacks and a garrison's heavy units come in between you and the exit instead of at the delivery.
-- Defences start sooner: the enemies on the map attack at once, the first wave comes after 40 seconds, and the heavy unit from difficulty 4 after 90. Checkpoint watch has one or two more turrets, and Relief stores two or three more.
-- Rearguard and Gate stand count the time only in the outpost's yard and at the main gate, and are 150 and 200 seconds long.
-- Ridge survey's scans take 8 seconds on the spot, and Door to door has a prompt to knock at each house.
-- The strongbox of Stolen strongbox lies in one of the checkpoint's two walled yards, with a guard on it.
-- The core sample lies in one of three compounds round the ice, and Door to door leads to the front doors of three houses.
-- The targets of Cell leader, Inspection tour and Envoy's detail stand at the stores, yards and courts of their maps.
-- Cold haul, Ice works, Factory salvage run, Field sabotage, Compound strike and Compound siege are completed with about 60% of their crates, cargo or ordnance. They pay 80% of what they did for that and an amount for each further piece, a little more than before for all of them.
+- Defences start sooner: the enemies on the map attack at once, the first wave comes after 40 seconds, and the heavy unit from difficulty 4 after 90. Checkpoint Watch has one or two more turrets, and Relief Stores two or three more.
+- Rearguard and Gate Stand count the time only in the outpost's yard and at the main gate, and are 150 and 200 seconds long.
+- Ridge Survey's scans take 8 seconds on the spot, and Door to Door has a prompt to knock at each house.
+- The strongbox of Stolen Strongbox lies in one of the checkpoint's two walled yards, with a guard on it.
+- The core sample lies in one of three compounds round the ice, and Door to Door leads to the front doors of three houses.
+- The targets of Cell Leader, Inspection Tour and Envoy's Detail stand at the stores, yards and courts of their maps.
+- Cold Haul, Ice Works, Factory Salvage Run, Field Sabotage, Compound Strike and Compound Siege are completed with about 60% of their crates, cargo or ordnance. They pay 80% of what they did for that and an amount for each further piece, a little more than before for all of them.
 - The escape menu's Exit completes a contract with bonus objectives open, once the required ones are done and no enemies remain or are on their way. "Safe to exit mission" says which bonus is open, or how many.
-- Mill cleanup and Zwinger artillery no longer pay a bonus for a second Elimination that was done together with the main one.
+- Mill Cleanup and Zwinger Artillery no longer pay a bonus for a second Elimination that was done together with the main one.
 - Cards and details show their numbers in one table, with the same rows in the same order for items, chassis, builds, pieces and units.
-- A weapon or module variant's changes stand in brackets on the rows they change, in green or red.
+- A weapon or module variant's changes stand in brackets on the rows they change, in green or red, also in the vehicle builder.
 - An empty chassis shows how many mounts and slots it has.
 - Speed is in km/h everywhere, also in the vehicle builder.
 - Pointing at a trait's name in the details explains it.
 - An empty chassis is tagged "Empty" in the market.
-- The market's tiles name a build by its designation only, and long names shrink before they are cut off. The nickname is on the card and in the details.
+- Tiles name a build, and a unit you haven't renamed, by its designation only, and long names shrink before they are cut off. The nickname is on the card and in the details.
 - A unit's hull percentage stands on a dark backing on its tile.
 - The market's Your Units shows the Unit Bay's tiles, with the sale price.
 - The after-action report's button says when it leaves salvage behind.
@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The squad selection shows the contract's difficulty, type and target.
 - The Timeline has no second wait button for an event on the same day as the next one.
 - Each thing has one word and one number format on every screen, and the mods menu puts spaces between the words of setting names.
+- Labels, objectives and the names of contracts, traits and factions have capitals, as the game's own labels do.
 
 ### Fixed
 - The details of units and chassis pieces show the same numbers as their cards, with what is fitted, in place of the bare chassis's.

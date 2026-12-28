@@ -23,10 +23,19 @@ public sealed record StatChange(string Text, bool IsBetter)
         Of(TraitRules.Factor(effects, kind), TraitRules.Added(effects, kind), !LowerIsBetter.Contains(kind));
 
     /// <summary>
-    ///     What the effects on a reload time among <paramref name="effects" /> change on the rounds a second it gives: half the
-    ///     time is "+100%". Null for nothing.
+    ///     What the effects on a reload time among <paramref name="effects" /> and a unit that reloads
+    ///     <paramref name="speed" /> times as fast change on it together; null for nothing.
     /// </summary>
-    public static StatChange? OfReloadRate(IReadOnlyCollection<TraitEffect> effects) => Of(1 / TraitRules.Factor(effects, TraitEffectKind.ReloadTime), 0, true);
+    public static StatChange? OfReloadTime(IReadOnlyCollection<TraitEffect> effects, double speed) =>
+        Of(TraitRules.Factor(effects, TraitEffectKind.ReloadTime) / speed, 0, false);
+
+    /// <summary>
+    ///     What the effects on a reload time among <paramref name="effects" />, and a unit that reloads
+    ///     <paramref name="speed" /> times as fast, change on the rounds a second it gives: half the time is "+100%". Null for
+    ///     nothing.
+    /// </summary>
+    public static StatChange? OfReloadRate(IReadOnlyCollection<TraitEffect> effects, double speed = 1) =>
+        Of(speed / TraitRules.Factor(effects, TraitEffectKind.ReloadTime), 0, true);
 
     private static StatChange? Of(double factor, double added, bool higherIsBetter)
     {
