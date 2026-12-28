@@ -27,11 +27,14 @@ internal sealed class AiSquad
     private readonly Transform _leader;
     private readonly List<(int Id, Numerics.Vector2 Position)> _engaging = [];
     private readonly List<(int Id, Numerics.Vector2 Position)> _places = [];
+    private readonly List<(int Id, Numerics.Vector2 Position)> _filing = [];
     private readonly List<(int Id, Numerics.Vector2 Position)> _rearPlaces = [];
     private readonly List<Numerics.Vector2> _kept = [];
     private readonly List<RearVehicle> _rearVehicles = [];
     private readonly RearBlock _block = new();
+    private readonly SquadSlots _file = new();
     private readonly Func<int, bool, Numerics.Vector2> _place;
+    private readonly Func<int, bool, Numerics.Vector2> _filePlace;
     private readonly Func<int, bool, Numerics.Vector2> _rearPlace;
     private Numerics.Vector2 _placeLeader;
     private float _placeDistance;
@@ -51,6 +54,7 @@ internal sealed class AiSquad
         _place = (place, files) => files
             ? SquadFormation.Column(_placeLeader, Lead.Heading, place, _placeDistance, Reach)
             : SquadFormation.Slot(_placeLeader, Front.Facing, place, _placeDistance);
+        _filePlace = (place, _) => _place(place, true);
         _rearPlace = (place, files) => SquadRear.Place(_placeLeader, _rearHeading, place, _rearPlaces.Count, _rearDepth, RearSpacing, files);
         _firingSpot = point => _probe != null && _threat != null && _probe.FiringSpot(AiSquads.Unity(point), _threat);
         Members = members;
@@ -65,7 +69,7 @@ internal sealed class AiSquad
     /// <summary>The way the members' formation faces: toward an opponent they see, else the way the leader heads.</summary>
     public SquadFront Front { get; }
 
-    /// <summary>The number of the place each member keeps, in the arc and in the file.</summary>
+    /// <summary>The slot of the arc each member keeps, or would while it files.</summary>
     public SquadSlots Slots { get; } = new();
 
     /// <summary>
@@ -102,6 +106,13 @@ internal sealed class AiSquad
     /// <summary>The player's fire lane while members engage; null otherwise.</summary>
     public FireLane? Lane { get; private set; }
 
+    /// <summary>
+    ///     Where the member <paramref name="index" /> files behind the leader: at its place among the members that file, given to
+    ///     them by least travel, or behind them all when it doesn't file yet.
+    /// </summary>
+    public Vector2 FilePlace(int index) =>
+        AiSquads.Unity(_place(_filing.Exists(member => member.Id == index) ? _file.PlaceOf(index) : _filing.Count, true));
+
     /// <summary>The place <paramref name="place" /> of the rear block, in its file when <paramref name="files" />.</summary>
     public Vector2 RearPlace(int place, bool files) => AiSquads.Unity(_rearPlace(place, files));
 
@@ -135,6 +146,7 @@ internal sealed class AiSquad
         Active.Clear();
         Rear.Clear();
         _places.Clear();
+        _filing.Clear();
         _rearPlaces.Clear();
         Reach = 0f;
         var distance = 0f;
@@ -153,6 +165,8 @@ internal sealed class AiSquad
 
             Active.Add(member);
             _places.Add((member.Index, AiSquads.Numeric(member.Position)));
+            if (member.SquadSpotKept == PlaceKept.File)
+                _filing.Add((member.Index, AiSquads.Numeric(member.Position)));
             distance += member.Behaviour.Tuning.FollowDistance;
             Reach = Mathf.Max(Reach, member.Reach);
         }
@@ -166,7 +180,10 @@ internal sealed class AiSquad
         {
             distance /= Active.Count;
             _placeDistance = distance;
-            Slots.Assign(Time.time, _places, Front.Facing, leader, Room(distance, Active), _place);
+            var room = Room(distance, Active);
+            Slots.Assign(Time.time, _places, Front.Facing, leader, room, _place);
+            if (_filing.Count > 0)
+                _file.Assign(Time.time, _filing, Lead.Heading, leader, room, _filePlace);
             if (Time.time >= _nextLay)
             {
                 _nextLay = Time.time + LayInterval;
@@ -221,12 +238,12 @@ internal sealed class AiSquad
         _kept.Clear();
         foreach (var member in Active)
             if (KeepsPlace(member) && Slots.PlaceOf(member.Index) is var place and >= 0)
-                _kept.Add(_place(place, member.SquadSpotKept == PlaceKept.File));
+                _kept.Add(member.SquadSpotKept == PlaceKept.File ? AiSquads.Numeric(FilePlace(member.Index)) : _place(place, false));
         var gap = SquadRear.Gap(RearSpacing, Reach, reach);
         _rearDepth = SquadRear.Depth(_placeLeader, _rearHeading, _kept, RearDistance, gap);
         if (threat is { } from)
             _rearDepth = Mathf.Max(_rearDepth, SquadRear.BeyondArc(Numerics.Vector2.Distance(_placeLeader, from), _arcRadius, gap));
-        if (Active.Exists(member => member.SquadSpotKept == PlaceKept.File))
+        if (_filing.Count > 0)
             RearSlots.Narrow(Time.time);
         RearSlots.Assign(Time.time, _rearPlaces, _rearHeading, _placeLeader, Room(RearDistance, Rear), _rearPlace);
 
