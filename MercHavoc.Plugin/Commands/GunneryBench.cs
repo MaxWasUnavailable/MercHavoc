@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using MercHavoc.Allies;
+using MercHavoc.Common.Commands;
+using MercHavoc.Common.Orders;
+using MercHavoc.Common.Units;
+using MercHavoc.Core.Variants;
+using MercHavoc.Plugin.Contracts;
+using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.Units;
+using UnityEngine;
+
+namespace MercHavoc.Plugin.Commands;
+
+/// <summary>What a gunnery bench measures.</summary>
+/// <param name="Shooter">The variant that fires.</param>
+/// <param name="Target">The variant fired at.</param>
+/// <param name="At">From where on lanes are looked for, to the right and up.</param>
+/// <param name="Distance">How far ahead of its shooter a target is.</param>
+/// <param name="Sway">How far a target drives to either side of its place, back and forth; 0 to stand.</param>
+/// <param name="Seconds">How long a pass takes.</param>
+/// <param name="Passes">How often the lanes are run, with vehicles of their own each time.</param>
+/// <param name="Levels">The shooters' level of gunnery, a lane each; 0 for none.</param>
+internal sealed record GunneryRun(Variant Shooter, Variant Target, Vector2 At, float Distance, float Sway, float Seconds, int Passes, IReadOnlyList<int> Levels);
+
+/// <summary>
+///     Measures how vehicles shoot, for `merc-gunnery lanes`: lanes on strips clear of terrain, each with an enemy-side shooter on Hold and a
+///     player-side target of its own, which has far more health than it can lose and is driven by the bench, not by an AI. The
+///     levels move on by a lane with every pass, so that none keeps a lane to itself.
+/// </summary>
+internal sealed class GunneryBench : MonoBehaviour
+{
+    private const float LaneSpacing = 24f;
+
+    // Clear ground kept round a lane, and how many strips of a row and rows of strips are looked at for lanes.
+    private const float LaneMargin = 5f;
+    private const int StripsPerRow = 12;
+    private const int Rows = 8;
+    private const int TerrainLayer = 0;
+    private const float Health = 100000f;
+    private const double DamageFactor = 0.14;
+    private const double FightingDistance = 60;
+
+    // How long shots in flight get to land after a pass, and the scene to clear before the next one.
+    private const float Landing = 3f;
+    private const float Clearing = 1f;
+
+    private static GunneryBench? _instance;
+
+    private readonly List<Lane> _lanes = [];
+    private readonly List<Result> _results = [];
+    private GunneryRun _run = null!;
+    private List<Vector2> _strips = [];
+    private float _started;
+    private int _pass;
+
+    /// <summary>Starts <paramref name="run" /> in place of the running bench.</summary>
+    /// <exception cref="CommandException">There isn't clear ground for every lane.</exception>
+    public static void Begin(GunneryRun run)
+    {
+        Stop();
+        var strips = Strips(run);
+        if (strips.Count < run.Levels.Count)
+            throw new CommandException($"Clear ground for {strips.Count} of {run.Levels.Count} lanes from {run.At.x:0},{run.At.y:0}");
+        var host = new GameObject("MercHavoc gunnery bench") { hideFlags = HideFlags.HideAndDontSave };
+        _instance = host.AddComponent<GunneryBench>();
+        _instance._run = run;
+        _instance._strips = strips;
+        _instance.Field();
+    }
+
+    // Where the shooters stand: the strips clear of terrain, to the right of the first and in rows above it.
+    private static List<Vector2> Strips(GunneryRun run)
+    {
+        var size = new Vector2(2f * (run.Sway + LaneMargin), run.Distance + 2f * LaneMargin);
+        var ahead = new Vector2(0f, run.Distance);
+        return Enumerable.Range(0, Rows)
+            .SelectMany(row => Enumerable.Range(0, StripsPerRow).Select(strip => run.At + new Vector2(LaneSpacing * strip, row * (run.Distance + 2f * LaneSpacing))))
+            .Where(from => GroundSpots.Walkable(from) && GroundSpots.Walkable(from + ahead) &&
+                           Physics2D.OverlapBox(from + ahead / 2f, size, 0f, 1 << TerrainLayer) == null)
+            .Take(run.Levels.Count)
+            .ToList();
+    }
+
+    /// <summary>What the running bench has measured so far.</summary>
+    public static string Report() => _instance == null ? "No gunnery bench" : _instance.Describe();
+
+    /// <summary>Ends the running bench and removes its vehicles.</summary>
+    public static void Stop()
+    {
+        if (_instance == null)
+            return;
+        _instance.Clear();
+        Destroy(_instance.gameObject);
+        _instance = null;
+    }
+
+    private float Elapsed => Time.time - _started;
+
+    private bool IsDone => _pass >= _run.Passes;
+
+    private void Field()
+    {
+        for (var i = 0; i < _run.Levels.Count; i++)
+        {
+            var level = _run.Levels[(i + _pass) % _run.Levels.Count];
+            var from = _strips[i];
+            var shooter = EnemyVehicles.Spawn(_run.Shooter, from, DamageFactor, FightingDistance);
+            shooter.Command(AiOrder.Hold);
+
+            var place = from + new Vector2(0f, _run.Distance);
+            var loadout = UnitLoadouts.Build(UnitVehicles.For(_run.Target, EnemyVehicles.Chassis(_run.Target)), _run.Target.Loadout, GameItems.Load().All);
+            var target = AiVehicles.Spawn(loadout, place, UnitSide.Player, null, $"bench target {i}");
+            target.enabled = false;
+            foreach (var vehicle in new[] { shooter, target })
+            {
+                vehicle.Health.SetRegeneration(false, 0f, 0f, 0f);
+                vehicle.Health.SetArmor(0f, 0f);
+                vehicle.Health.SetShield(0f, 0f);
+                vehicle.Health.SetHealth(Health, Health);
+            }
+
+            _lanes.Add(new Lane(level, shooter, target, target.GetComponentInChildren<P_MoveController>(), place));
+        }
+
+        _started = Time.time;
+    }
+
+    private void Clear()
+    {
+        foreach (var vehicle in _lanes.SelectMany(lane => new[] { lane.Shooter, lane.Target }).Where(vehicle => vehicle != null))
+            Destroy(vehicle.gameObject);
+        _lanes.Clear();
+    }
+
+    private void Update()
+    {
+        if (IsDone)
+            return;
+        if (_lanes.Count == 0)
+        {
+            if (Elapsed > _run.Seconds + Landing + Clearing)
+                Field();
+            return;
+        }
+
+        foreach (var lane in _lanes.Where(lane => lane.IsThere))
+        {
+            if (Elapsed > _run.Seconds)
+                lane.Shooter.HoldsFire = true;
+            else if (lane.Shooter.Shots > 0)
+                lane.FirstShot ??= Elapsed;
+        }
+
+        if (Elapsed <= _run.Seconds + Landing)
+            return;
+        _results.AddRange(_lanes.Where(lane => lane.IsThere)
+            .Select(lane => new Result(lane.Level, Health - lane.Target.Status.Health, lane.Shooter.Shots, lane.Target.HitsTaken, lane.FirstShot, lane.Driven / Elapsed)));
+        Clear();
+        _pass++;
+    }
+
+    private void FixedUpdate()
+    {
+        foreach (var lane in _lanes.Where(lane => lane.IsThere))
+        {
+            var off = lane.Target.Position - lane.Place;
+            if (Mathf.Abs(off.x) > _run.Sway)
+                lane.Way = -Mathf.Sign(off.x);
+            lane.Mover.ControllerInput = true;
+            lane.Mover.MoveVector = _run.Sway > 0f ? new Vector2(lane.Way, Mathf.Clamp(-off.y * 0.2f, -0.5f, 0.5f)).normalized : Vector2.zero;
+            lane.Driven += (lane.Target.Position - lane.Last).magnitude;
+            lane.Last = lane.Target.Position;
+        }
+    }
+
+    private string Describe()
+    {
+        var report = new StringBuilder(FormattableString.Invariant(
+            $"{_run.Shooter.Id} on {_run.Target.Id} at {_run.Distance:0}, sway {_run.Sway:0.#}, {_run.Seconds:0} s, game speed x{Time.timeScale:0.##}, pass {Math.Min(_pass + 1, _run.Passes)} of {_run.Passes}, done {IsDone}"));
+        var without = _results.Where(result => result.Level == 0).Select(result => result.Damage).DefaultIfEmpty(0f).Average();
+        foreach (var level in _results.GroupBy(result => result.Level).OrderBy(group => group.Key))
+        {
+            var lanes = level.ToList();
+            var mean = lanes.Average(lane => lane.Damage);
+            var deviation = lanes.Count < 2 ? 0f : Mathf.Sqrt(lanes.Sum(lane => (lane.Damage - mean) * (lane.Damage - mean)) / (lanes.Count - 1));
+            var error = deviation / Mathf.Sqrt(lanes.Count);
+            var share = without > 0f ? FormattableString.Invariant($" = {mean / without * 100f:0} +-{error / without * 100f:0} of none's") : "";
+            report.Append(FormattableString.Invariant(
+                $"\ngunnery {(level.Key == 0 ? "none" : level.Key)}: {lanes.Count} lanes, damage {mean:0} (deviation {deviation:0}, error {error:0}){share}, shots {lanes.Average(lane => lane.Shots):0}, hits {lanes.Average(lane => lane.Hits):0}, first shot {lanes.Average(lane => lane.FirstShot ?? _run.Seconds):0.00} s, target speed {lanes.Average(lane => lane.Speed):0.0}"));
+        }
+
+        return report.ToString();
+    }
+
+    private sealed record Result(int Level, float Damage, int Shots, int Hits, float? FirstShot, float Speed);
+
+    private sealed class Lane(int level, AiVehicle shooter, AiVehicle target, P_MoveController mover, Vector2 place)
+    {
+        public readonly int Level = level;
+        public readonly AiVehicle Shooter = shooter;
+        public readonly AiVehicle Target = target;
+        public readonly P_MoveController Mover = mover;
+        public readonly Vector2 Place = place;
+        public float? FirstShot;
+        public float Way = 1f;
+        public float Driven;
+        public Vector2 Last = place;
+
+        public bool IsThere => Shooter != null && Target != null;
+    }
+}
