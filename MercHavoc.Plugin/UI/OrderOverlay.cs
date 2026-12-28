@@ -12,8 +12,8 @@ namespace MercHavoc.Plugin.UI;
 /// <summary>
 ///     Draws the order markers (<see cref="OrderMarkers" />) and, over them, the open order wheel: a slice per order and
 ///     stance, white under the pointer, dark grey if it can't be given, the addressee's stance in the accent colour, faint lines
-///     between the groups of orders, a cross on the spot orders are given at and below the wheel whom they go to. It is
-///     enabled only while there is something to draw.
+///     between the groups of orders, a cross on the spot orders are given at, a small diamond where the pointer is and below
+///     the wheel whom the orders go to. It is enabled only while there is something to draw.
 /// </summary>
 internal sealed class OrderOverlay : MonoBehaviour
 {
@@ -29,6 +29,7 @@ internal sealed class OrderOverlay : MonoBehaviour
     private const float DividerReach = 10f;
     private const float CrossArm = 9f;
     private const float CrossGap = 3f;
+    private const float PointerSize = 5f;
 
     private static readonly Color Fill = new(0f, 0f, 0f, 0.72f);
     private static readonly Color DisabledFill = new(0f, 0f, 0f, 0.6f);
@@ -102,6 +103,12 @@ internal sealed class OrderOverlay : MonoBehaviour
             for (var i = 0; i < slice.Label.Count; i++)
                 HudPaint.Label(new Rect(centre.x + (float)slice.LabelX - LabelWidth / 2, top + i * LabelLine, LabelWidth, LabelLine), slice.Label[i],
                     slice.Item.Stance == null ? style.WheelOrder : style.WheelStance, color);
+        }
+
+        using (var shapes = HudShapes.Begin())
+        {
+            shapes.Diamond(wheel.Pointer, PointerSize, 2 * Edge + 1, HudPaint.Outline);
+            shapes.Diamond(wheel.Pointer, PointerSize, Edge, Color.white);
         }
 
         HudPaint.Text(new Rect(centre.x - FooterWidth / 2, centre.y + (float)OrderWheelLayout.Radius + 6, FooterWidth, FooterHeight - 6), Footer(wheel.Addressed),

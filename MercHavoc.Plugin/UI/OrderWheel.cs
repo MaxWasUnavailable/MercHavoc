@@ -22,7 +22,8 @@ namespace MercHavoc.Plugin.UI;
 ///     The order wheel (<see cref="OrderWheelLayout" />): it opens at the pointer while the wheel key is held
 ///     (<see cref="SquadKeys.Wheel" />), the pointer picks an order or a stance, and letting go of the key gives it at the spot
 ///     the wheel was opened at to whom orders go to (<see cref="SquadOrders.Addressed" />); letting go in the hub or on what
-///     can't be given gives nothing. Time is slowed meanwhile (<see cref="SlowedTime" />) and the player's weapons don't fire.
+///     can't be given gives nothing. Time is slowed meanwhile (<see cref="SlowedTime" />), and the player's weapons don't
+///     fire and keep their aim.
 ///     It opens only in a contract's mission with someone to order, while the main unit is under control and no menu or tac
 ///     map is up, and closes without an order once that ends, the game's speed is changed or the game loses the focus.
 ///     The wheel and the order markers (<see cref="OrderMarkers" />) are drawn by an object that is only on while they show:
@@ -37,6 +38,9 @@ internal sealed class OrderWheel : MonoBehaviour
     public const string FeatureName = "Order wheel";
 
     private const float MarkerSeconds = 3f;
+
+    // How far inside a slice's rim the debug channel's pointer is.
+    private const float PointedInset = 12f;
 
     private static OrderWheel? _instance;
 
@@ -71,6 +75,9 @@ internal sealed class OrderWheel : MonoBehaviour
         SceneManager.sceneLoaded += (_, _) => _instance._markersUntil = 0;
         DebugState.Register("order-wheel", Describe);
     }
+
+    /// <summary>True while the wheel is open.</summary>
+    public static bool IsOpen => _instance is { _open: not null };
 
     /// <summary>
     ///     True while the player's shoot input is held: the wheel is open, or a mouse button pressed over it is still down.
@@ -219,7 +226,7 @@ internal sealed class OrderWheel : MonoBehaviour
         if (_pointed is { } item && open != null)
         {
             var slice = OrderWheelLayout.Slices.First(s => s.Item == item);
-            return open.Centre + new Vector2((float)slice.LabelX, (float)slice.LabelY);
+            return HudShapes.OnCircle(open.Centre, (float)slice.Outer - PointedInset, (float)(slice.From + slice.Sweep / 2));
         }
 
         if (_pointer is { } pinned)
@@ -245,6 +252,9 @@ internal sealed class OpenWheel(OrderSpot spot, Vector2 centre, Vector2 start)
     /// <summary>Whom orders go to.</summary>
     public Addressee Addressed => _situation.Addressed;
 
+    /// <summary>Where the pointer is on the reference screen.</summary>
+    public Vector2 Pointer { get; private set; } = start;
+
     /// <summary>What the pointer is on; null for nothing.</summary>
     public WheelItem? On { get; private set; }
 
@@ -262,6 +272,7 @@ internal sealed class OpenWheel(OrderSpot spot, Vector2 centre, Vector2 start)
             EscortStranded = EscortGroup.AnyStranded, Enemy = spot.Enemy is { Exists: true }, Ward = spot.Ward is { Exists: true }, Ground = spot.Ground,
             CarriedOut = SquadOrders.CarriedOut
         };
+        Pointer = pointer;
         On = _pointer.At(pointer.x, pointer.y);
         var stances = SquadOrders.Squadmates(Addressed).Select(s => s.Ally.Stance).Distinct().ToList();
         Stance = Addressed.TakesStance && stances.Count == 1 ? OrderTerms.Of(stances[0]) : null;
