@@ -57,7 +57,7 @@
     {"id": "rear road", "name": "Path1_DesertPath", "points": [[452, 234], [478, 229], [512, 214], [552, 196], [630, 190]], "width": 1.2, "road": true},
     {"id": "rear road ruts", "name": "Path1_DesertMud", "points": [[452, 234], [478, 229], [512, 214], [552, 196], [630, 190]], "width": 0.8},
     {"id": "gully track", "name": "Path1_DesertPath", "points": [[74, 152], [90, 110], [104, 72], [136, 54], [184, 54], [222, 60], [256, 50], [300, 46], [338, 66], [358, 98], [361, 130]], "width": 0.9},
-    {"id": "gully track east", "name": "Path1_DesertPath", "points": [[362, 98], [392, 62], [434, 48], [474, 42], [520, 50], [590, 58]], "width": 0.9},
+    {"id": "gully track east", "name": "Path1_DesertPath", "points": [[362, 98], [392, 62], [434, 48], [474, 42], [520, 50], [590, 58], [634, 62]], "width": 0.9},
     {"id": "gate road north 1", "name": "Line Shape#FFF200", "points": [[306, 211], [388, 211]]},
     {"id": "gate road north 2", "name": "Line Shape#FFF200", "points": [[388, 211], [388, 241]]},
     {"id": "gate road north 3", "name": "Line Shape#FFF200", "points": [[388, 241], [434, 241]]},

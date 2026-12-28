@@ -99,6 +99,7 @@ Each layout serves the missions of its shell: *Weighbridge* (Sandy Road, 440×36
 | Weighbridge | 0.53–0.64 s | 39 of 39 | 8.8–9.3 ms, 7.7 | 20.8 ms, 13.9 |
 | Cold Fork | 0.64–0.87 s | 67 of 67 | 11.7 ms, 11.2 | 27.8 ms, 27.8 |
 | Holloway | 0.86–1.02 s | 40 of 40 | 9.4 ms, 9.3 | 20.8 ms, 27.8 |
+| Tollgate | 1.09–1.20 s | 75 of 75 | 7.0 ms, 7.0 | 13.3 ms, 13.5 |
 
 - Of Holloway's 0.9 s, a third is the scan, a quarter the copies of its 645 pieces and a tenth the painted floors. Turning adds 0.02 to 0.1 s.
 - Frames are measured with the enemies taken off the map. The median is the screen's refresh (6.9 ms) throughout, and the tails are whole refreshes missed under the load. Sandy Road is the lightest of the shells and Weighbridge has about twice its props and walls: 2,449 particle systems of destructible props and walls against 1,184 to 1,550, most of them idle, whose renderers cost 0.2 to 0.8 ms of its frame. Neither light occluders, destructible tilemaps, physics nor pathfinding change the tail when switched off.
