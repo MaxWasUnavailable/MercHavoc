@@ -13,7 +13,6 @@ using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
-using MercHavoc.Plugin.UI.Native.UnitBay;
 using MercHavoc.Plugin.Units;
 using TMPro;
 using UnityEngine;
@@ -30,8 +29,7 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 ///     A tile per entry with its price (a sale price in the outfit's stock, a condition for a
 ///     unit), the count left of an offer, its <see cref="HoverCard" />
 ///     (<see cref="StatCards" />), and a stamp on one sold out or locked; beside them the selected entry with its prices,
-///     counts and standing, its buy or sell button and the game's stats of its item. A variant shows its traits and
-///     loadout, a unit its traits, a chassis piece how far the outfit's pieces go to a full set. A unit in work can't be
+///     counts and standing, its buy or sell button and the rows of its card. A unit in work can't be
 ///     sold, and a buy the funds don't cover is disabled. The latest trade is shown until the tab is left or a day passes.
 ///     The view and each view's filter are kept while the outfit is played; a selected entry the filter hides is let go.
 ///     Switching views, selecting and filtering change the page in place; a view's tiles beyond what the page shows are
@@ -313,7 +311,7 @@ internal sealed class MarketPage : IHubPage
     // An entry of a shelf: its price, the count left and a stamp when it can't be bought.
     private Entry ForSale(PageContext context, Market market, ShelfEntry shelf, Reputation reputation)
     {
-        var (item, name, card) = Shown(market, shelf.Key);
+        var (item, name, card) = Shown(context.Company, market, shelf.Key);
         var stamp = shelf.State switch
         {
             ShelfState.SoldOut => "Sold out",
@@ -325,13 +323,13 @@ internal sealed class MarketPage : IHubPage
     }
 
     // The item a listing shows, its name and what attaches its hover card.
-    private (string Item, string Name, Action<NativeTile> Card) Shown(Market market, string key)
+    private (string Item, string Name, Action<NativeTile> Card) Shown(Company company, Market market, string key)
     {
         if (ListingKeys.Piece(key) is { } chassis)
         {
             var piece = new ChassisPiece(chassis);
             var name = OutfitDebrief.Builds().NameOf(piece);
-            return (chassis, name, tile => StatCards.OfPiece(tile, _items!, OutfitDebrief.Builds(), piece, name));
+            return (chassis, name, tile => StatCards.OfPiece(tile, company, _items!, OutfitDebrief.Builds(), piece, name));
         }
 
         if (ListingKeys.Variant(key) is { } id && market.FindVariant(id) is { } offer)
@@ -364,7 +362,7 @@ internal sealed class MarketPage : IHubPage
             var name = OutfitDebrief.Builds().NameOf(piece);
             var price = market.PieceSellPrice(piece.Chassis);
             yield return new Entry(PieceId + UnitAssembly.Key(piece), piece.Chassis, name, ListingKind.Piece, price is { } p ? Formats.Amount(p) : null, held.Count, null,
-                tile => StatCards.OfPiece(tile, _items!, OutfitDebrief.Builds(), piece, name), Listing(name, piece.Chassis, ListingKind.Piece, 0),
+                tile => StatCards.OfPiece(tile, context.Company, _items!, OutfitDebrief.Builds(), piece, name), Listing(name, piece.Chassis, ListingKind.Piece, 0),
                 column => BuildStockPiece(column, context, piece, name, price));
         }
     }
@@ -385,52 +383,41 @@ internal sealed class MarketPage : IHubPage
         var variant = ListingKeys.Variant(shelf.Key) is { } id ? market.FindVariant(id)?.Variant : null;
         var piece = ListingKeys.Piece(shelf.Key) is { } chassis ? new ChassisPiece(chassis) : null;
         NativeWidgets.Header(column, name);
-        if (variant != null)
-            NativeWidgets.PropertyRow(column, "Chassis", _items!.Name(variant.Chassis));
-        NativeWidgets.PropertyRow(column, "Price", MercText.Scrip(shelf.Price) + (shelf.DiscountPercent > 0 ? $" (-{shelf.DiscountPercent}%)" : ""));
+        var table = StatTable.Create(column);
+        NativeWidgets.PropertyRow(table, "Price", MercText.Scrip(shelf.Price) + (shelf.DiscountPercent > 0 ? $" (-{shelf.DiscountPercent}%)" : ""));
         if (shelf.Count is { } left)
-            NativeWidgets.PropertyRow(column, "In Offer", left.ToString(CultureInfo.InvariantCulture));
+            NativeWidgets.PropertyRow(table, "In Offer", left.ToString(CultureInfo.InvariantCulture));
         if (shelf is { State: ShelfState.Locked, FactionId: { } factionId })
         {
             var rules = reputation.Rules.Standing;
-            NativeWidgets.PropertyRow(column, "Requires", rules.BandAt(rules.MarketAccess).Name, NativeWidgets.SelectedColor);
+            NativeWidgets.PropertyRow(table, "Requires", rules.BandAt(rules.MarketAccess).Name, NativeWidgets.SelectedColor);
             var standing = FactionStanding.With(reputation, factionId);
             var text = $"{standing.Band}, {MercText.Signed(standing.Standing)}";
             if (HubRows.ToneColor(standing.Tone) is { } tone)
-                NativeWidgets.PropertyRow(column, "Standing", text, tone);
+                NativeWidgets.PropertyRow(table, "Standing", text, tone);
             else
-                NativeWidgets.PropertyRow(column, "Standing", text);
+                NativeWidgets.PropertyRow(table, "Standing", text);
         }
 
-        if (piece != null)
-        {
-            var held = company.ChassisPieces.Count(piece);
-            NativeWidgets.PropertyRow(column, "In Stock", held.ToString(CultureInfo.InvariantCulture));
-            if (UnitAssembly.Needed(piece) is { } needed)
-                NativeWidgets.PropertyRow(column, "Full Set", $"{held} / {needed}");
-        }
-        else if (shelf.Kind == ListingKind.Unit)
-            NativeWidgets.PropertyRow(column, "Owned", company.Units.Count(unit => variant != null
+        if (shelf.Kind == ListingKind.Unit)
+            NativeWidgets.PropertyRow(table, "Owned", company.Units.Count(unit => variant != null
                 ? string.Equals(unit.Variant, variant.Id, StringComparison.OrdinalIgnoreCase)
                 : string.Equals(unit.Chassis, item, StringComparison.OrdinalIgnoreCase)).ToString(CultureInfo.InvariantCulture));
-        else
-            NativeWidgets.PropertyRow(column, "In Stock", company.Stock.Count(item).ToString(CultureInfo.InvariantCulture));
+        else if (piece == null)
+            NativeWidgets.PropertyRow(table, "In Stock", company.Stock.Count(item).ToString(CultureInfo.InvariantCulture));
 
-        NativeWidgets.PropertyRow(column, "Funds", MercText.Scrip(company.Funds));
+        NativeWidgets.PropertyRow(table, "Funds", MercText.Scrip(company.Funds));
         if (shelf.State == ShelfState.ForSale)
             NativeWidgets.Button(column, $"Buy for {MercText.Scrip(shelf.Price)}", () => Trade(context, () => Buy(shelf, item)), company.Funds >= shelf.Price);
         else
             NativeWidgets.Button(column, shelf.State == ShelfState.Locked ? "Locked" : "Sold out", () => { }, false);
 
         if (variant != null)
-        {
-            UnitDetail.Traits(column, variant.Changes.Traits);
-            UnitDetail.Loadout(column, variant.Loadout, variant.Chassis, variant.Changes, _items!);
-        }
-        else if (shelf.Kind == ListingKind.Unit)
-            NativeWidgets.Label(column, "No loadout", NativeWidgets.MutedColor);
-
-        Properties(column, item);
+            StatCards.Build(Stats(column), variant, _items!);
+        else if (piece != null)
+            StatCards.Piece(Stats(column), company, _items!, OutfitDebrief.Builds(), piece);
+        else if (_items!.Find(item) is { } data)
+            StatCards.Item(Stats(column), data, _items);
     }
 
     // Buys one of the shelf entry, from its faction's stock if it is in one; returns what the trade did.
@@ -449,59 +436,49 @@ internal sealed class MarketPage : IHubPage
         var company = context.Company;
         var price = market.SellPrice(unit);
         NativeWidgets.Header(column, unit.ToString());
-        NativeWidgets.PropertyRow(column, "Chassis", _items!.Name(unit.Chassis));
-        NativeWidgets.PropertyRow(column, "Condition", $"{unit.ConditionPercent}%");
-        NativeWidgets.PropertyRow(column, "Fitted Items", unit.Loadout.Items.Count().ToString());
         NativeWidgets.PropertyRow(column, "Sells For", price is { } p ? MercText.Scrip(p) : "Not traded");
-        var reason = company.StateOf(unit) is { Readiness: UnitReadiness.InWork } state ? MercText.State(state) : null;
         if (price is { } sellPrice)
-            NativeWidgets.Button(column, $"Sell for {MercText.Scrip(sellPrice)}", () => Trade(context, () => OutfitMarket.SellUnit(unit.Id).Description), reason == null);
-        if (reason != null)
-            NativeWidgets.Label(column, reason, NativeWidgets.MutedColor);
-        UnitDetail.Traits(column, unit.Changes.Traits);
-        Properties(column, unit.Chassis);
+            NativeWidgets.Button(column, $"Sell for {MercText.Scrip(sellPrice)}", () => Trade(context, () => OutfitMarket.SellUnit(unit.Id).Description),
+                company.StateOf(unit).Readiness != UnitReadiness.InWork);
+        StatCards.Unit(Stats(column), company, unit, _items!);
     }
 
     private void BuildStock(Transform column, PageContext context, Market market, string item)
     {
         var traded = market.Find(item);
         NativeWidgets.Header(column, _items!.Name(item));
-        if (traded == null || traded.Kind == ContentKind.Vehicle)
-            NativeWidgets.PropertyRow(column, "Sells For", "Not traded");
-        else
-            NativeWidgets.PropertyRow(column, "Sells For", MercText.Scrip(market.SellPrice(traded)));
-        NativeWidgets.PropertyRow(column, "In Stock", context.Company.Stock.Count(item).ToString(CultureInfo.InvariantCulture));
-        NativeWidgets.PropertyRow(column, "Funds", MercText.Scrip(context.Company.Funds));
+        var table = StatTable.Create(column);
+        NativeWidgets.PropertyRow(table, "Sells For",
+            traded == null || traded.Kind == ContentKind.Vehicle ? "Not traded" : MercText.Scrip(market.SellPrice(traded)));
+        NativeWidgets.PropertyRow(table, "In Stock", context.Company.Stock.Count(item).ToString(CultureInfo.InvariantCulture));
+        NativeWidgets.PropertyRow(table, "Funds", MercText.Scrip(context.Company.Funds));
         if (traded is { Kind: not ContentKind.Vehicle })
         {
             var price = market.SellPrice(traded);
             NativeWidgets.Button(column, $"Sell for {MercText.Scrip(price)}", () => Trade(context, () => OutfitMarket.Sell(item, 1).Description));
         }
 
-        Properties(column, item);
+        if (_items.Find(item) is { } data)
+            StatCards.Item(Stats(column), data, _items);
     }
 
     private void BuildStockPiece(Transform column, PageContext context, ChassisPiece piece, string name, int? price)
     {
         var company = context.Company;
-        var held = company.ChassisPieces.Count(piece);
         NativeWidgets.Header(column, name);
-        NativeWidgets.PropertyRow(column, "Sells For", price is { } p ? MercText.Scrip(p) : "Not traded");
-        NativeWidgets.PropertyRow(column, "In Stock", held.ToString(CultureInfo.InvariantCulture));
-        if (UnitAssembly.Needed(piece) is { } needed)
-            NativeWidgets.PropertyRow(column, "Full Set", $"{held} / {needed}");
-        NativeWidgets.PropertyRow(column, "Funds", MercText.Scrip(company.Funds));
+        var table = StatTable.Create(column);
+        NativeWidgets.PropertyRow(table, "Sells For", price is { } p ? MercText.Scrip(p) : "Not traded");
+        NativeWidgets.PropertyRow(table, "Funds", MercText.Scrip(company.Funds));
         if (price is { } sellPrice)
             NativeWidgets.Button(column, $"Sell for {MercText.Scrip(sellPrice)}", () => Trade(context, () => OutfitMarket.SellPieces(piece, 1).Description));
-        Properties(column, piece.Chassis);
+        StatCards.Piece(Stats(column), company, _items!, OutfitDebrief.Builds(), piece);
     }
 
-    private void Properties(Transform column, string item)
+    // The table for what the entry is, apart from the one of its trade.
+    private static Transform Stats(Transform column)
     {
-        if (_items!.Find(item) is not { } data)
-            return;
         NativeWidgets.Spacer(column, 8f);
-        NativeWidgets.ItemProperties(column, data);
+        return StatTable.Create(column);
     }
 
     // Runs the trade and shows what it did until the tab is left or a day passes.

@@ -153,7 +153,7 @@ internal sealed class UnitBayPage : ITabPage
                     NativeWidgets.Refill(detail, column => BuildDetail(context, column, entry, items));
             })).Badge(entry.Badge).Framed(entry == shown);
             if (entry.Piece is { } pieces)
-                StatCards.OfPiece(tile, items, builds ??= OutfitDebrief.Builds(), pieces, entry.Name);
+                StatCards.OfPiece(tile, context.Company, items, builds ??= OutfitDebrief.Builds(), pieces, entry.Name);
             else
                 StatCards.OfItem(tile, items, entry.Item);
         }
@@ -165,12 +165,16 @@ internal sealed class UnitBayPage : ITabPage
     private void BuildDetail(PageContext context, Transform detail, Entry shown, GameItems items)
     {
         NativeWidgets.Header(detail, shown.Name);
-        NativeWidgets.PropertyRow(detail, shown.CountName, shown.Count);
         if (shown.Piece is { } piece)
+        {
             NativeWidgets.Button(detail, "Assemble", () => context.Run(() => ShowAssembled(context, piece)), shown.Complete);
-        var item = items.Find(shown.Item);
-        if (item != null)
-            NativeWidgets.ItemProperties(detail, item);
+            StatCards.Piece(StatTable.Create(detail), context.Company, items, OutfitDebrief.Builds(), piece);
+            return;
+        }
+
+        NativeWidgets.PropertyRow(detail, "In Stock", context.Company.Stock.Count(shown.Item).ToString());
+        if (items.Find(shown.Item) is { } item)
+            StatCards.Item(StatTable.Create(detail), item, items);
     }
 
     // Assembles a unit from a full set of the piece's kind and shows it under Units.
@@ -182,7 +186,7 @@ internal sealed class UnitBayPage : ITabPage
         context.ScrollToTop();
     }
 
-    // The filter's items in stock or chassis pieces, by name, with the badge and count row each shows. Chassis pieces
+    // The filter's items in stock or chassis pieces, by name, with the badge each shows. Chassis pieces
     // are named by their variant's designation, else their chassis's name.
     private List<Entry> Entries(Company company, GameItems items)
     {
@@ -197,8 +201,8 @@ internal sealed class UnitBayPage : ITabPage
                     var (piece, count) = (p.Pieces.Piece, p.Pieces.Count);
                     var key = UnitAssembly.Key(piece);
                     return UnitAssembly.Needed(piece) is { } needed
-                        ? new Entry(key, piece.Chassis, p.Name, $"{count}/{needed}", "Pieces", $"{count} of {needed}", piece, count >= needed)
-                        : new Entry(key, piece.Chassis, p.Name, $"x{count}", "Pieces", count.ToString(), piece, false);
+                        ? new Entry(key, piece.Chassis, p.Name, $"{count}/{needed}", piece, count >= needed)
+                        : new Entry(key, piece.Chassis, p.Name, $"x{count}", piece, false);
                 })
                 .ToList();
         }
@@ -207,20 +211,18 @@ internal sealed class UnitBayPage : ITabPage
         return company.Stock.Items
             .Where(g => (items.Find(g.Item) is ModuleItemData) == modules)
             .OrderBy(g => items.Name(g.Item), StringComparer.OrdinalIgnoreCase)
-            .Select(g => new Entry(g.Item, g.Item, items.Name(g.Item), $"x{g.Count}", "In Stock", g.Count.ToString(), null, false))
+            .Select(g => new Entry(g.Item, g.Item, items.Name(g.Item), $"x{g.Count}", null, false))
             .ToList();
     }
 
-    // An item tile: what it is shown by (its key), its item's picture and properties, its name and badge, the name and
-    // value of its count row in the detail column, and for chassis pieces what they are of and whether they make a full set.
-    private sealed class Entry(string key, string item, string name, string badge, string countName, string count, ChassisPiece? piece, bool complete)
+    // An item tile: what it is shown by (its key), its item's picture and properties, its name and badge, and for chassis
+    // pieces what they are of and whether they make a full set.
+    private sealed class Entry(string key, string item, string name, string badge, ChassisPiece? piece, bool complete)
     {
         public string Key { get; } = key;
         public string Item { get; } = item;
         public string Name { get; } = name;
         public string Badge { get; } = badge;
-        public string CountName { get; } = countName;
-        public string Count { get; } = count;
         public ChassisPiece? Piece { get; } = piece;
         public bool Complete { get; } = complete;
     }

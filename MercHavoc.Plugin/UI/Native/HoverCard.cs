@@ -77,11 +77,8 @@ internal sealed class HoverCard : MonoBehaviour, IPointerEnterHandler, IPointerE
         return card;
     }
 
-    /// <summary>
-    ///     The rows of <paramref name="item" />'s stats (<see cref="NativeWidgets.ItemProperties" />) on
-    ///     <paramref name="card" />, whose window reuses them for the next card.
-    /// </summary>
-    public static void ItemProperties(Transform card, ItemData item) => card.GetComponent<HoverCardWindow>().ItemProperties(item);
+    /// <summary>True if <paramref name="widget" /> is on a card, which the pointer can't reach.</summary>
+    public static bool IsOn(Transform widget) => widget.GetComponentInParent<HoverCardWindow>() != null;
 
     /// <summary>Hides the card shown, if any.</summary>
     public static void Hide()

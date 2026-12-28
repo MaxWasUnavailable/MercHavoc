@@ -19,8 +19,6 @@ internal sealed class HoverCardWindow : MonoBehaviour
     private Canvas _canvas = null!;
     private CanvasGroup _group = null!;
     private Transform _backdrop = null!;
-    private ItemStatRows? _item;
-    private bool _usesItem;
     private Func<RectTransform, Vector2, Vector2>? _place;
 
     /// <summary>The root canvas of the widgets it shows cards of.</summary>
@@ -45,7 +43,7 @@ internal sealed class HoverCardWindow : MonoBehaviour
         card.pivot = new Vector2(0f, 1f);
         var column = card.gameObject.AddComponent<VerticalLayoutGroup>();
         column.padding = new RectOffset(Padding, Padding, Padding, Padding);
-        column.spacing = 4f;
+        column.spacing = 0f;
         column.childControlWidth = column.childControlHeight = true;
         column.childForceExpandWidth = true;
         column.childForceExpandHeight = false;
@@ -78,10 +76,7 @@ internal sealed class HoverCardWindow : MonoBehaviour
 
         Clear();
         Rect.sizeDelta = new Vector2(width, Rect.sizeDelta.y);
-        _usesItem = false;
         fill(transform);
-        if (_item != null)
-            _item.gameObject.SetActive(_usesItem);
         LayoutRebuilder.ForceRebuildLayoutImmediate(Rect);
         _place = place;
         _group.alpha = 1f;
@@ -97,21 +92,6 @@ internal sealed class HoverCardWindow : MonoBehaviour
         enabled = false;
     }
 
-    /// <summary>Adds the stat rows of <paramref name="item" />.</summary>
-    public void ItemProperties(ItemData item)
-    {
-        _usesItem = true;
-        if (_item == null)
-        {
-            _item = NativeWidgets.ItemProperties(transform, item).GetComponent<ItemStatRows>();
-            return;
-        }
-
-        _item.gameObject.SetActive(true);
-        _item.transform.SetAsLastSibling();
-        _item.Show(item);
-    }
-
     // The rows grow to fit after they are built, and the page scrolls.
     private void LateUpdate()
     {
@@ -124,7 +104,7 @@ internal sealed class HoverCardWindow : MonoBehaviour
         for (var i = transform.childCount - 1; i >= 0; i--)
         {
             var child = transform.GetChild(i);
-            if (child != _backdrop && (_item == null || child != _item.transform))
+            if (child != _backdrop)
                 DestroyImmediate(child.gameObject);
         }
     }

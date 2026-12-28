@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using MercHavoc.Core.Items;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI.Native.Hub;
 
@@ -18,7 +19,7 @@ internal static class KitSample
         var row = NativeWidgets.Row(context.Root, 16f);
         var left = NativeWidgets.Column(row);
         NativeWidgets.Header(left, "Widget kit");
-        NativeWidgets.Label(left, $"Header, label, buttons, text tabs, filter buttons, search field, dropdown, sub-header, property rows, bar, spacer, scroll list, tiles and item properties, copied from the game's menu. Date: {context.Company.Date}.");
+        NativeWidgets.Label(left, $"Header, label, buttons, text tabs, filter buttons, search field, dropdown, stat table, bar, spacer, scroll list, tiles and an item's stats, copied from the game's menu. Date: {context.Company.Date}.");
         var tabs = NativeWidgets.Row(left, expandWidth: false);
         TextTab.Create(tabs, "Selected View", () => { }, true);
         TextTab.Create(tabs, "Other View", () => { }, false);
@@ -32,11 +33,14 @@ internal static class KitSample
         NativeWidgets.Button(buttons, "Refuse", () => context.Run(() => throw new InvalidOperationException("Refused: this is how a refusal shows.")));
         NativeWidgets.Button(buttons, "Disabled", () => { }, false);
         NativeWidgets.SecondaryButton(buttons, "Secondary", () => { });
-        NativeWidgets.SubHeader(left, "Properties");
-        NativeWidgets.PropertyRow(left, "Scrip", context.Company.Funds.ToString());
-        NativeWidgets.PropertyRow(left, "Units", context.Company.Units.Count.ToString()).SetModifierValue("+0", true);
-        NativeWidgets.PropertyRow(left, "A property with a name too long for its column",
-            "and a value too long for its column, so the row grows to fit both");
+        StatTable.Part(StatTable.Create(left), "Properties",
+        [
+            new TableRow("Scrip", context.Company.Funds.ToString()),
+            new TableRow("Better", "150", change: new StatChange("+200%", true)),
+            new TableRow("Worse", "97.5", change: new StatChange("-35%", false)),
+            new TableRow("Explained", "", tooltip: new KeywordText("Explained", "", "What the name means.", [])),
+            new TableRow("A property with a name too long for its column", "and a value too long for its column, so the row grows to fit both")
+        ]);
         NativeWidgets.Bar(left, 0.5f, 0.8f, HubRows.IncomeColor, [0.5f]);
         NativeWidgets.Spacer(left, 12f);
         var list = NativeWidgets.ScrollList(left);
@@ -58,7 +62,7 @@ internal static class KitSample
         if (selected != null && items.Find(selected.Chassis) is { } selectedChassis)
         {
             NativeWidgets.Header(right, selectedChassis.ItemName);
-            NativeWidgets.ItemProperties(right, selectedChassis);
+            StatCards.Item(StatTable.Create(right), selectedChassis, items);
         }
     }
 }

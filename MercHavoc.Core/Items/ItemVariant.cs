@@ -63,9 +63,21 @@ public sealed record ItemVariant(
     ///     book defines, its name and value the keyword's, then its <see cref="Rows" />.
     /// </summary>
     public IReadOnlyList<CardRow> CardRows(CardKeywordBook book) =>
-        Keywords.Select(book.Resolve).Where(text => text != null).Select(text => new CardRow(text!.Name, text.Value, text, true))
-            .Concat(Rows.Select(row => new CardRow(row.Name, row.Value, row.Keyword == null ? null : book.Resolve(new CardKeyword(row.Keyword)))))
-            .ToList();
+        KeywordRows(book).Concat(StatRows(Rows, book)).ToList();
+
+    /// <summary>
+    ///     The rows of its card that no stat's own row shows, the names' tooltips from <paramref name="book" />: those of its
+    ///     rules' keywords, those of its own effects of other kinds than <paramref name="shown" />, whose changes stand on the
+    ///     rows of the stats they change (<see cref="StatChange" />), and the autoloader's.
+    /// </summary>
+    public IReadOnlyList<CardRow> SpecialRows(CardKeywordBook book, IReadOnlyCollection<TraitEffectKind> shown) =>
+        KeywordRows(book).Concat(StatRows(ItemEffectText.Rows(Effects.Where(effect => !shown.Contains(effect.Kind))).Concat(Autoloader?.Rows ?? []), book)).ToList();
+
+    private IEnumerable<CardRow> KeywordRows(CardKeywordBook book) =>
+        Keywords.Select(book.Resolve).Where(text => text != null).Select(text => new CardRow(text!.Name, text.Value, text, true));
+
+    private static IEnumerable<CardRow> StatRows(IEnumerable<StatRow> rows, CardKeywordBook book) =>
+        rows.Select(row => new CardRow(row.Name, row.Value, row.Keyword == null ? null : book.Resolve(new CardKeyword(row.Keyword))));
 
     /// <summary>True if the item variant appears in <paramref name="place" />.</summary>
     public bool AppearsIn(ItemVariantAvailability place) => Availability.Contains(place);

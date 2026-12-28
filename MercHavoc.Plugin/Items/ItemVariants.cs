@@ -46,6 +46,13 @@ internal static class ItemVariants
     /// <summary>The copies of <see cref="All" />, in the same order.</summary>
     public static IReadOnlyList<ItemData> Copies => Built(InPlayCopies);
 
+    /// <summary>The item variant <paramref name="item" /> is the copy of, or null for one of the game's own items.</summary>
+    public static ItemVariant? Of(ItemData item)
+    {
+        var index = InPlayCopies.IndexOf(item);
+        return index < 0 ? null : InPlay[index];
+    }
+
     /// <summary>The problems found checking and copying the item variants; one with problems is left out.</summary>
     public static IReadOnlyList<string> Problems => Built(FoundProblems);
 

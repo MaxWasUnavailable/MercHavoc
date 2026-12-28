@@ -1,23 +1,35 @@
+using System;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Plugin.UI;
 
 namespace MercHavoc.Plugin.Units;
 
 /// <summary>
-///     The vehicle builder's top speed stat of the active unit with its speed traits. The game computes the stat from the
-///     chassis prefab's engine force (<c>VehiclePropertyListSetter.CalculateVehicleSpeed</c>), which speed traits don't
-///     change (<see cref="UnitSpeed" /> scales the spawned vehicle's), so the stat and its weight modifier are set again
-///     from the unit's drive, in the game's format.
+///     The vehicle builder's top speed stat, in km/h and of the active unit with its speed traits. The game shows a bare
+///     number, computed from the chassis prefab's engine force (<c>VehiclePropertyListSetter.CalculateVehicleSpeed</c>), which
+///     speed traits don't change (<see cref="UnitSpeed" /> scales the spawned vehicle's), so for a unit with them the stat and
+///     its weight modifier are set again from the unit's drive.
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(VehiclePropertyListSetter), nameof(VehiclePropertyListSetter._speedProperty))]
 [RequiresMember(typeof(VehiclePropertyListSetter), nameof(VehiclePropertyListSetter._playerLoadoutData))]
+[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._valueText))]
 internal static class BuilderSpeed
 {
     /// <summary>The self-check feature of the builder's speed stat.</summary>
     public const string FeatureName = "Builder speed traits";
 
-    /// <summary>Sets the speed stat of <paramref name="stats" /> for <paramref name="vehicle" /> when it is the active unit's chassis and the unit has speed traits.</summary>
+    /// <summary>Sets the speed stat of <paramref name="stats" />, which the game has just set for <paramref name="vehicle" />.</summary>
     public static void Show(VehiclePropertyListSetter stats, VehicleItemData vehicle)
+    {
+        SetTraits(stats, vehicle);
+        var speed = stats._speedProperty == null ? null : stats._speedProperty._valueText;
+        if (speed != null && !speed.text.EndsWith(MercText.SpeedUnit, StringComparison.Ordinal))
+            speed.text += $" {MercText.SpeedUnit}";
+    }
+
+    // Sets the stat again when the vehicle is the active unit's chassis and the unit has speed traits.
+    private static void SetTraits(VehiclePropertyListSetter stats, VehicleItemData vehicle)
     {
         var unit = UnitBay.ActiveUnit;
         var loadout = stats._playerLoadoutData;

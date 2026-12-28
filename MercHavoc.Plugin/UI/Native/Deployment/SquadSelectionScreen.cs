@@ -24,7 +24,7 @@ namespace MercHavoc.Plugin.UI.Native.Deployment;
 ///     days left, or "Wreck") and on its card; one already in a slot is tinted and framed. Clicking a roster unit fills
 ///     the first empty slot, clicking a filled slot empties it; a roster unit dragged onto a slot goes there (swapping with
 ///     its own slot if it is in one), a slot dragged onto another swaps them (<see cref="UnitDrag" />). Hovering a unit
-///     shows its <see cref="HoverCard" /> (<see cref="StatCards.Unit" />, with why it can't deploy and its threat).
+///     shows its <see cref="HoverCard" /> (<see cref="StatCards.OfUnit" />, with why it can't deploy and its threat).
 ///     Each of these changes only the tiles, slots and buttons that show it: a unit's tile is made when the roster first
 ///     lists it and kept. Cancel, Escape and Back close it and leave the contract on the board.
 /// </summary>
@@ -308,6 +308,6 @@ internal sealed class SquadSelectionScreen : ModalScreen
     {
         var refused = entry.Refusal != DeployRefusal.None;
         var threat = entry.Threat is { } t ? $"{t} ({MercText.Scrip(entry.Value!.Value)})" : null;
-        HoverCard.Attach(tile.GameObject, entry.Unit.ToString(), card => StatCards.Unit(card, company, entry.Unit, Items, refused, threat));
+        StatCards.OfUnit(tile, company, entry.Unit, Items, refused, threat);
     }
 }

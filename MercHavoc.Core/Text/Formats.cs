@@ -27,7 +27,10 @@ public static class Formats
     public static string Clock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
 
     /// <summary>"1 day" or "3 days".</summary>
-    public static string Days(int days) => days == 1 ? "1 day" : $"{days} days";
+    public static string Days(int days) => Count(days, "day");
+
+    /// <summary>"1 mount" or "4 mounts": <paramref name="count" /> of what <paramref name="noun" /> names, whose plural takes an "s".</summary>
+    public static string Count(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
 
     /// <summary><paramref name="text" /> with its first letter in upper case, for a phrase that starts a line or a label.</summary>
     public static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text.Substring(1);

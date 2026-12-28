@@ -24,9 +24,8 @@ namespace MercHavoc.Plugin.UI.Native;
 ///     the scenes loaded after it (a mission's end screen).
 /// </summary>
 [Feature(MenuTabs.FeatureName)]
-[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._itemPropertyTypeData))]
-[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler.UpdatePropertyType))]
-[RequiresMember(typeof(ItemPropertiesList), nameof(ItemPropertiesList._verticalLayoutGroup))]
+[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._typeColorImage))]
+[RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._typeImage))]
 // The handler members PropertyRowFit uses.
 [RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._nameText))]
 [RequiresMember(typeof(ItemPropertyCardHandler), nameof(ItemPropertyCardHandler._valueText))]
@@ -263,15 +262,24 @@ internal static class NativeWidgets
         PropertyCard(Templates.SubHeader, parent, title, "");
 
     /// <summary>
-    ///     A stat card row with a name and a value. The returned handler sets the row the game's way: with an
-    ///     <see cref="ItemPropertyTypeData" /> for its icon and colour, or a coloured modifier.
+    ///     A stat card row with a name and a value, and the icon and colour of <paramref name="type" />; without a type it has
+    ///     neither. The returned handler shows a coloured modifier (<see cref="ItemPropertyCardHandler.SetModifierValue(string, bool)" />).
+    ///     Rows in a table are a <see cref="StatTable" />'s.
     /// </summary>
-    public static ItemPropertyCardHandler PropertyRow(Transform parent, string name, string value)
+    public static ItemPropertyCardHandler PropertyRow(Transform parent, string name, string value, ItemPropertyTypeData? type = null)
     {
         var row = PropertyCard(Templates.PropertyRow, parent, name, value);
-        // Without a property type the row's colour band is black rather than the prefab's.
-        row._itemPropertyTypeData = null;
-        row.UpdatePropertyType();
+        if (type == null)
+        {
+            // The handler paints a row without a type black.
+            row._typeColorImage.enabled = false;
+            return row;
+        }
+
+        // The type brings a name and value of its own, which don't always fit the row.
+        row.SetItemProperty(name, value, type);
+        row.SetItemProperty(name, value);
+        row._typeImage.enabled = type.TypeIcon != null;
         return row;
     }
 
@@ -284,67 +292,15 @@ internal static class NativeWidgets
     }
 
     /// <summary>
-    ///     The stat card's rows for <paramref name="item" />, filled by the game as the Engineering card shows them: type,
-    ///     size, the stats of its kind (a chassis' health, armour, speed, weight and specials; a weapon's rate of fire,
-    ///     magazine, reload, spread) with their icons and colours (<see cref="ItemInformationPanel.SetItemData" />), then
-    ///     its extra properties (<see cref="ItemPropertiesList.BuildList" />). Returns a column holding both; add merc rows
-    ///     with <see cref="PropertyRow" /> after it.
-    /// </summary>
-    public static RectTransform ItemProperties(Transform parent, ItemData item)
-    {
-        var column = Column(parent, 0f);
-        column.name = "MercHavoc.ItemProperties";
-
-        var stats = NativeClone.Stage(StatsPrepared(), "MercHavoc.ItemStats");
-        var panel = stats.GetComponent<ItemInformationPanel>();
-        NativeClone.Place(stats, column);
-
-        var extras = NativeClone.Stage(ExtrasPrepared(), "MercHavoc.ItemExtras");
-        var list = extras.GetComponent<ItemPropertiesList>();
-        list.ContentList = extras.transform;
-        NativeClone.Place(extras, column);
-        // Without its layout group the list's OnGUI stops toggling it, which would lay the whole page out every frame.
-        list._verticalLayoutGroup = null;
-
-        var rows = column.gameObject.AddComponent<ItemStatRows>();
-        rows.Initialize(panel, list);
-        rows.Show(item);
-        return column;
-    }
-
-    /// <summary>
-    ///     Makes the stripped copies that tiles (<see cref="Tile" />), stat rows (<see cref="ItemProperties" />) and the
+    ///     Makes the stripped copies that tiles (<see cref="Tile" />), an item's stats (<see cref="GameStatPanel" />) and the
     ///     input widgets (<see cref="NativeFields.Prepare" />) are copied from, which the first of each would otherwise make.
     /// </summary>
     public static void Prepare()
     {
         NativeTile.Prepare(Templates);
-        StatsPrepared();
-        ExtrasPrepared();
+        GameStatPanel.Prepare();
         NativeFields.Prepare();
     }
-
-    // The stat card's rows without game behaviour.
-    private static GameObject StatsPrepared() =>
-        NativeClone.Prepare<object?>(Templates.ItemInformation, "item stats", copy =>
-        {
-            NativeClone.Strip(copy, typeof(ItemInformationPanel), typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
-            // Enabled, the panel would follow the vehicle builder's hovered cards; disabled, it shows only this item. Its
-            // references to the card's name, description and extra property list are outside the copy and cleared, so the
-            // extra properties come from the list copied below.
-            copy.GetComponent<ItemInformationPanel>().enabled = false;
-            return null;
-        }).Prepared;
-
-    // The stat card's list of extra properties without game behaviour or rows.
-    private static GameObject ExtrasPrepared() =>
-        NativeClone.Prepare<object?>(Templates.PropertiesList, "item extras", copy =>
-        {
-            NativeClone.Strip(copy, typeof(ItemPropertiesList), typeof(ItemPropertyCardHandler), typeof(TypeIconHandler));
-            for (var i = copy.transform.childCount - 1; i >= 0; i--)
-                Object.DestroyImmediate(copy.transform.GetChild(i).gameObject);
-            return null;
-        }).Prepared;
 
     /// <summary>Empty space of <paramref name="height" /> units in a column.</summary>
     public static LayoutElement Spacer(Transform parent, float height)

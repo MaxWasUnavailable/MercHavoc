@@ -1,109 +1,227 @@
+using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using Helper;
 using MercHavoc.Core.Debriefs;
+using MercHavoc.Core.Items;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Text;
+using MercHavoc.Core.Traits;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
+using MercHavoc.Damage.Core;
+using MercHavoc.Damage.Hud;
+using MercHavoc.Plugin.Items;
 using MercHavoc.Plugin.Scenarios;
+using MercHavoc.Plugin.UI.Native.Keywords;
 using MercHavoc.Plugin.UI.Native.UnitBay;
 using MercHavoc.Plugin.Units;
 using UnityEngine;
+using ModifierType = VehicleModifier.VehicleModifierType;
 
 namespace MercHavoc.Plugin.UI.Native;
 
 /// <summary>
-///     The rows of a <see cref="HoverCard" />, by what it shows: an item with the game's stat rows, a chassis piece with
-///     its build's traits and its chassis's stat rows, a unit or a variant with its stats as fitted, its loadout and its
-///     traits. Traits show by name and effects, without their descriptions.
+///     The rows of an item, a chassis, a chassis piece, a build or a unit, on its <see cref="HoverCard" /> and in the detail
+///     columns alike, in one order: what it is, Properties, an item's own parts (Damage), Special, Loadout, Traits. A part
+///     without rows is left out. What moves shows its numbers as fitted (<see cref="UnitStats" />). A detail column, which the
+///     pointer can reach, also names a unit's variant and locked items and explains its traits under the pointer.
 /// </summary>
 internal static class StatCards
 {
+    // A chassis's special stats, in the game's order.
+    private static readonly (ModifierType Type, Func<ItemInformationPanel_VehicleProperties, ItemPropertyCardHandler> Row, Func<float, string> Text)[] Specials =
+    [
+        (ModifierType.IntegratedAPS, rows => rows._specialIntegratedAPSProperty, Plain),
+        (ModifierType.IntegratedTurret, rows => rows._specialIntegratedTurretProperty, Plain),
+        (ModifierType.DozerBlades, rows => rows._specialDozerBladesProperty, Plain),
+        (ModifierType.AblativeArmor, rows => rows._specialAblativeArmorProperty, Plain),
+        (ModifierType.RearmSpeed, rows => rows._specialRearmSpeedProperty, amount => HelperClass.GetPercentageText(amount)),
+        (ModifierType.RadarRange, rows => rows._radarRangeProperty, amount => HelperClass.GetValueText(amount))
+    ];
+
     /// <summary>Attaches the card of <paramref name="item" /> to <paramref name="tile" />; nothing for an item the game lacks.</summary>
     public static void OfItem(NativeTile tile, GameItems items, string item)
     {
         if (items.Find(item) is { } data)
-            HoverCard.Attach(tile.GameObject, items.Name(item), card => Item(card, data, items.Name(item)));
+            HoverCard.Attach(tile.GameObject, items.Name(item), card =>
+            {
+                NativeWidgets.Header(card, items.Name(item));
+                Item(card, data, items);
+            });
     }
 
     /// <summary>Attaches the card of the chassis piece <paramref name="piece" />, named <paramref name="name" />, to <paramref name="tile" />.</summary>
-    public static void OfPiece(NativeTile tile, GameItems items, ChassisBuilds builds, ChassisPiece piece, string name) =>
-        HoverCard.Attach(tile.GameObject, name, card => Piece(card, items, builds, piece, name));
+    public static void OfPiece(NativeTile tile, Company company, GameItems items, ChassisBuilds builds, ChassisPiece piece, string name) =>
+        HoverCard.Attach(tile.GameObject, name, card =>
+        {
+            NativeWidgets.Header(card, name);
+            Piece(card, company, items, builds, piece);
+        });
 
-    /// <summary>Attaches the card of <paramref name="unit" /> to <paramref name="tile" />.</summary>
-    public static void OfUnit(NativeTile tile, Company company, UnitInstance unit, GameItems items) =>
-        HoverCard.Attach(tile.GameObject, unit.ToString(), card => Unit(card, company, unit, items));
+    /// <summary>
+    ///     Attaches the card of <paramref name="unit" /> to <paramref name="tile" />, with its warning, "Can't deploy" when
+    ///     <paramref name="refused" /> and its <paramref name="threat" /> when given.
+    /// </summary>
+    public static void OfUnit(NativeTile tile, Company company, UnitInstance unit, GameItems items, bool refused = false, string? threat = null) =>
+        HoverCard.Attach(tile.GameObject, unit.ToString(), card =>
+        {
+            NativeWidgets.Header(card, NativeWidgets.UnitLabel(unit));
+            if (refused)
+                NativeWidgets.Label(card, "Can't deploy", NativeWidgets.RefusalColor);
+            if (UnitDetail.Warning(unit) is { } warning)
+                NativeWidgets.Label(card, warning, NativeWidgets.RefusalColor);
+            Unit(card, company, unit, items, refused, threat);
+        });
 
     /// <summary>Attaches the card of <paramref name="variant" /> to <paramref name="tile" />.</summary>
     public static void OfVariant(NativeTile tile, Variant variant, GameItems items) =>
-        HoverCard.Attach(tile.GameObject, variant.Name, card => Variant(card, variant, items));
+        HoverCard.Attach(tile.GameObject, variant.Name, card =>
+        {
+            NativeWidgets.Header(card, variant.Name);
+            Build(card, variant, items);
+        });
 
-    /// <summary>The item's name and the game's stat rows (<see cref="HoverCard.ItemProperties" />).</summary>
-    public static void Item(Transform card, ItemData item, string name)
+    /// <summary>Adds the rows of <paramref name="item" />: a weapon's or module's stats with its item variant's changes, or an empty chassis.</summary>
+    public static void Item(Transform table, ItemData item, GameItems items)
     {
-        NativeWidgets.Header(card, name);
-        HoverCard.ItemProperties(card, item);
+        if (item is VehicleItemData chassis)
+        {
+            StatTable.Rows(table, GameStatPanel.TypeOf(chassis));
+            Fitted(table, chassis, chassis, UnitLoadout.Empty, [], items);
+            return;
+        }
+
+        var sheet = GameStatPanel.Of(item);
+        StatTable.Rows(table, sheet.Identity);
+        foreach (var (title, rows) in sheet.Parts)
+            StatTable.Part(table, title, rows);
+        if (ItemVariants.Of(item) is not { } variant)
+            return;
+
+        var special = variant.SpecialRows(CardKeywordLines.Book, sheet.Shown);
+        StatTable.Part(table, "Special", special.Select(row => new TableRow(row.Name, row.Value, tooltip: row.Keyword)).ToList());
+        Traits(table, variant.Traits);
+        if (HoverCard.IsOn(table))
+            KeywordStack.Show((RectTransform)table, special.Where(row => row.IsRule).Select(row => row.Keyword!).ToList());
     }
 
-    /// <summary>
-    ///     The piece's name, the traits of its variant, and the stat rows of the chassis it builds: the variant's vehicle
-    ///     data where its mounts or traits change it (<see cref="UnitVehicles" />).
-    /// </summary>
-    public static void Piece(Transform card, GameItems items, ChassisBuilds builds, ChassisPiece piece, string name)
+    /// <summary>Adds the rows of <paramref name="piece" />: the pieces held of a full set, and the empty unit that set builds.</summary>
+    public static void Piece(Transform table, Company company, GameItems items, ChassisBuilds builds, ChassisPiece piece)
     {
-        NativeWidgets.Header(card, name);
+        if (items.Find(piece.Chassis) is not VehicleItemData chassis)
+            return;
         var variant = builds.VariantOf(piece);
-        if (variant != null)
-            UnitDetail.Traits(card, variant.Changes.Traits, false);
-        if (items.Find(piece.Chassis) is not { } chassis)
+        var held = company.ChassisPieces.Count(piece);
+        StatTable.Rows(table, GameStatPanel.TypeOf(chassis));
+        StatTable.Rows(table, Chassis(items.Name(piece.Chassis), builds.NameOf(piece)));
+        StatTable.Rows(table, [new TableRow("Pieces", UnitAssembly.Needed(piece) is { } needed ? $"{held} of {needed}" : held.ToString(CultureInfo.InvariantCulture))]);
+        Fitted(table, chassis, variant == null ? chassis : UnitVehicles.For(variant, chassis), UnitLoadout.Empty, variant?.Changes.Traits ?? [], items);
+    }
+
+    /// <summary>Adds the rows of a unit built as <paramref name="variant" />.</summary>
+    public static void Build(Transform table, Variant variant, GameItems items)
+    {
+        if (items.Find(variant.Chassis) is not VehicleItemData chassis)
             return;
-        NativeWidgets.SubHeader(card, items.Name(piece.Chassis));
-        HoverCard.ItemProperties(card, variant != null && chassis is VehicleItemData vehicle ? UnitVehicles.For(variant, vehicle) : chassis);
+        StatTable.Rows(table, GameStatPanel.TypeOf(chassis));
+        StatTable.Rows(table, Chassis(items.Name(variant.Chassis), variant.Name));
+        Fitted(table, chassis, UnitVehicles.For(variant, chassis), variant.Loadout, variant.Changes.Traits, items);
     }
 
     /// <summary>
-    ///     The unit's label, "Can't deploy" when <paramref name="refused" />, its warning, chassis, condition, state, its
-    ///     <paramref name="threat" /> when given, its stats as fitted (<see cref="UnitStats" />), its loadout and its
-    ///     traits, in the Unit Bay detail's rows.
+    ///     Adds the rows of <paramref name="unit" />, its state in the colour of a refusal when it is a wreck or
+    ///     <paramref name="refused" />, and its <paramref name="threat" /> when given.
     /// </summary>
-    public static void Unit(Transform card, Company company, UnitInstance unit, GameItems items, bool refused = false, string? threat = null)
+    public static void Unit(Transform table, Company company, UnitInstance unit, GameItems items, bool refused = false, string? threat = null)
     {
-        NativeWidgets.Header(card, NativeWidgets.UnitLabel(unit));
-        if (refused)
-            NativeWidgets.Label(card, "Can't deploy", NativeWidgets.RefusalColor);
-        if (UnitDetail.Warning(unit) is { } warning)
-            NativeWidgets.Label(card, warning, NativeWidgets.RefusalColor);
+        var chassis = items.Find(unit.Chassis) as VehicleItemData;
+        if (chassis != null)
+            StatTable.Rows(table, GameStatPanel.TypeOf(chassis));
+        StatTable.Rows(table, Chassis(items.Name(unit.Chassis), unit.Name));
+        if (!HoverCard.IsOn(table))
+            StatTable.Rows(table, Origin(unit, items));
 
-        NativeWidgets.PropertyRow(card, "Chassis", items.Name(unit.Chassis));
-        UnitDetail.ConditionRow(card, unit);
         var state = company.StateOf(unit);
-        UnitDetail.Row(card, "State", MercText.State(state), refused || state.Readiness == UnitReadiness.Wreck);
+        StatTable.Rows(table,
+        [
+            new TableRow("Condition", $"{unit.ConditionPercent}%", color: SectionHud.ColorOf(DamageShades.Of(unit.Condition))),
+            new TableRow("State", MercText.State(state), color: refused || state.Readiness == UnitReadiness.Wreck ? NativeWidgets.RefusalColor : null)
+        ]);
         if (threat != null)
-            NativeWidgets.PropertyRow(card, "Threat", threat);
-
-        Stats(card, UnitStats.Of(unit, items));
-        UnitDetail.Loadout(card, unit.Loadout, unit.Chassis, unit.Changes, items);
-        UnitDetail.Traits(card, unit.Changes.Traits, false);
+            StatTable.Rows(table, [new TableRow("Threat", threat)]);
+        if (chassis != null)
+            Fitted(table, chassis, UnitVehicles.For(unit, chassis), unit.Loadout, unit.Changes.Traits, items);
     }
 
-    /// <summary>The variant's name, chassis, stats as fitted (<see cref="UnitStats" />), loadout and traits.</summary>
-    public static void Variant(Transform card, Variant variant, GameItems items)
+    // The chassis's row, unless the title says it.
+    private static IEnumerable<TableRow> Chassis(string chassis, string title) => chassis == title ? [] : [new TableRow("Chassis", chassis)];
+
+    // The variant a unit was built as, unless its name says it, and the items locked on its mounts.
+    private static IEnumerable<TableRow> Origin(UnitInstance unit, GameItems items)
     {
-        NativeWidgets.Header(card, variant.Name);
-        NativeWidgets.PropertyRow(card, "Chassis", items.Name(variant.Chassis));
-        Stats(card, UnitStats.Of(variant, items));
-        UnitDetail.Loadout(card, variant.Loadout, variant.Chassis, variant.Changes, items);
-        UnitDetail.Traits(card, variant.Changes.Traits, false);
+        if (unit.Variant != null && (UnitVariants.Current.Find(unit.Variant)?.Name ?? unit.Variant) is var variant && variant != unit.Name)
+            yield return new TableRow("Variant", variant);
+        var locked = unit.Changes.Locked.Items.Select(items.Name).ToList();
+        if (locked.Count > 0)
+            yield return new TableRow("Locked", string.Join(", ", locked));
     }
 
-    private static void Stats(Transform card, UnitStats? stats)
+    // The parts of a chassis, on its own vehicle data, with a loadout and traits.
+    private static void Fitted(Transform table, VehicleItemData chassis, VehicleItemData vehicle, UnitLoadout loadout, IReadOnlyList<Trait> traits, GameItems items)
     {
-        if (stats == null)
-            return;
-        NativeWidgets.SubHeader(card, "Stats");
-        NativeWidgets.PropertyRow(card, "Health", stats.Health.ToString(CultureInfo.InvariantCulture));
+        if (UnitStats.Of(chassis, vehicle, loadout, traits, items) is { } stats)
+        {
+            StatTable.Part(table, "Properties", Numbers(stats).ToList());
+            StatTable.Part(table, "Special", Specials.Where(special => stats.Modifier(special.Type) != 0f)
+                .Select(special => GameStatPanel.Vehicle(special.Row, special.Text(stats.Modifier(special.Type)))).ToList());
+        }
+
+        StatTable.Part(table, "Loadout", Loadout(vehicle, loadout, items).ToList());
+        Traits(table, traits);
+    }
+
+    private static IEnumerable<TableRow> Numbers(UnitStats stats)
+    {
+        yield return GameStatPanel.Vehicle(rows => rows._healthProperty, stats.Health.ToString(CultureInfo.InvariantCulture));
         if (stats.Armor > 0f)
-            NativeWidgets.PropertyRow(card, "Armor", stats.Armor.ToString("0.#", CultureInfo.InvariantCulture));
+            yield return GameStatPanel.Vehicle(rows => rows._armorProperty, stats.Armor.ToString("0.#", CultureInfo.InvariantCulture));
         if (stats.Shield > 0f)
-            NativeWidgets.PropertyRow(card, "Shield", stats.Shield.ToString("0.#", CultureInfo.InvariantCulture));
-        NativeWidgets.PropertyRow(card, "Top Speed", $"{stats.Speed.ToString("0.0", CultureInfo.InvariantCulture)} km/h");
+            yield return GameStatPanel.Vehicle(rows => rows._shieldProperty, stats.Shield.ToString("0.#", CultureInfo.InvariantCulture));
+        yield return GameStatPanel.Vehicle(rows => rows._speedProperty, MercText.Speed(stats.Speed));
+        yield return GameStatPanel.Vehicle(rows => rows._weightProperty, stats.Weight.ToString("0.##", CultureInfo.InvariantCulture));
     }
+
+    // The items counted by name, or how many mounts and slots there are for them.
+    private static IEnumerable<TableRow> Loadout(VehicleItemData vehicle, UnitLoadout loadout, GameItems items)
+    {
+        var mounts = RemovedMounts.Remaining(vehicle);
+        var stock = vehicle.WeaponMounts?.Count ?? 0;
+        if (mounts < stock && loadout.Weapons.Count > 0)
+            yield return new TableRow("Weapon mounts", $"{mounts} of {stock}");
+        yield return new TableRow("Weapons", Counted(loadout.Weapons.Select(weapon => weapon.Item), items) ?? $"None ({Formats.Count(mounts, "mount")})");
+        yield return new TableRow("Modules", Counted(loadout.Modules.Select(module => module.Item), items) ??
+                                             $"None ({Formats.Count((vehicle.ModulesMounts ?? []).Sum(mount => mount.ModuleSlots), "slot")})");
+    }
+
+    // Each trait's name and effects; a detail column explains the name under the pointer.
+    private static void Traits(Transform table, IReadOnlyList<Trait> traits)
+    {
+        var explained = !HoverCard.IsOn(table);
+        StatTable.Part(table, "Traits", traits.Select(trait => new TableRow(trait.Name, Formats.Capitalised(trait.Summary),
+            tooltip: explained && trait.Description.Length > 0 ? new KeywordText(trait.Name, "", trait.Description, []) : null)).ToList());
+    }
+
+    // "L-PRISM, L-8 ×2", or null for nothing.
+    private static string? Counted(IEnumerable<string> guids, GameItems items)
+    {
+        var counted = guids
+            .GroupBy(guid => guid, StringComparer.OrdinalIgnoreCase)
+            .Select(group => items.Name(group.Key) + (group.Count() > 1 ? $" ×{group.Count()}" : ""))
+            .ToList();
+        return counted.Count == 0 ? null : string.Join(", ", counted);
+    }
+
+    private static string Plain(float amount) => amount.ToString("0.##", CultureInfo.InvariantCulture);
 }

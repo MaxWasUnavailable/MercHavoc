@@ -37,7 +37,6 @@ internal sealed class NativeTemplates
         Header = parts[nameof(Header)];
         SubHeader = parts[nameof(SubHeader)];
         PropertyRow = parts[nameof(PropertyRow)];
-        PropertiesList = parts[nameof(PropertiesList)];
         ItemInformation = parts[nameof(ItemInformation)];
         ScrollList = parts[nameof(ScrollList)];
         Tile = parts[nameof(Tile)];
@@ -68,9 +67,6 @@ internal sealed class NativeTemplates
 
     /// <summary>The stat card's property row prefab (<see cref="ItemPropertiesList" /> list item), name and value.</summary>
     public GameObject PropertyRow { get; }
-
-    /// <summary>The stat card's list of an item's extra properties (<see cref="ItemPropertiesList" />).</summary>
-    public GameObject PropertiesList { get; }
 
     /// <summary>The stat card's rows (<see cref="ItemInformationPanel" />): type, size and the stats of each kind of item.</summary>
     public GameObject ItemInformation { get; }
@@ -139,7 +135,6 @@ internal sealed class NativeTemplates
             [nameof(Header)] = WindowHeader(description),
             [nameof(SubHeader)] = properties == null ? null : properties.SubHeaderPrefab,
             [nameof(PropertyRow)] = properties == null ? null : properties.ListItemPrefab,
-            [nameof(PropertiesList)] = properties == null ? null : properties.gameObject,
             [nameof(ItemInformation)] = card == null ? null : ObjectOf(card.GetComponentInChildren<ItemInformationPanel>(true)),
             [nameof(ScrollList)] = list == null ? null : ObjectOf(list.GetComponentInChildren<ScrollRect>(true)),
             [nameof(Tile)] = tiles == null ? null : tiles.ListItemPrefab,

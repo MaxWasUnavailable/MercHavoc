@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
@@ -12,6 +13,9 @@ namespace MercHavoc.Plugin.UI;
 /// <summary>How MercHavoc writes dates, amounts, timeline events, contract endings and unit states for the player.</summary>
 internal static class MercText
 {
+    /// <summary>What a speed is in.</summary>
+    public const string SpeedUnit = "km/h";
+
     /// <summary>"Day 37 (month 2)".</summary>
     public static string Date(CalendarDate date) => Formats.Date(date);
 
@@ -83,6 +87,9 @@ internal static class MercText
         UnitFateKind.Lost => "lost",
         _ => fate.ToString()
     };
+
+    /// <summary>"92.6 km/h".</summary>
+    public static string Speed(float speed) => $"{speed.ToString("0.0", CultureInfo.InvariantCulture)} {SpeedUnit}";
 
     /// <summary>"Ready", "In work until Day 6 (month 1)" or "Wreck".</summary>
     public static string State(UnitState state) => state.Readiness switch

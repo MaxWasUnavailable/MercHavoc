@@ -22,6 +22,7 @@ internal static class CardKeywordLines
     private static readonly Dictionary<ItemPropertyTypeData, KeywordText> Names = new();
     private static readonly Dictionary<string, ItemPropertyTypeData> NameTypes = new();
     private static readonly HashSet<ItemPropertyTypeData> RuleTypes = new();
+    private static readonly HashSet<ItemPropertyTypeData> OwnTypes = new();
 
     /// <summary>The keywords; empty if the file couldn't be read.</summary>
     public static CardKeywordBook Book { get; private set; } = CardKeywordBook.Empty;
@@ -44,6 +45,9 @@ internal static class CardKeywordLines
 
     /// <summary>The keyword of the name of the row of <paramref name="type" />, or null for a row without.</summary>
     public static KeywordText? NameOf(ItemPropertyTypeData? type) => type != null && Names.TryGetValue(type, out var name) ? name : null;
+
+    /// <summary>True if <paramref name="type" /> is of an item variant's own row (<see cref="NewType" />), not one of the game's.</summary>
+    public static bool IsOwn(ItemPropertyTypeData type) => OwnTypes.Contains(type);
 
     /// <summary>True if the row of <paramref name="type" /> is a rule's keyword, not a stat row with a keyword.</summary>
     public static bool IsRule(ItemPropertyTypeData? type) => type != null && RuleTypes.Contains(type);
@@ -79,6 +83,7 @@ internal static class CardKeywordLines
         type.name = name;
         type.hideFlags = HideFlags.DontUnloadUnusedAsset;
         type.PropertyType = ItemPropertyTypeData.Type.Property;
+        OwnTypes.Add(type);
         return type;
     }
 }

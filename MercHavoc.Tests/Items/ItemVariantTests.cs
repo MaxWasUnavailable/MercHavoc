@@ -330,6 +330,21 @@ public class ItemVariantTests
     }
 
     [Test]
+    public void SpecialRows_LeaveOutTheTraitsAndTheKindsShownOnTheirStatsRows()
+    {
+        var book = Check(Entry(more: """
+            , "effects": [ { "kind": "recoil", "percent": 50 }, { "kind": "magazine", "percent": 100 } ],
+            "autoloader": { "delay": 0, "rate": 3 }, "jam": { "chancePercent": 2, "clearSeconds": 1.5 }
+            """));
+        var keywords = CardKeywordBook.Parse("""
+            { "schemaVersion": 1, "keywords": [ { "id": "jams", "name": "Jams", "value": "{chance}", "tooltip": "May jam." } ] }
+            """);
+
+        book.All.Single().SpecialRows(keywords, [TraitEffectKind.Magazine, TraitEffectKind.Spread]).Select(row => (row.Name, row.Value, row.IsRule)).Should().Equal(
+            ("Jams", "2%", true), ("Recoil", "+50%", false), ("Recharge rate", "3/s", false));
+    }
+
+    [Test]
     public void Parse_UsesAnIdAndANameOnceAcrossTheFiles()
     {
         var book = ItemVariantBook.Parse([

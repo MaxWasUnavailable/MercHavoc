@@ -5,7 +5,7 @@ using MercHavoc.Plugin.Units;
 
 namespace MercHavoc.Plugin.Patches;
 
-/// <summary>Shows the active unit's speed traits in the vehicle builder's top speed stat (<see cref="BuilderSpeed" />).</summary>
+/// <summary>Shows the vehicle builder's top speed stat in km/h and with the active unit's speed traits (<see cref="BuilderSpeed" />).</summary>
 [HarmonyPatch(typeof(VehiclePropertyListSetter), nameof(VehiclePropertyListSetter.SetMovementProperties))]
 [Feature(BuilderSpeed.FeatureName)]
 internal static class VehiclePropertyListSetterSpeedPatch
@@ -19,7 +19,7 @@ internal static class VehiclePropertyListSetterSpeedPatch
         }
         catch (Exception e)
         {
-            MercHavocPlugin.Log.Error("Failed to show the active unit's speed traits in the vehicle builder; it shows the chassis's speed", e);
+            MercHavocPlugin.Log.Error("Failed to set the speed in the vehicle builder; it shows the chassis's own", e);
         }
     }
 }

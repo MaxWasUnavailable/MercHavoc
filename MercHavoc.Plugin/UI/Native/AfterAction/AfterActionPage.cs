@@ -86,11 +86,12 @@ internal sealed class AfterActionPage
     {
         var company = context.Company;
         NativeWidgets.SubHeader(pane, "Repairs");
-        NativeWidgets.PropertyRow(pane, "Funds", MercText.Scrip(company.Funds));
+        var table = StatTable.Create(pane);
+        NativeWidgets.PropertyRow(table, "Funds", MercText.Scrip(company.Funds));
         if (EconomyRates.Upkeep is { } upkeepRates)
         {
             var upkeep = company.NextUpkeep(upkeepRates);
-            NativeWidgets.PropertyRow(pane, "Next Upkeep", $"{MercText.Scrip(upkeep.Amount)}, {MercText.DaysLeft(company.Date, upkeep.Due)}");
+            NativeWidgets.PropertyRow(table, "Next Upkeep", $"{MercText.Scrip(upkeep.Amount)}, {MercText.DaysLeft(company.Date, upkeep.Due)}");
             if (upkeep.WouldBankrupt)
                 NativeWidgets.Label(pane, MercText.Shortfall(-upkeep.FundsAfter, upkeep.Due), NativeWidgets.RefusalColor);
         }
@@ -116,8 +117,7 @@ internal sealed class AfterActionPage
             }
             else
             {
-                foreach (var line in repair.Quote.Lines)
-                    NativeWidgets.PropertyRow(list, Formats.Capitalised(SectionNames.Display(line.Part)), $"{MercText.Scrip(line.Cost)}, {MercText.Days(line.Days)}");
+                StatTable.Rows(StatTable.Create(list), RepairRows.Of(repair.Quote));
                 var unitId = repair.Unit.Id;
                 NativeWidgets.Layout(NativeWidgets.Button(NativeWidgets.Row(list, expandWidth: false),
                         $"Repair for {MercText.Scrip(repair.Quote.Cost)}, {MercText.Days(repair.Quote.Days)}",
@@ -171,7 +171,7 @@ internal sealed class AfterActionPage
                 .Badge(piece ? "Piece" : null)
                 .Selected(_picks.Contains(index));
             if (piece)
-                StatCards.OfPiece(tile, _items, builds, salvage.Piece, name);
+                StatCards.OfPiece(tile, context.Company, _items, builds, salvage.Piece, name);
             else
                 StatCards.OfItem(tile, _items, salvage.Id);
         }
