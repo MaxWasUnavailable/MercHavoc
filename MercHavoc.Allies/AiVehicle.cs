@@ -434,8 +434,8 @@ public sealed class AiVehicle : MonoBehaviour
             _holdPosition = _body.position;
         LeaveCover();
         ClearStrikes();
-        _settled = false;
-        _stay.Reset();
+        LeavePlace();
+        _nextSpotCheck = 0f;
         _round.Forget();
         _struckOutAt = null;
         Decide();
@@ -620,7 +620,8 @@ public sealed class AiVehicle : MonoBehaviour
     }
 
     // Strikes count toward one destination, so a change of what the vehicle acts on or where it stands for it clears them.
-    // A vehicle that falls back goes on knowing of its opponent once it has lost it.
+    // A vehicle that falls back goes on knowing of its opponent once it has lost it. One that comes back from a chase drives
+    // to its place afresh.
     private void Decide()
     {
         var (drive, footing) = (ActingOn, Footing);
@@ -635,6 +636,12 @@ public sealed class AiVehicle : MonoBehaviour
             return;
         ClearStrikes();
         LeaveCover();
+        if (drive != ActingOn)
+        {
+            _settled = false;
+            _stay.Reset();
+        }
+
         _struckAt = _body.position;
     }
 
@@ -752,7 +759,7 @@ public sealed class AiVehicle : MonoBehaviour
 
         var top = TopSpeed;
         var ease = Mathf.Clamp01((goal.Value - position).magnitude / 6f);
-        if (_keepsPace && top > 0f)
+        if ((_keepsPace || TakesPosition) && top > 0f)
         {
             speed = Mathf.Min(speed, KeepPace.Speed((goal.Value - position).magnitude) / top);
             ease = 1f;
@@ -1191,12 +1198,18 @@ public sealed class AiVehicle : MonoBehaviour
 
         if (_coverSpot is not { } spot)
             return null;
+        LeavePlace();
+        return _navigator.Snap(spot);
+    }
+
+    // Gives up the vehicle's place in its squad's formation.
+    private void LeavePlace()
+    {
         _spot = PlaceKept.None;
         _narrow.Reset();
         SquadPlace = SquadStation = null;
         _settled = false;
         _stay.Reset();
-        return _navigator.Snap(spot);
     }
 
     // The ground (Common's CoverGround) round the leader, the point it holds, or where it was when it was hit hard while it
