@@ -160,6 +160,17 @@ internal sealed class AiNavigator
         return Clear(position, destination) ? destination : Exit(position, destination);
     }
 
+    /// <summary>Adds the points left on the path, as far as <paramref name="length" /> along them from the last one in <paramref name="way" />.</summary>
+    public void Ahead(List<System.Numerics.Vector2> way, float length)
+    {
+        for (var i = _waypoint; i < _waypoints.Count && length > 0f; i++)
+        {
+            var next = AiSquads.Numeric(_waypoints[i]);
+            length -= System.Numerics.Vector2.Distance(way[^1], next);
+            way.Add(next);
+        }
+    }
+
     /// <summary>Drops the path, so the next step paths again from where the vehicle is.</summary>
     public void Drop()
     {

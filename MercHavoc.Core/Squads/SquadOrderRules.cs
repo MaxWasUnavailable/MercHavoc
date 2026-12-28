@@ -29,8 +29,9 @@ public sealed record OrderSituation(Addressee Addressed)
 /// <summary>Which orders and stances can be given.</summary>
 public static class SquadOrderRules
 {
-    /// <summary>The orders units carry out. The others can't be given: the order wheel shows them greyed out.</summary>
-    public static IReadOnlyCollection<SquadOrder> CarriedOut { get; } = [SquadOrder.Follow, SquadOrder.Engage, SquadOrder.Hold, SquadOrder.TakePosition, SquadOrder.Flank];
+    /// <summary>The orders units carry out. Any other can't be given: the order wheel shows it greyed out.</summary>
+    public static IReadOnlyCollection<SquadOrder> CarriedOut { get; } =
+        [SquadOrder.Follow, SquadOrder.Engage, SquadOrder.Hold, SquadOrder.TakePosition, SquadOrder.Flank, SquadOrder.FocusFire, SquadOrder.Guard];
 
     /// <summary>The stance a squadmate deploys in; null to carry out its orders as they are.</summary>
     public static SquadStance? StartingStance => null;

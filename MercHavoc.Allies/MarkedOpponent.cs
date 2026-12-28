@@ -15,11 +15,11 @@ public interface IOpponentTarget : IOrderTarget
 }
 
 /// <summary>
-///     What the vehicles given one Flank order share: the opponent, where their squad last saw it (Common's
-///     <see cref="LastSeen" />) and the side of it they attack from. They know only what the squad sees: the vehicles that follow
-///     their leader, and the player's vehicle.
+///     What the vehicles given one Focus Fire or Flank order share: the opponent, where their squad last saw it (Common's
+///     <see cref="LastSeen" />) and, on Flank, the side of it they attack from. They know only what the squad sees: the vehicles
+///     that follow their leader, and the player's vehicle.
 /// </summary>
-internal sealed class Flank
+internal sealed class MarkedOpponent
 {
     private const float LookInterval = 0.25f;
     private const int TerrainLayer = 0;
@@ -34,7 +34,7 @@ internal sealed class Flank
     private readonly LastSeen _seen;
     private float _nextLook;
 
-    private Flank(UnitOrder order, IOpponentTarget opponent)
+    private MarkedOpponent(UnitOrder order, IOpponentTarget opponent)
     {
         _order = order;
         _opponent = opponent;
@@ -43,6 +43,9 @@ internal sealed class Flank
 
     /// <summary>Where the opponent was last seen; where it was as the order was given until then.</summary>
     public Vector2 At => AiSquads.Unity(_seen.At);
+
+    /// <summary>True for a Flank order, false for a Focus Fire order.</summary>
+    public bool IsFlanked => _order.Kind == OrderKind.Flank;
 
     /// <summary>
     ///     The side of the opponent the vehicles attack from: 1 for the left as their leader sees it, -1 for the right, 0 until
@@ -53,13 +56,13 @@ internal sealed class Flank
     /// <summary>True once the opponent is destroyed or lost.</summary>
     public bool IsOver => !_opponent.Exists || _seen.Lost;
 
-    /// <summary>What vehicles given <paramref name="order" /> share; null for another order than Flank.</summary>
-    public static Flank? Of(UnitOrder order)
+    /// <summary>What vehicles given <paramref name="order" /> share; null for another order than Focus Fire and Flank.</summary>
+    public static MarkedOpponent? Of(UnitOrder order)
     {
-        if (order.Kind != OrderKind.Flank || order.Target is not IOpponentTarget opponent)
+        if (order.Kind is not (OrderKind.FocusFire or OrderKind.Flank) || order.Target is not IOpponentTarget opponent)
             return null;
-        return AiVehicles.All.Select(vehicle => vehicle.GivenFlank).FirstOrDefault(flank => flank != null && ReferenceEquals(flank._order, order)) ??
-               new Flank(order, opponent);
+        return AiVehicles.All.Select(vehicle => vehicle.GivenMark).FirstOrDefault(mark => mark != null && ReferenceEquals(mark._order, order)) ??
+               new MarkedOpponent(order, opponent);
     }
 
     /// <summary>True for a hitbox of the opponent.</summary>

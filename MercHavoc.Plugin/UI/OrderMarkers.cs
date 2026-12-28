@@ -92,7 +92,7 @@ internal sealed class OrderMarkers
             return;
         _targets.Add(target);
         var color = order.Kind == OrderKind.Guard ? Color.white : MenuStyle.ErrorColor;
-        var centre = view.Of(ally.FlankedAt ?? new Vector2(target.Position.X, target.Position.Y));
+        var centre = view.Of(ally.MarkedAt ?? new Vector2(target.Position.X, target.Position.Y));
         var half = view.Length(target.Reach) + BracketRoom;
         shapes.Brackets(centre, half, Arm, Stroke, color);
         _labels.Add((new Rect(centre.x - LabelWidth / 2, centre.y - half - LineHeight - 2, LabelWidth, LineHeight), OrderReadout.Name(OrderTerms.Of(order.Kind)), color));
@@ -104,7 +104,7 @@ internal sealed class OrderMarkers
     {
         var (at, goal) = (view.Of(ally.Position), view.Of(place));
         var room = view.Length(ally.Reach);
-        if (order.Kind == OrderKind.Flank && ally is { FlankPlace: { } flank, Goal: { } next } && next != flank)
+        if (order.Kind == OrderKind.Flank && ally is { AttackPlace: { } flank, Goal: { } next } && next != flank)
         {
             var by = view.Of(next);
             if ((by - at).magnitude > room)
@@ -115,7 +115,7 @@ internal sealed class OrderMarkers
         var way = goal - at;
         if (way.magnitude > room + Radius)
             shapes.Dashes(at + way.normalized * room, goal - way.normalized * Radius, Dash, Gap, Thin, Route);
-        if (order.Kind == OrderKind.Flank && ally is { FlankPlace: not null, FlankedAt: { } enemy })
+        if (order.Kind == OrderKind.Flank && ally is { AttackPlace: not null, MarkedAt: { } enemy })
         {
             var toward = (view.Of(enemy) - goal).normalized;
             shapes.Arrow(goal + toward * ArrowStart, goal + toward * ArrowEnd, ArrowHead, Stroke, Color.white);
@@ -178,9 +178,9 @@ internal sealed class OrderMarkers
     private static void Bracket(HudShapes.Batch shapes, HudView view, AiVehicle unit) =>
         shapes.Brackets(view.Of(unit.Position), view.Length(unit.Reach) + BracketRoom, Arm, Stroke, MenuStyle.AccentColor);
 
-    // Its place in a position or on the flank, else where the unit drives to or the point it holds; null for one that stands
-    // with nowhere to go.
-    private static Vector2? Place(AiVehicle unit) => unit.Given.Kind == OrderKind.TakePosition ? unit.HoldPosition : unit.FlankPlace ?? unit.Goal ?? (unit.Order == AiOrder.Hold ? unit.HoldPosition : null);
+    // Its place in a position, by its ward or round the enemy it was told to attack, else where the unit drives to or the point
+    // it holds; null for one that stands with nowhere to go.
+    private static Vector2? Place(AiVehicle unit) => unit.Given.Kind is OrderKind.TakePosition or OrderKind.Guard ? unit.HoldPosition : unit.AttackPlace ?? unit.Goal ?? (unit.Order == AiOrder.Hold ? unit.HoldPosition : null);
 
     private string Number(int unitId)
     {

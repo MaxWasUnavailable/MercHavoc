@@ -301,15 +301,15 @@ internal sealed class AiSquad
 
     // A member that follows keeps its place: on Follow, or on Engage with no opponent to close in on.
     private static bool KeepsPlace(AiVehicle member) =>
-        member.ActingOn == AiOrder.Follow || member.ActingOn == AiOrder.Engage && member.EngageTarget == null && member.Flank == null;
+        member.ActingOn == AiOrder.Follow || member.ActingOn == AiOrder.Engage && member.EngageTarget == null && member.Mark == null;
 
-    // Lays an arc for the engaging members of each footing, those on a Flank order apart, each round an opponent of its own
-    // (EngagingGroup.Threat) and clear of the arcs before it. The squad's threat is the nearest of those opponents, and its
-    // arc's radius the widest. A member without a place on the flank goes on as on Engage.
+    // Lays an arc for the engaging members of each footing, those on a Focus Fire or Flank order apart, each round an opponent
+    // of its own (EngagingGroup.Threat) and clear of the arcs before it. The squad's threat is the nearest of those opponents,
+    // and its arc's radius the widest. A member without a place on the flank goes on as on Engage.
     private void LayEngaging(float followDistance)
     {
         var leader = (Vector2)_leader.position;
-        GroupFlanking();
+        GroupMarking();
         _nearest = null;
         _arcRadius = 0f;
         foreach (var group in _groups)
@@ -336,17 +336,17 @@ internal sealed class AiSquad
         }
 
         foreach (var member in Active)
-            if (member.Flank != null && Footings.Contains(member.Footing) && EngageSpot(member) == null)
+            if (member.Mark is { IsFlanked: true } && Footings.Contains(member.Footing) && EngageSpot(member) == null)
                 member.Command(AiOrder.Engage);
     }
 
-    // Keeps a group for the members of each footing on each Flank order, after those of the members without one.
-    private void GroupFlanking()
+    // Keeps a group for the members of each footing on each Focus Fire or Flank order, after those of the members without one.
+    private void GroupMarking()
     {
-        _groups.RemoveAll(group => group.Flank != null && !Active.Any(group.Takes));
+        _groups.RemoveAll(group => group.Mark != null && !Active.Any(group.Takes));
         foreach (var member in Active)
-            if (member.Flank != null && Footings.Contains(member.Footing) && !_groups.Any(group => group.Takes(member)))
-                _groups.Add(new EngagingGroup(member.Footing, member.Flank));
+            if (member.Mark != null && Footings.Contains(member.Footing) && !_groups.Any(group => group.Takes(member)))
+                _groups.Add(new EngagingGroup(member.Footing, member.Mark));
     }
 
     // The player's fire cone from its vehicle toward where it aims, out past the threat; none when the leader isn't the

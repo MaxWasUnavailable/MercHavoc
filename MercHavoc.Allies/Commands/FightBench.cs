@@ -21,11 +21,16 @@ namespace MercHavoc.Allies.Commands;
 ///     in sight and those it falls back, its shots, the health and armor it lost and when it was destroyed. On `flank` the squad
 ///     flanks the first foe. On every order it tells when each member first fires with that foe in sight from its flank (as the
 ///     foe sees it, <see cref="FlankDegrees" /> or more round from the player), counted from the order, and for how many seconds
-///     it is there with it in sight.
+///     it is there with it in sight. On `focusfire` the squad attacks the first foe; with `mortal` foes can be destroyed, and
+///     it tells when the first one was, counted from the order, and what the squad had lost by then. With a `ward`, an unarmed
+///     vehicle that stands at a point and can be hurt, it tells what that one lost; on `guard` the squad guards it.
 /// </summary>
 internal sealed class FightBench : MonoBehaviour
 {
-    public const string Usage = "fight <chassis> <n> <px> <py> <fx> <fy> <foe chassis> <foes> <seconds> [follow|engage|hold|flank] [stance|none] [foe damage factor]";
+    public const string Usage = "fight <chassis> <n> <px> <py> <fx> <fy> <foe chassis> <foes> <seconds> [follow|engage|hold|flank|focusfire|guard] [stance|none] [foe damage factor] [mortal] [ward:<chassis>:<x>:<y>]";
+
+    private const string Mortal = "mortal";
+    private const string WardOption = "ward:";
 
     private const float FlankDegrees = 45f;
     private const float LaneMargin = 1f;
@@ -50,6 +55,12 @@ internal sealed class FightBench : MonoBehaviour
     private float _givenAt;
     private Stance? _stance;
     private bool _given;
+    private bool _mortal;
+    private AiVehicle? _ward;
+    private float _wardLost;
+    private float? _wardDestroyedAt;
+    private float? _firstFoeAt;
+    private float _lostByThen;
 
     /// <summary>True while a fight bench runs.</summary>
     public static bool Running => _instance != null;
@@ -57,6 +68,9 @@ internal sealed class FightBench : MonoBehaviour
     /// <summary>Starts a fight bench from the `pathing bench fight` arguments, without the verb.</summary>
     public static string Start(IReadOnlyList<string> args)
     {
+        var mortal = args.Contains(Mortal);
+        var ward = args.FirstOrDefault(arg => arg.StartsWith(WardOption, StringComparison.Ordinal))?.Split(':');
+        args = args.Where(arg => arg != Mortal && !arg.StartsWith(WardOption, StringComparison.Ordinal)).ToList();
         if (args.Count < 10)
             throw new CommandException($"Usage: pathing bench {Usage}");
         Stop();
@@ -65,7 +79,7 @@ internal sealed class FightBench : MonoBehaviour
         SideCommand.FindVehicle(chassis);
         SideCommand.FindVehicle(foeChassis);
         var order = OrderKind.Engage;
-        if (args.Count > 10 && (!Enum.TryParse(args[10], true, out order) || order is not (OrderKind.Follow or OrderKind.Engage or OrderKind.Hold or OrderKind.Flank)))
+        if (args.Count > 10 && (!Enum.TryParse(args[10], true, out order) || order == OrderKind.TakePosition) || order == OrderKind.Guard && ward == null || ward is { Length: not 4 })
             throw new CommandException($"Usage: pathing bench {Usage}");
         var stance = args.Count > 11 ? SideCommand.StanceNamed(args[11]) : null;
         float? foeDamage = args.Count > 12 ? Float(args[12]) : null;
@@ -73,6 +87,9 @@ internal sealed class FightBench : MonoBehaviour
         _instance = host.AddComponent<FightBench>();
         _instance._order = order;
         _instance._stance = stance;
+        _instance._mortal = mortal;
+        if (ward != null)
+            _instance._ward = SpawnWard(ward[1].Replace('_', ' '), new Vector2(Float(ward[2]), Float(ward[3])));
         _instance.Begin(chassis, Int(args[2]), new Vector2(Float(args[3]), Float(args[4])), new Vector2(Float(args[5]), Float(args[6])),
             foeChassis, Int(args[8]), Float(args[9]), foeDamage);
         return $"{chassis} on {order} against {foeChassis}";
@@ -88,6 +105,8 @@ internal sealed class FightBench : MonoBehaviour
             return;
         foreach (var vehicle in _instance._members.Select(m => m.Vehicle).Concat(_instance._foes).Where(v => v != null))
             Destroy(vehicle.gameObject);
+        if (_instance._ward != null)
+            Destroy(_instance._ward.gameObject);
         PlayerAim.Pin(null);
         Destroy(_instance.gameObject);
         _instance = null;
@@ -107,6 +126,9 @@ internal sealed class FightBench : MonoBehaviour
         for (var i = 0; i < foes; i++)
             _foes.Add(SpawnFoe(foeChassis, foesAt + across * FoeSpacing * (i - (foes - 1) / 2f), foeDamage ?? FoeDamage));
 
+        foreach (var foe in _foes)
+            foe.Health.ToggleInvulnerable(!_mortal);
+
         var back = -(foesAt - at).normalized;
         for (var i = 0; i < count; i++)
         {
@@ -115,6 +137,14 @@ internal sealed class FightBench : MonoBehaviour
             member.Health.ToggleInvulnerable(foeDamage == null);
             _members.Add(new Member(member));
         }
+    }
+
+    private static AiVehicle SpawnWard(string chassis, Vector2 at)
+    {
+        var ward = AiVehicles.Spawn(Loadout(chassis), AiVehicles.FreeSpotNear(at), UnitSide.Player, null, $"bench ward {chassis}");
+        ward.HoldsFire = true;
+        ward.Command(AiOrder.Hold);
+        return ward;
     }
 
     /// <summary>Spawns an enemy vehicle near a point that holds it, invulnerable and dealing the part <paramref name="damage" /> of its damage.</summary>
@@ -158,7 +188,9 @@ internal sealed class FightBench : MonoBehaviour
             _givenAt = Time.time;
             var order = _order switch
             {
-                OrderKind.Flank => UnitOrder.Flank(new Foe(aim)),
+                OrderKind.Flank => UnitOrder.Flank(new Target(aim)),
+                OrderKind.FocusFire => UnitOrder.FocusFire(new Target(aim)),
+                OrderKind.Guard => UnitOrder.Guard(new Target(_ward!)),
                 OrderKind.Follow => UnitOrder.Follow,
                 OrderKind.Hold => UnitOrder.Hold,
                 _ => UnitOrder.Engage
@@ -214,6 +246,15 @@ internal sealed class FightBench : MonoBehaviour
             member.EndOff = Vector2.Dot(p - from, Vector2.Perpendicular(line.normalized));
             member.EndDistance = (to - p).magnitude;
         }
+
+        if (_firstFoeAt == null && aim.Status.Destroyed)
+            (_firstFoeAt, _lostByThen) = (Time.time - _givenAt, _members.Sum(m => m.Lost));
+        if (_ward == null || _wardDestroyedAt != null)
+            return;
+        var condition = _ward.Status;
+        _wardLost = condition.MaxHealth + condition.MaxArmor - condition.Health - condition.Armor;
+        if (condition.Destroyed)
+            _wardDestroyedAt = Time.time - _givenAt;
     }
 
     private void FixedUpdate() => HoldPlayer();
@@ -241,6 +282,10 @@ internal sealed class FightBench : MonoBehaviour
         report.Append(FormattableString.Invariant(
             $"squad: from foe {_members.Sum(m => m.FromFoe) / time:0.0}, from player {_members.Sum(m => m.FromPlayer) / time:0.0}, engaged {_members.Sum(m => m.Engaged):0.0}s, fell back {_members.Sum(m => m.FellBack):0.0}s, shots {_members.Sum(m => m.Shots)}, lost {_members.Sum(m => m.Lost):0}, destroyed {_members.Count(m => m.DestroyedAt != null)}\n"));
         report.Append(FormattableString.Invariant($"fight lane total {_members.Sum(m => m.Lane):0.0}s"));
+        if (_mortal)
+            report.Append(FormattableString.Invariant($", first foe destroyed at {Seconds(_firstFoeAt)} with {_lostByThen:0} lost, {_foes.Count(f => f == null || f.IsDestroyed)} foes destroyed"));
+        if (_ward != null || _wardLost > 0f)
+            report.Append(FormattableString.Invariant($", ward lost {_wardLost:0}, destroyed at {Seconds(_wardDestroyedAt)}"));
         return report.ToString();
     }
 
@@ -250,14 +295,20 @@ internal sealed class FightBench : MonoBehaviour
 
     private static float Float(string s) => float.Parse(s, CultureInfo.InvariantCulture);
 
-    // A foe as the target of an order.
-    private sealed class Foe(AiVehicle foe) : IOpponentTarget
+    // A foe or the ward as the target of an order.
+    private sealed class Target(AiVehicle vehicle) : IOpponentTarget, IWardTarget
     {
-        public bool Exists => foe != null && !foe.IsDestroyed;
+        public bool Exists => vehicle != null && !vehicle.IsDestroyed;
 
-        public System.Numerics.Vector2 Position => AiSquads.Numeric(foe.Position);
+        public System.Numerics.Vector2 Position => AiSquads.Numeric(vehicle.Position);
 
-        public bool Has(Collider2D hitbox) => hitbox.transform.IsChildOf(foe.transform);
+        public float Reach => vehicle.Reach;
+
+        public bool Drives => true;
+
+        public AiVehicle Vehicle => vehicle;
+
+        public bool Has(Collider2D hitbox) => hitbox.transform.IsChildOf(vehicle.transform);
     }
 
     private sealed class Member(AiVehicle vehicle)

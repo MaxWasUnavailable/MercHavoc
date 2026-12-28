@@ -4,6 +4,7 @@ using System.Linq;
 using AI.Commanding;
 using MercHavoc.Allies;
 using MercHavoc.Common.Orders;
+using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Squads;
 using MercHavoc.Plugin.Contracts;
@@ -18,8 +19,17 @@ namespace MercHavoc.Plugin.Squads;
 /// <param name="position">Where it is while it exists.</param>
 /// <param name="reach">How far it reaches from there.</param>
 /// <param name="root">The object an enemy's hitboxes are under; null for an escorted unit or a site.</param>
-internal sealed class OrderTarget(string name, Func<bool> exists, Func<Vector2> position, float reach, Transform? root = null) : IOpponentTarget
+/// <param name="drives">True for an escorted unit.</param>
+/// <param name="vehicle">An escorted unit of the game mode; null for one of the game's own, an enemy or a site.</param>
+internal sealed class OrderTarget(string name, Func<bool> exists, Func<Vector2> position, float reach, Transform? root = null, bool drives = false,
+    AiVehicle? vehicle = null) : IOpponentTarget, IWardTarget
 {
+    /// <inheritdoc />
+    public bool Drives => drives;
+
+    /// <inheritdoc />
+    public AiVehicle? Vehicle => vehicle;
+
     /// <inheritdoc />
     public bool Has(Collider2D hitbox) => root != null && hitbox.transform.IsChildOf(root);
 
@@ -37,6 +47,8 @@ internal sealed class OrderTarget(string name, Func<bool> exists, Func<Vector2> 
 }
 
 /// <summary>A spot in the mission that an order is given at, and what is there.</summary>
+[RequiresMember(typeof(EscortTarget), nameof(EscortTarget._controller))]
+[RequiresMember(typeof(MissionObjective), nameof(MissionObjective._selectedObjectiveTargets))]
 internal sealed class OrderSpot
 {
     // How far beside a unit the pointer may be.
@@ -67,10 +79,11 @@ internal sealed class OrderSpot
     /// <summary>True if a unit can stand there.</summary>
     public bool Ground { get; }
 
-    /// <summary>Every escorted unit on its way and every standing site to protect.</summary>
+    /// <summary>Every escorted unit on its way, the game mode's and the map's own, and every standing site to protect.</summary>
     public static IEnumerable<OrderTarget> Wards() =>
         EscortGroup.All.Where(group => !group.StoodDown).SelectMany(group => group.Units).Where(unit => !unit.Home && !unit.Lost)
-            .Select(unit => new OrderTarget(unit.Name, () => !unit.Home && !unit.Lost, () => unit.Position, unit.Vehicle.Reach))
+            .Select(unit => new OrderTarget(unit.Name, () => !unit.Home && !unit.Lost, () => unit.Position, unit.Vehicle.Reach, drives: true, vehicle: unit.Vehicle))
+            .Concat(MapEscorts())
             .Concat(ProtectTarget.ShelledSites().Select(site => new OrderTarget(site.ToString(), () => !site.IsLost, () => site.Position, site.Reach)));
 
     /// <summary><paramref name="enemy" /> as a target.</summary>
@@ -92,6 +105,16 @@ internal sealed class OrderSpot
         SquadOrder.FocusFire => UnitOrder.FocusFire(Enemy ?? throw Missing(order)),
         _ => UnitOrder.Guard(Ward ?? throw Missing(order))
     };
+
+    // The units of the map's own active escort objectives.
+    private static IEnumerable<OrderTarget> MapEscorts()
+    {
+        foreach (var escort in ContractRun.Objectives().Where(o => o.State == MissionObjective.ObjectiveState.active)
+                     .SelectMany(o => o._selectedObjectiveTargets ?? []).OfType<EscortTarget>())
+            if (escort != null && HeldSite.Of(escort) is { IsLost: false } unit)
+                yield return new OrderTarget(unit.ToString(), () => !unit.IsLost && escort != null && !(escort._controller != null && escort._controller.ReachedDestination),
+                    () => unit.Position, unit.Reach, drives: true);
+    }
 
     private static InvalidOperationException Missing(SquadOrder order) => new($"Nothing to {OrderReadout.Name(order).ToLowerInvariant()} at the spot");
 
