@@ -96,12 +96,13 @@ internal static class GameStatPanel
             properties.Add(Read(row, row._valueText.text, kind is { } k ? Change(panel, row, effects, k) : null));
         }
 
-        return new ItemSheet(identity, Parts(item, title, properties), shown);
+        return new ItemSheet(identity, Parts(item, title, properties, effects, shown), shown);
     }
 
     // The stat rows, then those of the item's own property list, whose sub-headers start new parts; an item variant's rows
-    // in that list are left out.
-    private static List<(string Title, List<TableRow> Rows)> Parts(ItemData item, string title, List<TableRow> properties)
+    // in that list are left out. Damage that effects changed has its change, and its kind is added to shown.
+    private static List<(string Title, List<TableRow> Rows)> Parts(ItemData item, string title, List<TableRow> properties, IReadOnlyList<TraitEffect> effects,
+        HashSet<TraitEffectKind> shown)
     {
         var parts = new List<(string Title, List<TableRow> Rows)> { (title, properties) };
         var rows = properties;
@@ -110,7 +111,10 @@ internal static class GameStatPanel
             var type = property?.PropertyTypeData;
             if (type == null || CardKeywordLines.IsOwn(type) || type.PropertyType == ItemPropertyTypeData.Type.Spacer)
                 continue;
-            var row = Row(type, property!.Name, property.Value);
+            var isScaled = DamageRows.IsScaled(property!);
+            if (isScaled)
+                shown.Add(TraitEffectKind.Damage);
+            var row = Row(type, property!.Name, property.Value, isScaled ? StatChange.Of(effects, TraitEffectKind.Damage) : null);
             if (type.PropertyType != ItemPropertyTypeData.Type.Subheader)
             {
                 rows.Add(row);
@@ -163,8 +167,8 @@ internal static class GameStatPanel
     }
 
     // A row of type, whose own name and default value stand in as ItemPropertyCardHandler.SetItemProperty has them.
-    private static TableRow Row(ItemPropertyTypeData type, string name, string value) =>
-        new(NameOf(type, name), string.IsNullOrEmpty(value) ? GameItems.Localized(type.LocalizedDefaultValueString, type.DefaultValue) : value, type);
+    private static TableRow Row(ItemPropertyTypeData type, string name, string value, StatChange? change = null) =>
+        new(NameOf(type, name), string.IsNullOrEmpty(value) ? GameItems.Localized(type.LocalizedDefaultValueString, type.DefaultValue) : value, type, change);
 
     // The name the game shows for type: some types share an unlocalized name, as armor and health do.
     private static string NameOf(ItemPropertyTypeData type, string fallback) =>

@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The details of units and chassis pieces show the same numbers as their cards, with what is fitted, in place of the bare chassis's.
+- A weapon variant shows its own damage in place of the base weapon's, and a unit its Reload Speed.
 - The Market no longer leaves a listing highlighted after a switch to another view and back.
 - A long contract briefing no longer hides the employer, the target and the facts beside the contract's name; it is shown in smaller text instead.
 - Pages and windows no longer flash a scroll bar and shift for a moment when a tab, a view or an item is clicked.

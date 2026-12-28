@@ -32,7 +32,7 @@ internal static class ItemVariantReport
         return string.Join("\n", lines);
     }
 
-    // "  item:ac20-long-barrel | AC-20 Long Barrel | base AC-20 (<guid>) | price x1.15 | market | effects [damage +10%] | traits [long-barrel: Spread -20%] | jam 2% 1.5 s | heat 2 per shot, cools 25/s".
+    // "  item:ac20-long-barrel | AC-20 Long Barrel | base AC-20 (<guid>) | price x1.15 | market | effects [damage +10%] | damage rows [Kinetic 30.8; Explosive 4] | traits [long-barrel: Spread -20%] | jam 2% 1.5 s | heat 2 per shot, cools 25/s".
     private static string Describe(ItemVariant itemVariant)
     {
         var inPlay = ItemVariants.All.FirstOrDefault(other => other.Id == itemVariant.Id);
@@ -40,8 +40,16 @@ internal static class ItemVariantReport
         var places = itemVariant.Availability.Count == 0 ? "wrecks only" : string.Join(", ", itemVariant.Availability).ToLowerInvariant();
         var effects = $"effects [{string.Join(", ", itemVariant.Effects.OrderBy(effect => effect.Kind).Select(effect => effect.Summary))}]";
         var traits = inPlay != null ? UnitBayReport.Describe(inPlay.Traits) : $"traits [{string.Join("; ", itemVariant.TraitIds)}]";
-        return $"  {itemVariant.Key} | {itemVariant.Name} | base {GameContent.Names()(itemVariant.Item)} ({itemVariant.Item}) | {price} | {places} | {effects} | {traits}{Describe(itemVariant.Autoloader)}{Describe(itemVariant.Faults)}{Keywords(itemVariant)}" +
+        return $"  {itemVariant.Key} | {itemVariant.Name} | base {GameContent.Names()(itemVariant.Item)} ({itemVariant.Item}) | {price} | {places} | {effects}{DamageOf(itemVariant)} | {traits}{Describe(itemVariant.Autoloader)}{Describe(itemVariant.Faults)}{Keywords(itemVariant)}" +
                (inPlay == null ? " | left out" : "");
+    }
+
+    // " | damage rows [Kinetic 30.8; Explosive 4]", as the card shows them.
+    private static string DamageOf(ItemVariant itemVariant)
+    {
+        var copy = ItemVariants.Copies.FirstOrDefault(item => item.UnlockGuid == itemVariant.Key);
+        var rows = copy == null ? [] : DamageRows.Of(copy).Select(row => $"{row.PropertyTypeData.TypeName} {row.Value}").ToList();
+        return rows.Count == 0 ? "" : $" | damage rows [{string.Join("; ", rows)}]";
     }
 
     // " | autoloader after 0 s, 3/s".
