@@ -56,15 +56,16 @@ internal sealed class AiSquad
         Members = members;
         var position = (Vector2)leader.position;
         Lead = new SquadLead(AiSquads.Numeric(position), AiSquads.Numeric(InitialHeading(position, members)));
+        Front = new SquadFront(AiSquads.Numeric(position), Lead.Heading);
     }
 
     /// <summary>The leader's movement, observed once a frame.</summary>
     public SquadLead Lead { get; }
 
     /// <summary>The way the members' formation faces: toward an opponent they see, else the way the leader heads.</summary>
-    public SquadFront Front { get; } = new();
+    public SquadFront Front { get; }
 
-    /// <summary>The places the members keep, and whether the squad files.</summary>
+    /// <summary>The number of the place each member keeps, in the arc and in the file.</summary>
     public SquadSlots Slots { get; } = new();
 
     /// <summary>
@@ -160,7 +161,7 @@ internal sealed class AiSquad
         Lead.Observe(leader, Time.time);
         _placeLeader = leader;
         _seen = Seen();
-        Front.Face(Time.time, Lead.Heading, _seen == null ? null : AiSquads.Numeric((Vector2)_seen.bounds.center) - leader);
+        Front.Face(Time.time, leader, _seen == null ? null : AiSquads.Numeric(_seen.bounds.center));
         if (Active.Count > 0)
         {
             distance /= Active.Count;
@@ -202,7 +203,7 @@ internal sealed class AiSquad
     }
 
     // Lays the rear block out behind the places of the members that keep them, away from the threat and beyond the
-    // engaging arc while members engage, and files it while the squad files; then lays where each vehicle of the block goes.
+    // engaging arc while members engage, and files it while a member files; then lays where each vehicle of the block goes.
     private void LayRear()
     {
         var distance = 0f;
@@ -220,12 +221,12 @@ internal sealed class AiSquad
         _kept.Clear();
         foreach (var member in Active)
             if (KeepsPlace(member) && Slots.PlaceOf(member.Index) is var place and >= 0)
-                _kept.Add(_place(place, Slots.Files));
+                _kept.Add(_place(place, member.SquadSpotKept == PlaceKept.File));
         var gap = SquadRear.Gap(RearSpacing, Reach, reach);
         _rearDepth = SquadRear.Depth(_placeLeader, _rearHeading, _kept, RearDistance, gap);
         if (threat is { } from)
             _rearDepth = Mathf.Max(_rearDepth, SquadRear.BeyondArc(Numerics.Vector2.Distance(_placeLeader, from), _arcRadius, gap));
-        if (Active.Count > 0 && Slots.Files)
+        if (Active.Any(member => member.SquadSpotKept == PlaceKept.File))
             RearSlots.Narrow(Time.time);
         RearSlots.Assign(Time.time, _rearPlaces, _rearHeading, _placeLeader, Room(RearDistance, Rear), _rearPlace);
 

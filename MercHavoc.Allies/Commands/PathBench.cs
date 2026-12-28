@@ -463,9 +463,9 @@ internal sealed class PathBench : MonoBehaviour
             Trail(runner, p);
         }
 
-        if (vehicle.SquadSpotKept == 1)
+        if (vehicle.SquadSpotKept == Common.Driving.PlaceKept.File)
             runner.ColumnTime += Time.deltaTime;
-        else if (vehicle.SquadSpotKept < 0)
+        else if (vehicle.SquadSpotKept == Common.Driving.PlaceKept.None)
             runner.LeaderTime += Time.deltaTime;
         if (_paused && runner.RejoinFrom > 0f && lag < Rejoined)
         {

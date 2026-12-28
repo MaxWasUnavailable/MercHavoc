@@ -5,6 +5,9 @@
 """Measures and draws the traces of the pathing bench's follow runs (`pathing bench trace`, saved by tools/pathing-bench.ps1).
 
     uv run tools/pathing-bench/trace.py <trace.csv or folder>...                        # a table line per member
+        # while the player walks: how often a member brakes, how much its speed swings, how far it is off the player's, how far it
+        # is from its place (mean and 95th percentile), how often its place changes; in all: seconds it drives in reverse, in the
+        # player's way and in its line of fire; while the player stands: how far it drives and turns a minute
     uv run tools/pathing-bench/trace.py --draw out.png --title Before a.csv --title After b.csv [--from 0 --to 60]
 """
 import argparse
@@ -16,7 +19,8 @@ from PIL import Image, ImageDraw, ImageFont
 FIELDS = ["x", "y", "vx", "vy", "facing", "px", "py", "kept", "number", "yield", "backing", "strikes", "input"]
 COLOURS = [(214, 84, 52), (40, 120, 190), (60, 150, 80), (150, 90, 180), (190, 140, 30)]
 PLAYER = (60, 60, 60)
-WALKING, STOPPED, STARTED = 2.0, 0.5, 1.5  # speeds, in units a second
+WALKING, STOPPED = 2.0, 0.5  # speeds, in units a second
+DRIVING, BRAKED = 0.9, 0.5  # parts of the player's speed: a member that drove and then falls below the lower one brakes
 WAY, CONE, SETTLING = 15.0, 6.0, 4.0  # units ahead of the player, degrees either side of its aim, seconds
 JUMP = 3.0  # units a place moves relative to the player from one sample to the next
 
@@ -70,12 +74,12 @@ def measure(trace, i):
     minutes = max(trace.dt[walking].sum() / 60, 1e-6)
     rest = max(trace.dt[standing].sum() / 60, 1e-6)
 
-    stops, moving = 0, False
+    brakes, moving = 0, False
     for k in range(len(speed)):
-        if speed[k] > STARTED:
+        if speed[k] > DRIVING * trace.speed[k]:
             moving = True
-        elif speed[k] < STOPPED:
-            stops += moving and walking[k]
+        elif speed[k] < BRAKED * trace.speed[k]:
+            brakes += moving and walking[k]
             moving = False
 
     place = np.stack([m["px"], m["py"]], 1)
@@ -99,7 +103,7 @@ def measure(trace, i):
 
     turn = np.abs((np.diff(m["facing"]) + 180) % 360 - 180)
     return {
-        "stops/min": stops / minutes,
+        "brakes/min": brakes / minutes,
         "swing": speed[walking].std() if walking.any() else 0,
         "off speed": np.abs(speed - trace.speed)[walking].mean() if walking.any() else 0,
         "from place": away[walking].mean() if walking.any() else 0,

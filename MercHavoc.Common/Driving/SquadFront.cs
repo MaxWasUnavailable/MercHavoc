@@ -4,64 +4,60 @@ using System.Numerics;
 namespace MercHavoc.Common.Driving;
 
 /// <summary>
-///     The way a squad's formation faces: toward an opponent it knows of, for <see cref="Memory" /> seconds after it lost it, and
-///     else the way its leader heads. It turns once that way is more than <see cref="Slack" /> degrees off, by
-///     <see cref="Rate" /> degrees a second, so the members' places swing round no faster than they can drive; about-faces
-///     (<see cref="AboutFace" />) it makes at once, since the places at its sides then stay where they are.
+///     The way a squad's formation faces. It is drawn by its leader like a weight on a rope <see cref="Rope" /> long, so it comes
+///     round over the ground the leader covers: a leader that sidesteps or draws back a little leaves it facing as it does, one
+///     that walks back past the weight turns it about at once, and one that stands never turns it. While the squad knows of an opponent it faces that one instead,
+///     turning by <see cref="Rate" /> degrees a second once it is more than <see cref="Slack" /> degrees off.
 /// </summary>
 public sealed class SquadFront
 {
-    /// <summary>How long the formation goes on facing where it last knew an opponent, in seconds.</summary>
-    public const float Memory = 4f;
+    /// <summary>The length of the rope the formation is drawn by.</summary>
+    public const float Rope = 12f;
 
-    /// <summary>How far off the formation may face before it turns, in degrees.</summary>
+    /// <summary>How far off an opponent the formation may face before it turns, in degrees.</summary>
     public const float Slack = 20f;
 
-    /// <summary>How fast the formation turns, in degrees a second.</summary>
+    /// <summary>How fast the formation turns to an opponent, in degrees a second.</summary>
     public const float Rate = 45f;
-
-    /// <summary>The turn the formation makes at once, in degrees.</summary>
-    public const float AboutFace = 135f;
 
     private const float Faced = 1f;
 
-    private Vector2 _threat;
-    private float _threatUntil = float.NegativeInfinity;
-    private float? _last;
+    private Vector2 _drawn;
+    private float _time;
     private bool _turning;
 
-    /// <summary>The way the formation faces, of unit length; zero until it knows of any.</summary>
+    /// <summary>A formation facing along <paramref name="facing" /> behind a leader at <paramref name="leader" />.</summary>
+    public SquadFront(Vector2 leader, Vector2 facing)
+    {
+        Facing = facing == Vector2.Zero ? Vector2.UnitX : Vector2.Normalize(facing);
+        _drawn = leader - Facing * Rope;
+    }
+
+    /// <summary>The way the formation faces, of unit length.</summary>
     public Vector2 Facing { get; private set; }
 
     /// <summary>
-    ///     Turns the formation at <paramref name="time" />, with its leader heading along <paramref name="heading" /> and the
-    ///     opponent <paramref name="threat" /> away from the leader, or null while none is known.
+    ///     Turns the formation at <paramref name="time" />, with its leader at <paramref name="leader" /> and an opponent at
+    ///     <paramref name="threat" />, or null while none is known.
     /// </summary>
-    public void Face(float time, Vector2 heading, Vector2? threat)
+    public void Face(float time, Vector2 leader, Vector2? threat)
     {
-        if (threat is { } known && known != Vector2.Zero)
-        {
-            _threat = known;
-            _threatUntil = time + Memory;
-        }
-
-        var passed = time - (_last ?? time);
-        _last = time;
-        var toward = time < _threatUntil ? _threat : heading;
-        if (toward == Vector2.Zero)
+        var passed = time - _time;
+        _time = time;
+        if (threat is { } opponent && opponent != leader)
+            Turn(Vector2.Normalize(opponent - leader), Rate * passed);
+        else if (Vector2.Distance(leader, _drawn) >= Rope)
+            Facing = Vector2.Normalize(leader - _drawn);
+        else
             return;
-        toward = Vector2.Normalize(toward);
-        if (Facing == Vector2.Zero)
-        {
-            Facing = toward;
-            return;
-        }
+        _drawn = leader - Facing * Rope;
+    }
 
+    private void Turn(Vector2 toward, float most)
+    {
         var off = MathF.Atan2(Facing.X * toward.Y - Facing.Y * toward.X, Vector2.Dot(Facing, toward)) * 180f / MathF.PI;
         _turning = MathF.Abs(off) > (_turning ? Faced : Slack);
-        if (!_turning)
-            return;
-        var step = MathF.Abs(off) >= AboutFace ? off : Math.Clamp(off, -Rate * passed, Rate * passed);
-        Facing = Vector2.Normalize(Vector2.Transform(Facing, Matrix3x2.CreateRotation(step * MathF.PI / 180f)));
+        if (_turning)
+            Facing = Vector2.Normalize(Vector2.Transform(Facing, Matrix3x2.CreateRotation(Math.Clamp(off, -most, most) * MathF.PI / 180f)));
     }
 }

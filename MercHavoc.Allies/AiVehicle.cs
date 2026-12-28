@@ -42,6 +42,9 @@ public sealed class AiVehicle : MonoBehaviour
     private const int TerrainLayer = 0;
     private const float Arrived = 3f;
 
+    // How far from a standing leader, in follow distances, a member that others keep from its place stays.
+    private const float StayReach = 2f;
+
     // How near the point it drives to a vehicle keeping its leader's pace stops.
     private const float PaceArrived = 1f;
 
@@ -104,7 +107,8 @@ public sealed class AiVehicle : MonoBehaviour
     private Vector2 _spread;
     private bool _spreadKept;
     private int _slots;
-    private int _spot = -1;
+    private readonly NarrowWay _narrow = new();
+    private PlaceKept _spot = PlaceKept.None;
     private float _nextSpotCheck;
     private int? _struckOutAt;
     private Yield _yield;
@@ -120,6 +124,7 @@ public sealed class AiVehicle : MonoBehaviour
     private bool _halted;
     private bool _aside;
     private bool _keepsPace;
+    private bool _stays;
 
     /// <summary>The vehicle's number among the AI vehicles spawned this session.</summary>
     public int Index { get; private set; }
@@ -300,8 +305,8 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>Where a squad member keeps station; null while it follows the leader point or is in no squad.</summary>
     internal Vector2? SquadStation { get; private set; }
 
-    /// <summary>What a squad member keeps: 0 its slot of the arc, 1 its place in the file, -1 neither.</summary>
-    internal int SquadSpotKept => _spot;
+    /// <summary>What a squad member keeps.</summary>
+    internal PlaceKept SquadSpotKept => _spot;
 
     /// <summary>The number, from 0, of the place a squad member keeps in its squad's shape.</summary>
     internal int SquadNumber => _slot;
@@ -365,7 +370,7 @@ public sealed class AiVehicle : MonoBehaviour
         if (order == AiOrder.Hold)
             HoldPosition = _body.position;
         ClearStrikes();
-        _settled = false;
+        _settled = _stays = false;
         _struckOutAt = null;
         Act(Behaviour.Decide(Order, Situation()));
     }
@@ -412,7 +417,7 @@ public sealed class AiVehicle : MonoBehaviour
         _body.linearVelocity = Vector2.zero;
         _navigator.Drop();
         ClearStrikes();
-        _settled = false;
+        _settled = _stays = false;
         _struckOutAt = null;
         _backOffUntil = 0f;
         HoldPosition = position;
@@ -615,6 +620,7 @@ public sealed class AiVehicle : MonoBehaviour
     // again (StuckWatch).
     private Vector2 Steer()
     {
+        var hampered = _yield != Yield.None;
         _arrived = _held = _keepsPace = false;
         _yield = Yield.None;
         if (Time.time < _backOffUntil)
@@ -623,10 +629,10 @@ public sealed class AiVehicle : MonoBehaviour
         var position = _body.position;
         var goal = ActingOn switch
         {
-            AiOrder.Follow when Leader != null => FollowPoint(position),
+            AiOrder.Follow when Leader != null => FollowPoint(position, hampered),
             AiOrder.Hold => _navigator.Snap(HoldPosition),
             AiOrder.Engage when _target != null => (SquadEngageSpot() ?? EngagePoint(position)) is { } point ? _navigator.Snap(point) : null,
-            AiOrder.Engage when Leader != null => FollowPoint(position),
+            AiOrder.Engage when Leader != null => FollowPoint(position, hampered),
             _ => null
         };
         _goal = goal;
@@ -800,7 +806,7 @@ public sealed class AiVehicle : MonoBehaviour
 
     // A squad member keeps its place in the formation (SquadPoint); any other follower, and a member without a spot in
     // reach or stuck on its way, follows the leader as before (LeaderPoint).
-    private Vector2? FollowPoint(Vector2 position)
+    private Vector2? FollowPoint(Vector2 position, bool hampered)
     {
         var leader = (Vector2)Leader!.position;
         if (_lastLeader is { } last && (leader - last).magnitude > GoalJump)
@@ -812,9 +818,10 @@ public sealed class AiVehicle : MonoBehaviour
             _slots = 0;
         else if (Rear)
             return RearPoint(position, leader, squad);
-        else if (SquadPoint(position, leader, squad, out var goal))
+        else if (SquadPoint(position, leader, squad, hampered, out var goal))
             return goal;
-        _spot = -1;
+        _spot = PlaceKept.None;
+        _narrow.Reset();
         SquadPlace = SquadStation = null;
         _settled = false;
         return LeaderPoint(position, leader, Behaviour.Tuning.FollowDistance);
@@ -822,8 +829,9 @@ public sealed class AiVehicle : MonoBehaviour
 
     // The member's spot, snapped; none while it stands there. While the leader stands it stops within Arrived and drives again
     // once the place is ResumeDistance away, also when the leader sets off; while the leader moves it keeps pace with its
-    // place. False without a spot in reach, and from two stuck strikes until the leader moves on.
-    private bool SquadPoint(Vector2 position, Vector2 leader, AiSquad squad, out Vector2? goal)
+    // place. Once the leader stands still, a member that has to give way on its last bit of way, with no opponent known, stays
+    // where it is until the leader moves. False without a spot in reach, and from two stuck strikes until the leader moves on.
+    private bool SquadPoint(Vector2 position, Vector2 leader, AiSquad squad, bool hampered, out Vector2? goal)
     {
         goal = null;
         var lead = squad.Lead;
@@ -841,7 +849,8 @@ public sealed class AiVehicle : MonoBehaviour
         _keepsPace = true;
         var moving = lead.Velocity.Length() >= GiveWay.Moving;
         _settled = off < Arrived && !moving || _settled && off <= ResumeDistance;
-        goal = _settled ? null : moving ? PacePoint(position, place, lead.Velocity) : place;
+        _stays = lead.IsStill(Time.time) && _target == null && (_stays || hampered && (position - leader).magnitude <= Behaviour.Tuning.FollowDistance * StayReach);
+        goal = _settled || _stays ? null : moving ? PacePoint(position, place, lead.Velocity) : place;
         return true;
     }
 
@@ -875,7 +884,7 @@ public sealed class AiVehicle : MonoBehaviour
             return RearStation(position, goal.Point is { } point ? AiSquads.Unity(point) : null);
         if (spot == null || _struckOutAt == squad.Lead.Moves)
         {
-            _spot = -1;
+            _spot = PlaceKept.None;
             var (ahead, distance) = squad.Ahead(_slot);
             var at = AiSquads.Numeric(position);
             var to = SquadRear.Behind(AiSquads.Numeric(ahead), at, distance,
@@ -929,40 +938,37 @@ public sealed class AiVehicle : MonoBehaviour
             var blockInReach = InReach(leader, block, squad.RearDistance);
             if (!blockInReach && !squad.Lead.IsStill(Time.time))
                 squad.RearSlots.Narrow(Time.time);
-            _spot = !files ? blockInReach ? 0 : -1 : InReach(leader, spot, squad.RearDistance) ? 1 : -1;
+            _spot = !files ? blockInReach ? PlaceKept.Slot : PlaceKept.None : InReach(leader, spot, squad.RearDistance) ? PlaceKept.File : PlaceKept.None;
         }
 
-        return _spot < 0 ? null : spot;
+        return _spot == PlaceKept.None ? null : spot;
     }
 
-    // The member's place in the squad's arc, or in its file while it files, moved to stand spread from the others (kept while
-    // the leader stands still); null when it is out of reach. Reach is checked every SpotInterval, and a slot of the arc out
-    // of reach while the leader moves has the squad file. A place is in reach when the vehicle's hull
-    // fits along the straight way from the leader to it and, snapped to the vehicle's grid, it is still half the follow
+    // The member's slot in the squad's arc, or its place in the file (Common's NarrowWay), moved to stand spread from the
+    // others (kept while the leader stands still); null when neither is in reach. Reach is checked every SpotInterval. A place
+    // is in reach when the vehicle's hull fits along the straight way from the leader to it and, snapped to the vehicle's grid, it is still half the follow
     // distance from the leader (a place by a wall snaps toward it).
     private Vector2? SquadSpot(Vector2 leader, AiSquad squad, float distance)
     {
         var at = AiSquads.Numeric(leader);
         var heading = squad.Lead.Heading;
         var slot = AiSquads.Unity(SquadFormation.Slot(at, squad.Front.Facing, _slot, distance));
-        var files = squad.Slots.Files;
-        var spot = files ? AiSquads.Unity(SquadFormation.Column(at, heading, _slot, distance, squad.Reach)) : slot;
+        var file = AiSquads.Unity(SquadFormation.Column(at, heading, _slot, distance, squad.Reach));
         if (Time.time >= _nextSpotCheck)
         {
             _nextSpotCheck = Time.time + SpotInterval;
-            var slotInReach = InReach(leader, slot, distance);
             var still = squad.Lead.IsStill(Time.time);
-            if (!slotInReach && !still)
-                squad.Slots.Narrow(Time.time);
-            _spot = !files ? slotInReach ? 0 : -1 : InReach(leader, spot, distance) ? 1 : -1;
-            if (_spot < 0)
+            _spot = _narrow.Choose(Time.time, InReach(leader, slot, distance), InReach(leader, file, distance), still);
+            if (_spot == PlaceKept.None)
                 _spread = Vector2.zero;
             else if (!still || !_spreadKept)
-                _spread = Spread(leader, spot, squad, distance) - spot;
-            _spreadKept = _spot >= 0 && still;
+                _spread = Spread(leader, Spot(), squad, distance) - Spot();
+            _spreadKept = _spot != PlaceKept.None && still;
         }
 
-        return _spot < 0 ? null : spot + _spread;
+        return _spot == PlaceKept.None ? null : Spot() + _spread;
+
+        Vector2 Spot() => _spot == PlaceKept.File ? file : slot;
     }
 
     // The spot moved to stand spread from the members with a lower number and the player (Common's SquadSpread), to a point
@@ -1088,9 +1094,9 @@ public sealed class AiVehicle : MonoBehaviour
             return "no squad slot";
         var goal = _goal is { } g ? $"{g.x:0.#},{g.y:0.#}" : "none";
         if (Rear)
-            return $"rear place {_slot + 1}/{_slots} ({(_spot < 0 ? "ahead" : _spot == 0 ? "block" : "file")}), goal {goal}" +
+            return $"rear place {_slot + 1}/{_slots} ({(_spot == PlaceKept.None ? "ahead" : _spot == PlaceKept.Slot ? "block" : "file")}), goal {goal}" +
                    $"{(_halted ? " (halted)" : _aside ? " (aside)" : "")}{(_settled ? " (settled)" : "")}";
-        var spot = _spot < 0 ? "leader" : _spot == 0 ? "arc" : "file";
+        var spot = _spot == PlaceKept.None ? "leader" : _spot == PlaceKept.Slot ? "arc" : "file";
         return $"squad slot {_slot + 1}/{_slots} ({spot}), goal {goal}{(_settled ? " (settled)" : "")}";
     }
 

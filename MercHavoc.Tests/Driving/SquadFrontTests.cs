@@ -11,62 +11,87 @@ public class SquadFrontTests
     private static readonly Vector2 East = new(1f, 0f);
 
     private SquadFront _front = null!;
+    private Vector2 _leader;
     private float _time;
 
     [SetUp]
     public void SetUp()
     {
-        _front = new SquadFront();
+        _front = new SquadFront(Vector2.Zero, North);
+        _leader = Vector2.Zero;
         _time = 0f;
-        _front.Face(_time, North, null);
     }
 
     [Test]
-    public void Face_TurnsToTheLeadersHeadingNoFasterThanTheRate()
+    public void Face_ComesRoundToTheLeadersWayOverTheGroundItCovers()
     {
-        Pass(1f, East, null);
+        Walk(East * 6f);
+        Off(North).Should().BeInRange(20f, 35f);
+
+        Walk(East * 30f);
+        Off(East).Should().BeLessThan(10f);
+    }
+
+    [Test]
+    public void Face_StaysWhileTheLeaderDrawsBack()
+    {
+        Walk(North * -10f);
+
+        Off(North).Should().BeLessThan(1f);
+    }
+
+    [Test]
+    public void Face_TurnsAboutOnceTheLeaderHasWalkedBackPastIt()
+    {
+        Walk(North * -20f);
+        Off(North).Should().BeLessThan(1f);
+
+        Walk(North * -6f);
+        Off(-North).Should().BeLessThan(1f);
+    }
+
+    [Test]
+    public void Face_TurnsToAnOpponentNoFasterThanTheRate()
+    {
+        Pass(1f, East * 40f);
         Off(North).Should().BeApproximately(SquadFront.Rate, 1f);
 
-        Pass(1.2f, East, null);
+        Pass(1.2f, East * 40f);
         Off(East).Should().BeLessThan(2f);
     }
 
     [Test]
-    public void Face_LeavesASlightTurnAlone()
+    public void Face_LeavesAnOpponentSlightlyOffAlone()
     {
-        Pass(3f, Turned(15f), null);
+        Pass(3f, new Vector2(10f, 40f));
 
         _front.Facing.Should().Be(North);
     }
 
     [Test]
-    public void Face_TurnsAboutAtOnce()
+    public void Face_StaysAsItIsOnceTheOpponentIsLostWhileTheLeaderStands()
     {
-        Pass(0.02f, -North, null);
+        Pass(3f, East * 40f);
 
-        Off(-North).Should().BeLessThan(0.1f);
+        Pass(10f, null);
+
+        Off(East).Should().BeLessThan(2f);
     }
 
-    [Test]
-    public void Face_KeepsToAnOpponentWhereverTheLeaderHeadsAndForAWhileAfterItIsLost()
+    private void Walk(Vector2 way)
     {
-        Pass(3f, North, East * 40f);
-        Off(East).Should().BeLessThan(2f);
-
-        Pass(SquadFront.Memory - 0.5f, North, null);
-        Off(East).Should().BeLessThan(2f);
-
-        Pass(3f, North, null);
-        Off(North).Should().BeLessThan(2f);
+        for (var i = 0; i < 100; i++)
+        {
+            _leader += way / 100f;
+            Pass(0.02f, null);
+        }
     }
 
-    private void Pass(float seconds, Vector2 heading, Vector2? threat)
+    private void Pass(float seconds, Vector2? threat)
     {
         for (var end = _time + seconds; _time < end; _time += 0.02f)
-            _front.Face(_time, heading, threat);
+            _front.Face(_time, _leader, threat);
     }
 
     private float Off(Vector2 way) => MathF.Acos(Math.Clamp(Vector2.Dot(_front.Facing, way), -1f, 1f)) * 180f / MathF.PI;
-
-    private static Vector2 Turned(float degrees) => Vector2.Transform(North, Matrix3x2.CreateRotation(degrees * MathF.PI / 180f));
 }

@@ -51,7 +51,7 @@ internal sealed class FollowTrace
             var place = vehicle.SquadPlace ?? at;
             var facing = Mathf.Atan2(vehicle.Facing.y, vehicle.Facing.x) * Mathf.Rad2Deg;
             _lines.Append(FormattableString.Invariant(
-                $"|{at.x:0.00},{at.y:0.00},{vehicle.Velocity.x:0.0},{vehicle.Velocity.y:0.0},{facing:0},{place.x:0.0},{place.y:0.0},{vehicle.SquadSpotKept},{vehicle.SquadNumber},{(int)vehicle.GivingWay},{(vehicle.IsBackingOff ? 1 : 0)},{vehicle.StuckStrikes},{vehicle.DriveInput:0.00}"));
+                $"|{at.x:0.00},{at.y:0.00},{vehicle.Velocity.x:0.0},{vehicle.Velocity.y:0.0},{facing:0},{place.x:0.0},{place.y:0.0},{(int)vehicle.SquadSpotKept},{vehicle.SquadNumber},{(int)vehicle.GivingWay},{(vehicle.IsBackingOff ? 1 : 0)},{vehicle.StuckStrikes},{vehicle.DriveInput:0.00}"));
         }
     }
 
