@@ -23,7 +23,7 @@ internal sealed class FightBench : MonoBehaviour
 
     private const float LaneMargin = 1f;
     private const float Cone = 6f;
-    private const float FoeDamage = 0.01f;
+    internal const float FoeDamage = 0.01f;
     private const float FoeSpacing = 8f;
     private const float StartDelay = 1.5f;
     private const float PlayerContact = 5f;
@@ -99,11 +99,11 @@ internal sealed class FightBench : MonoBehaviour
         }
     }
 
-    /// <summary>Spawns an enemy vehicle near a point that holds it, invulnerable and dealing next to no damage.</summary>
-    internal static AiVehicle SpawnFoe(string chassis, Vector2 at)
+    /// <summary>Spawns an enemy vehicle near a point that holds it, invulnerable and dealing the part <paramref name="damage" /> of its damage.</summary>
+    internal static AiVehicle SpawnFoe(string chassis, Vector2 at, float damage = FoeDamage)
     {
         var foe = AiVehicles.Spawn(Loadout(chassis), AiVehicles.FreeSpotNear(at), UnitSide.Enemy, null, $"bench foe {chassis}");
-        foe.ScaleDamage(FoeDamage);
+        foe.ScaleDamage(damage);
         foe.Health.ToggleInvulnerable(true);
         foe.Command(AiOrder.Hold);
         return foe;
