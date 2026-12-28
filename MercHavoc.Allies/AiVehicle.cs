@@ -142,6 +142,7 @@ public sealed class AiVehicle : MonoBehaviour
     private Yield _yield;
     private bool _arrived;
     private Footwork? _footwork;
+    private ArmShield? _arms;
     private bool _steps;
     private bool _held;
     private bool _unnoticed;
@@ -227,6 +228,15 @@ public sealed class AiVehicle : MonoBehaviour
         get => _footwork?.Level;
         set => _footwork = value is { } level ? new Footwork(this) { Level = level } : null;
     }
+
+    /// <summary>
+    ///     Tells the vehicle of its <paramref name="arms" />, those with a hitbox of their own, so that with the piloting for it
+    ///     (<see cref="PilotingLevel.TurnsGoodSide" />) it keeps the better one in front.
+    /// </summary>
+    public void SetArms(IReadOnlyList<VehicleArm> arms) => _arms = ArmShield.Of(this, arms, _weapons);
+
+    /// <summary>True for a vehicle that knows of an arm on either side, one of which it can keep in front.</summary>
+    internal bool HasArms => _arms != null;
 
     /// <summary>False for a vehicle that is never told how to fight, such as an escorted one.</summary>
     public bool TakesStance { get; set; } = true;
@@ -674,6 +684,7 @@ public sealed class AiVehicle : MonoBehaviour
         if (engaging)
             _pointer!.MoveTo(gunner?.PointAt(_body.position, _target!) ?? _aim.position);
         gunner?.AimAt(_target!);
+        _arms?.Step();
         foreach (var turret in _turrets)
             if (turret is P_TurretHandler)
                 turret.Target = AimOf(gunner, turret);
@@ -687,8 +698,9 @@ public sealed class AiVehicle : MonoBehaviour
 
     private Transform AimOf(Gunner? gunner, TurretHandler turret)
     {
-        var aim = gunner?.AimOf(turret);
-        return aim == null ? _aim : aim;
+        var weaponAim = gunner?.AimOf(turret);
+        var aim = weaponAim == null ? _aim : weaponAim;
+        return _arms is { } arms && IsEngaged && Piloting >= PilotingLevel.TurnsGoodSide ? arms.Aim(turret, aim) : aim;
     }
 
     private void FixedUpdate()

@@ -121,6 +121,13 @@ internal sealed class MountedWeapon
     }
 
     /// <summary>
+    ///     How far the weapon turns <paramref name="right" />, or left, in degrees, on the turrets between it and those that
+    ///     <paramref name="carry" /> it with the rest of the vehicle.
+    /// </summary>
+    public float TurnsBack(bool right, Func<TurretHandler, bool> carry) =>
+        _turrets.Where(turret => turret != null && !carry(turret)).Sum(turret => right ? turret._angleLimitRight : turret._angleLimitLeft);
+
+    /// <summary>
     ///     Seconds a shot takes to a target <paramref name="distance" /> away; 0 for one that is there at once or steers itself.
     /// </summary>
     public float FlightTime(float distance) => _flight?.Seconds(distance) ?? 0f;

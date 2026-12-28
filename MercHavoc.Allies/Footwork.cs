@@ -55,9 +55,10 @@ internal sealed class Footwork(AiVehicle vehicle)
         }
 
         var centre = AiSquads.Numeric(place);
+        _sidestep.Rolls = Level >= PilotingLevel.TurnsGoodSide && !vehicle.HasArms;
         if (Level >= PilotingLevel.Dodges && Dodge.From(shots, at, centre, vehicle.Reach, Open) is { } dodge)
             return AiSquads.Unity(dodge);
-        return _sidestep.Next(Time.time, at, centre, AiSquads.Numeric(opponent), Open) is { } step ? AiSquads.Unity(step) : null;
+        return _sidestep.Next(Time.time, at, AiSquads.Numeric(vehicle.Facing), centre, AiSquads.Numeric(opponent), Open) is { } step ? AiSquads.Unity(step) : null;
 
         bool Open(System.Numerics.Vector2 point) => open(AiSquads.Unity(point));
     }

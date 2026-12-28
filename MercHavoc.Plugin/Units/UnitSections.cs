@@ -97,8 +97,8 @@ internal static class UnitSections
     {
         try
         {
-            if (ActiveOutfit.Company is { } company)
-                Field(company, unit, ally.gameObject, ally.Loadout, VehicleRole.Ally);
+            if (ActiveOutfit.Company is { } company && Field(company, unit, ally.gameObject, ally.Loadout, VehicleRole.Ally) is { } sections)
+                ally.KnowArms(sections);
         }
         catch (Exception e)
         {

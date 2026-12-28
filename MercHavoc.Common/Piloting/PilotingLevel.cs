@@ -6,10 +6,13 @@ public enum PilotingLevel
     /// <summary>It stands still.</summary>
     Stands = 1,
 
-    /// <summary>It steps from side to side (<see cref="Sidestep" />).</summary>
+    /// <summary>It steps from side to side while it is under fire (<see cref="Sidestep" />, <see cref="UnderFire" />).</summary>
     Sidesteps = 2,
 
-    /// <summary>It is meant to turn the side with less damage to its opponent; the driver carries out <see cref="Sidesteps" />.</summary>
+    /// <summary>
+    ///     It keeps its better arm in front of a damaged one (<see cref="GoodSide" />); one without arms rolls back and forth under
+    ///     fire without a rest (<see cref="Sidestep.Rolls" />).
+    /// </summary>
     TurnsGoodSide = 3,
 
     /// <summary>It gets out of the way of slow shots (<see cref="Dodge" />).</summary>

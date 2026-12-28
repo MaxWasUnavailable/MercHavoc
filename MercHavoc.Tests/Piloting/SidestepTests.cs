@@ -14,6 +14,7 @@ public class SidestepTests
 
     private static readonly Vector2 Place = new(10f, 10f);
     private static readonly Vector2 Opponent = new(10f, 46f);
+    private static readonly Vector2 Hull = Vector2.UnitY;
 
     // Where a vehicle that drives straight at its speed is at each step, standing where there is nowhere to go.
     private static List<Vector2> Drive(Sidestep sidestep, float seconds, Func<Vector2, bool> open)
@@ -22,7 +23,7 @@ public class SidestepTests
         var way = new List<Vector2>();
         for (var time = 0f; time < seconds; time += Tick)
         {
-            if (sidestep.Next(time, at, Place, Opponent, open) is { } to)
+            if (sidestep.Next(time, at, Hull, Place, Opponent, open) is { } to)
                 at += Vector2.Normalize(to - at) * Speed * Tick;
             way.Add(at);
         }
@@ -50,11 +51,32 @@ public class SidestepTests
     }
 
     [Test]
+    public void Next_KeepsMovingWhenItRolls()
+    {
+        var way = Drive(new Sidestep(1) { Rolls = true }, 60f, _ => true);
+
+        way.Zip(way.Skip(1)).Count(pair => pair.First == pair.Second).Should().BeLessThan(way.Count / 50);
+        way.Should().OnlyContain(at => Vector2.Distance(at, Place) <= Sidestep.Reach);
+    }
+
+    [TestCase(30f, true)]
+    [TestCase(-150f, true)]
+    [TestCase(80f, false)]
+    public void Next_RollsAlongAHullThatStandsAcrossTheLine(float degrees, bool along)
+    {
+        var hull = new Vector2(MathF.Cos(degrees * MathF.PI / 180f), MathF.Sin(degrees * MathF.PI / 180f));
+
+        var way = new Sidestep(1) { Rolls = true }.Next(0f, Place, hull, Place, Opponent, _ => true)!.Value - Place;
+
+        Math.Abs(Vector2.Dot(Vector2.Normalize(way), hull)).Should().BeApproximately(along ? 1f : MathF.Cos(80f * MathF.PI / 180f), 0.01f);
+    }
+
+    [Test]
     public void Next_StepsBackWithoutARestWhenPushedOffThePlace()
     {
         var pushed = Place + new Vector2(0f, Sidestep.Reach + 0.5f);
 
-        var to = new Sidestep(1).Next(0f, pushed, Place, Opponent, _ => true);
+        var to = new Sidestep(1).Next(0f, pushed, Hull, Place, Opponent, _ => true);
 
         Vector2.Distance(to!.Value, Place).Should().BeLessThan(Sidestep.Reach);
     }
@@ -71,10 +93,10 @@ public class SidestepTests
     {
         var sidestep = new Sidestep(1);
         var time = 0f;
-        while (sidestep.Next(time, Place, Place, Opponent, _ => true) == null)
+        while (sidestep.Next(time, Place, Hull, Place, Opponent, _ => true) == null)
             time += Tick;
 
-        sidestep.Next(time + Tick, Place, Place, Opponent, _ => false).Should().BeNull();
-        sidestep.Next(time + 2 * Tick, Place, Place, Opponent, _ => true).Should().BeNull();
+        sidestep.Next(time + Tick, Place, Hull, Place, Opponent, _ => false).Should().BeNull();
+        sidestep.Next(time + 2 * Tick, Place, Hull, Place, Opponent, _ => true).Should().BeNull();
     }
 }
