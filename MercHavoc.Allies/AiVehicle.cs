@@ -837,8 +837,9 @@ public sealed class AiVehicle : MonoBehaviour
 
     // The member's spot, snapped; none while it stands there. While the leader stands it stops within Arrived and drives again
     // once the place is ResumeDistance away, also when the leader sets off; while the leader moves it keeps pace with its
-    // place. A member that has to give way on its last bit of way to the place of a standing leader stays where it is
-    // (Common's SquadStay). False without a spot in reach, and from two stuck strikes until the leader moves on.
+    // place. Once the leader stands still, near an opponent as soon as it stops, a member stays where that is good enough
+    // (Common's SquadStay), and one in the leader's line of fire drives out of it. False without a spot in reach, and from two
+    // stuck strikes until the leader moves on.
     private bool SquadPoint(Vector2 position, Vector2 leader, AiSquad squad, bool hampered, out Vector2? goal)
     {
         goal = null;
@@ -850,18 +851,28 @@ public sealed class AiVehicle : MonoBehaviour
         if (_slot < 0 || _struckOutAt == lead.Moves || SquadSpot(leader, squad, Behaviour.Tuning.FollowDistance) is not { } spot)
             return false;
 
-        var place = _navigator.Snap(spot);
+        var lane = squad.LineOfFire;
+        var still = lane != null ? !lead.IsMoving : lead.IsStill(Time.time);
+        var inLine = lane?.Holds(AiSquads.Numeric(position)) == true;
+        var aside = still && inLine ? AsideOfFire(position, lane!.Value) : null;
+        var place = aside ?? _navigator.Snap(spot);
         SquadPlace = place;
         SquadStation = spot;
         var off = (place - position).magnitude;
         _keepsPace = true;
-        var moving = lead.Velocity.Length() >= GiveWay.Moving;
-        _settled = off < Arrived && !moving || _settled && off <= ResumeDistance;
-        var stays = _stay.Step(lead.IsStill(Time.time), squad.InLineOfFire(position), hampered, (position - leader).magnitude, off,
+        _settled = aside == null && (off < Arrived && !lead.IsMoving || _settled && off <= ResumeDistance);
+        var stays = _stay.Step(still, inLine, hampered, lane != null, (position - leader).magnitude, off,
             Behaviour.Tuning.FollowDistance);
         var way = _settled || stays ? place : RoundLeader(position, place, leader);
-        goal = _settled || stays ? null : moving ? PacePoint(position, way, lead.Velocity) : way;
+        goal = _settled || stays ? null : lead.IsMoving ? PacePoint(position, way, lead.Velocity) : way;
         return true;
+    }
+
+    // Where the vehicle gets out of the leader's line of fire; null when an obstacle is in the way there.
+    private Vector2? AsideOfFire(Vector2 position, FireLane lane)
+    {
+        var aside = AiSquads.Unity(SquadStay.Aside(AiSquads.Numeric(position), lane, Behaviour.Tuning.FollowDistance));
+        return _navigator.Fits(position, aside) ? _navigator.Nearest(aside) : null;
     }
 
     // As far off as the place, the way round the room kept from the leader's vehicle to it, a berth outside it so a vehicle

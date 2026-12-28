@@ -43,6 +43,9 @@ public sealed class SquadLead
     /// <summary>The leader's velocity, smoothed over <see cref="SmoothTime" />.</summary>
     public Vector2 Velocity { get; private set; }
 
+    /// <summary>True while the leader moves at <see cref="GiveWay.Moving" /> or faster.</summary>
+    public bool IsMoving => Velocity.Length() >= GiveWay.Moving;
+
     /// <summary>The moves the leader has made, each setting its heading.</summary>
     public int Moves { get; private set; }
 

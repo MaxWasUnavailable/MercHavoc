@@ -126,14 +126,14 @@ internal sealed class AiSquad
         return false;
     }
 
-    /// <summary>True when a vehicle at <paramref name="point" /> stands in the leader's line of fire to the opponent the formation faces.</summary>
-    public bool InLineOfFire(Vector2 point)
+    /// <summary>The leader's line of fire to the opponent the formation faces; null while it faces none.</summary>
+    public FireLane? LineOfFire
     {
-        var faced = _faced.Current;
-        if (faced == null)
-            return false;
-        var lane = new FireLane(_placeLeader, AiSquads.Numeric(faced.bounds.center), Reach + FireMargin, FireCone);
-        return lane.Holds(AiSquads.Numeric(point));
+        get
+        {
+            var faced = _faced.Current;
+            return faced == null ? null : new FireLane(_placeLeader, AiSquads.Numeric(faced.bounds.center), Reach + FireMargin, FireCone);
+        }
     }
 
     /// <summary>The place <paramref name="place" /> of the rear block, in its file when <paramref name="files" />.</summary>
@@ -198,7 +198,7 @@ internal sealed class AiSquad
         Lead.Observe(leader, Time.time);
         _placeLeader = leader;
         var faced = Faced();
-        Front.Face(Time.time, leader, faced == null ? null : AiSquads.Numeric(faced.bounds.center));
+        Front.Face(Time.time, leader, faced == null ? null : AiSquads.Numeric(faced.bounds.center), Lead.IsMoving);
         if (Active.Count > 0)
         {
             distance /= Active.Count;

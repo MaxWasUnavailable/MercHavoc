@@ -7,7 +7,7 @@ namespace MercHavoc.Common.Driving;
 ///     The way a squad's formation faces. It is drawn by its leader like a weight on a rope <see cref="Rope" /> long, so it comes
 ///     round over the ground the leader covers: a leader that sidesteps or draws back a little leaves it facing as it does, one
 ///     that walks back past the weight turns it about at once, and one that stands never turns it. While the squad faces an
-///     opponent, the formation keeps within <see cref="Slack" /> degrees of that one instead: it turns no further than to there,
+///     opponent and the leader moves, the formation keeps within <see cref="Slack" /> degrees of that one instead: it turns no further than to there,
 ///     by up to <see cref="Rate" /> degrees a second, and turns about at once when that one is behind it, so the
 ///     members only change sides.
 /// </summary>
@@ -37,14 +37,18 @@ public sealed class SquadFront
 
     /// <summary>
     ///     Turns the formation at <paramref name="time" />, with its leader at <paramref name="leader" /> and an opponent at
-    ///     <paramref name="threat" />, or null while none is known.
+    ///     <paramref name="threat" />, or null while none is known; the leader <paramref name="moves" /> or stands.
     /// </summary>
-    public void Face(float time, Vector2 leader, Vector2? threat)
+    public void Face(float time, Vector2 leader, Vector2? threat, bool moves)
     {
         var passed = time - _time;
         _time = time;
         if (threat is { } opponent && opponent != leader)
+        {
+            if (!moves)
+                return;
             Turn(Vector2.Normalize(opponent - leader), Rate * passed);
+        }
         else if (Vector2.Distance(leader, _drawn) >= Rope)
             Facing = Vector2.Normalize(leader - _drawn);
         else

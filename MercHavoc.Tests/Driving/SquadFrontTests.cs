@@ -93,6 +93,15 @@ public class SquadFrontTests
         Off(East).Should().BeApproximately(SquadFront.Slack, 1f);
     }
 
+    [Test]
+    public void Face_TurnsToNoOpponentWhileTheLeaderStands()
+    {
+        _front.Face(0.5f, _leader, new Vector2(1f, -40f), moves: false);
+        _front.Face(1f, _leader, East * 40f, moves: false);
+
+        _front.Facing.Should().Be(North);
+    }
+
     private void Walk(Vector2 way)
     {
         for (var i = 0; i < 100; i++)
@@ -105,7 +114,7 @@ public class SquadFrontTests
     private void Pass(float seconds, Vector2? threat)
     {
         for (var end = _time + seconds; _time < end; _time += 0.02f)
-            _front.Face(_time, _leader, threat);
+            _front.Face(_time, _leader, threat, moves: true);
     }
 
     private float Off(Vector2 way) => MathF.Acos(Math.Clamp(Vector2.Dot(_front.Facing, way), -1f, 1f)) * 180f / MathF.PI;
