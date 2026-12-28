@@ -3,6 +3,20 @@
 {
   "schemaVersion": 1,
   "id": "hive-haven", "name": "HIVE Haven", "short": "HIVE", "kind": "hive", "holds": "hive", "enemyType": "EnemyTypeData_Haven",
+  "colour": "#7A1A1A", "stripe": "#C02828",
+  "emblem": [
+    "....###....",
+    "..#######..",
+    "####...####",
+    "##.......##",
+    "##..###..##",
+    "##..###..##",
+    "##..###..##",
+    "##.......##",
+    "####...####",
+    "..#######..",
+    "....###...."
+  ],
   "opposition": { "standingLoss": 5, "failedStandingLoss": 2, "recoveryDays": 7 },
   "relations": {
     "hive-industrial": "allied",

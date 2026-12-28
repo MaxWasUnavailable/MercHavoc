@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Worlds;
@@ -58,6 +59,10 @@ internal static class WorldFixtures
     }
 
     private static IReadOnlyList<Faction> Factions() => FactionFixtures.Factions(json => json
-        .Replace("\"kind\": \"hive\",", "\"kind\": \"hive\", \"short\": \"HIVE\", \"holds\": \"hive\",")
-        .Replace("\"kind\": \"military\",", "\"kind\": \"military\", \"short\": \"the Militia\", \"holds\": \"militia\","));
+        .Replace("\"kind\": \"hive\",", $"\"kind\": \"hive\", \"short\": \"HIVE\", \"holds\": \"hive\", {Look("#700000", "#C00000")},")
+        .Replace("\"kind\": \"military\",", $"\"kind\": \"military\", \"short\": \"the Militia\", \"holds\": \"militia\", {Look("#000070", "#0000C0")},"));
+
+    /// <summary>The colours and the emblem a faction needs to hold sectors, as JSON.</summary>
+    public static string Look(string colour, string stripe) =>
+        $"\"colour\": \"{colour}\", \"stripe\": \"{stripe}\", \"emblem\": [{string.Join(", ", Enumerable.Repeat("\"#.........#\"", Emblem.Size))}]";
 }

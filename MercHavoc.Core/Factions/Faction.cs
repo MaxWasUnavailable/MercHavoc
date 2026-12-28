@@ -160,6 +160,15 @@ public sealed record Faction(
     /// </summary>
     public string? Holds { get; init; }
 
+    /// <summary>The colour of its sectors on the strategic map, as <c>#RRGGBB</c>; null for none, only without <see cref="Holds" />.</summary>
+    public string? Colour { get; init; }
+
+    /// <summary>Its colour in the stripes of contested sectors and behind its emblem, as <c>#RRGGBB</c>; null for none, only without <see cref="Holds" />.</summary>
+    public string? Stripe { get; init; }
+
+    /// <summary>Its emblem; null for none, only without <see cref="Holds" />.</summary>
+    public Emblem? Emblem { get; init; }
+
     /// <summary>Its market stock, sold to an outfit in its favour; null if it has none.</summary>
     public FactionMarket? Market { get; init; }
 

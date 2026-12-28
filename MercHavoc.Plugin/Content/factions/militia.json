@@ -2,6 +2,20 @@
 {
   "schemaVersion": 1,
   "id": "militia", "name": "Planetary Militia", "short": "the Militia", "kind": "military", "holds": "militia", "drawsModdedUnits": true, "vehicleDamage": 0.14, "fightingDistance": 36,
+  "colour": "#1B3F8C", "stripe": "#2A62D8",
+  "emblem": [
+    "###########",
+    "###########",
+    "#####.#####",
+    "####...####",
+    "###..#..###",
+    "##..###..##",
+    "##.#####.##",
+    ".#########.",
+    "..#######..",
+    "...#####...",
+    ".....#....."
+  ],
   "employment": { "payMultiplier": 1.0, "standingGain": 3 },
   "market": {
     "exclusiveFromTier": 3,

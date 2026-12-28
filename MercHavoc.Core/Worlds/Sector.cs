@@ -13,6 +13,15 @@ public sealed record Holder(string Id, IReadOnlyList<Faction> Factions)
     /// <summary>Its name as a label: its faction's (<see cref="Faction.Label" />), or the short name its factions share.</summary>
     public string Label => Factions.Count > 1 && Factions[0].Short is { } shared ? shared : Factions[0].Label;
 
+    /// <summary>The colour of its sectors, as <c>#RRGGBB</c>.</summary>
+    public string Colour => Factions[0].Colour!;
+
+    /// <summary>Its colour in the stripes of contested sectors and behind its emblem, as <c>#RRGGBB</c>.</summary>
+    public string Stripe => Factions[0].Stripe!;
+
+    /// <summary>Its emblem.</summary>
+    public Emblem Emblem => Factions[0].Emblem!;
+
     /// <summary>True when one of its factions is <paramref name="factionId" />.</summary>
     public bool Includes(string factionId) => Factions.Any(f => f.Id == factionId);
 

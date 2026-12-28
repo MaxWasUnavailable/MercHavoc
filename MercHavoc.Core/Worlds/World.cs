@@ -27,6 +27,7 @@ public sealed class World
         Legs = legs;
         Start = start;
         War = war;
+        Founding = sectors.ToDictionary(s => s.Id, s => new SectorState(s, s.Holder, s.Contest));
         _shortest = sectors.ToDictionary(from => from.Id, from => Shortest(from, legs));
     }
 
@@ -35,6 +36,9 @@ public sealed class World
 
     /// <summary>The sectors.</summary>
     public IReadOnlyList<Sector> Sectors { get; }
+
+    /// <summary>Who holds and attacks each sector as an outfit is founded, by sector id.</summary>
+    public IReadOnlyDictionary<string, SectorState> Founding { get; }
 
     /// <summary>The legs between sectors.</summary>
     public IReadOnlyList<WorldLeg> Legs { get; }
