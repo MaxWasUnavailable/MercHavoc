@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Gunnery;
+using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Variants;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
@@ -55,8 +56,9 @@ internal sealed class GunneryCommand : ICommand
             return new GunneryLane(text, new GunnerySkill(Number(values[0]), Number(values[1]), Number(values[2])));
         if (text == "0")
             return GunneryLane.None;
-        return int.TryParse(text, out var level) && level is >= GunnerySkill.MinLevel and <= GunnerySkill.MaxLevel
-            ? new GunneryLane(text, GunnerySkill.Of(level))
-            : throw new CommandException($"No level of gunnery '{text}'");
+        if (!int.TryParse(text, out var level) || !PilotSkills.IsLevel(level))
+            throw new CommandException($"No level of gunnery '{text}'");
+        var rules = PilotContent.Book?.Rules ?? throw new CommandException("The pilot files have problems (see the log)");
+        return new GunneryLane(text, rules.Gunnery(new PilotSkills(level, PilotSkills.MinLevel, PilotSkills.MinLevel)));
     }
 }

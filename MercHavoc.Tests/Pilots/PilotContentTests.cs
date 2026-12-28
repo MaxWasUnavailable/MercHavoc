@@ -25,11 +25,21 @@ public class PilotContentTests
         var (book, errors) = PilotBook.Parse(PilotFixtures.Files);
 
         errors.Should().BeEmpty();
-        book!.Rules.GunneryOf(PilotFixtures.Founding).Should().Be(new GunneryLevel(1, 0.4, 0.8));
+        book!.Rules.GunneryOf(PilotFixtures.Founding).Should().Be(new GunneryLevel(1.2, 0.4, 0.65));
         book.Rules.TextOf(PilotSkill.Piloting, 2).Should().Be("Sidesteps");
         book.Rules.BaseCrew.Should().Be(new BaseCrew("Base Crew", new PilotSkills(1, 1, 1)));
         book.Names.Given.Should().HaveCount(36);
         book.Names.Family.Should().HaveCount(36);
+    }
+
+    [Test]
+    public void ShippedGunnery_AimsSteadierReactsFasterAndLeadsNoLessWithEveryLevel()
+    {
+        var levels = PilotBook.Parse(PilotFixtures.Files).Book!.Rules.Gunnery;
+
+        levels.Select(level => level.Wander).Should().BeInDescendingOrder().And.OnlyHaveUniqueItems();
+        levels.Select(level => level.Reaction).Should().BeInDescendingOrder().And.OnlyHaveUniqueItems();
+        levels.Select(level => level.Lead).Should().BeInAscendingOrder();
     }
 
     [TestCase(PilotBook.RulesFileName, "\"wander\": 1.8", "\"wander\": -1", "wander")]

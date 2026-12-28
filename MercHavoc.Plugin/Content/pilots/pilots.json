@@ -15,9 +15,9 @@
   "schemaVersion": 1,
   "skills": {
     "gunnery": [
-      { "text": "Shaky aim, slow to react", "wander": 4.5, "reaction": 1.0, "lead": 0 },
-      { "text": "Steadier aim", "wander": 1.8, "reaction": 0.7, "lead": 0.4 },
-      { "text": "Leads moving targets", "wander": 1.0, "reaction": 0.4, "lead": 0.8 },
+      { "text": "Shaky aim, slow to react", "wander": 3.6, "reaction": 1.0, "lead": 0 },
+      { "text": "Steadier aim", "wander": 1.8, "reaction": 0.7, "lead": 0.3 },
+      { "text": "Leads moving targets", "wander": 1.2, "reaction": 0.4, "lead": 0.65 },
       { "text": "Precise and quick", "wander": 0, "reaction": 0.2, "lead": 1 }
     ],
     "piloting": [

@@ -155,7 +155,7 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 ### Gunnery
 `AiVehicle.Gunnery` takes a `GunnerySkill` (Common, `Gunnery/`): how far the aim wanders, how long the driver takes to react and how much it leads. Without one, as spawned, the vehicle fires at once at the centre of its target, on either side. It changes nothing about where the vehicle drives, which target it takes or what it is ordered; a tank turning in place for a narrow mount turns to where that weapon is led.
 
-| Level (`GunnerySkill.Of`) | Wander, either side | Reaction | Lead |
+| Level (`pilots.json`) | Wander, either side | Reaction | Lead |
 |---|---|---|---|
 | 1 | 3.6° | 1.0 s | none |
 | 2 | 1.8° | 0.7 s | 30% |
@@ -165,7 +165,8 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 - **An aim per weapon:** `Gunner` keeps an aim point for each weapon, and each `P_TurretHandler` and the walker's body turret (`_bodyTurret`) takes that of the weapon it is aimed for (`TurretGun`): the strongest it carries itself, or without one the strongest on the turrets mounted on it. So a unit with a laser and a cannon on turrets of their own leads only with the cannon. A weapon fires within the fire cone of its own aim.
 - **Wander** (`AimWander`): two slow swings that don't fall into step, so the aim passes over the target and beyond it every second or two. It is an angle, so shots go further past a distant target than a near one. Each weapon drifts in its own way. A weapon fixed to the hull points where the hull does and doesn't wander.
 - **Reaction** (`Reaction`): counts from when a target comes in sight, once per target. A target is known for 4 seconds after it was last the target, so a vehicle between two opponents that are nearest in turn still fires. The turrets turn meanwhile.
-- **Lead** (`AimAhead`): part of the way the target covers while the shot flies, from the projectile's speed, deceleration and life (`ProjectileFlight.Seconds`). Hitscan rounds, beams and missiles that steer aren't led. The target's velocity is read from its body's position at each physics step (`TargetMotion`), whatever moves it, and follows a turn within about 0.15 s, so a target that changes its way is missed for a moment also at level 4.
+- **Lead** (`AimAhead`): part of the way the target covers while the shot flies, from the projectile's speed, deceleration and life (`ProjectileFlight.Seconds`). Hitscan rounds, beams and missiles that steer aren't led. The target's velocity is read from its body's position at each physics step (`TargetMotion`), whatever moves it, and follows a turn within about 0.15 s, so a target that changes its way is missed for a moment also at level 4. A weapon isn't led to a point with terrain in the way to it. Shells that go off at a set distance (`DynamicWeaponRange`) do so as far away as the weapon's aim.
+- **One turret, several weapons:** a hitscan weapon on a turret aimed for one whose shots fly points ahead of a moving target with it, and misses.
 - **Pointer:** missiles that steer go to the target's centre with the driver's wander, without lead.
 - Mounted turret modules aim by themselves and shoot the same at every level.
 
@@ -226,7 +227,7 @@ Every level adds to the ones below it.
 | 3 | Aims ahead of moving targets | Turns its undamaged side to the enemy | Fights at its weapons' best range |
 | 4 | Precise and quick | Dodges slow shots | Goes for the enemy's weak side, avoids being surrounded |
 
-Gunnery's numbers are in `pilots.json` (`PilotRules.GunneryOf`): how far the aim wanders (4.5°, 1.8°, 1.0°, 0), the reaction before the first shot at a new target (1.0, 0.7, 0.4, 0.2 s) and the share of the lead taken with shots that fly (0, 40%, 80%, all). Piloting and Tactics decide only what an order and a stance leave open.
+Gunnery's numbers are in `pilots.json` (`PilotRules.GunneryOf`): how far the aim wanders (3.6°, 1.8°, 1.2°, 0), the reaction before the first shot at a new target (1.0, 0.7, 0.4, 0.2 s) and the share of the lead taken with shots that fly (0, 30%, 65%, all). Piloting and Tactics decide only what an order and a stance leave open.
 
 ### Habits
 A pilot has one. `HabitBook` holds them; content names a habit and picks an effect kind (`HabitEffect.Kinds`), and only code adds kinds, as with unit traits (D44).
