@@ -89,6 +89,8 @@ public class OrderWheelLayoutTests
         WheelItem? On(WheelSlice at, bool shapes = true) => pointer.At(at.LabelX, at.LabelY, shapes);
 
         pointer.At(-150, 60, true).Should().Be(WheelItem.Of(SquadOrder.Guard));
+        On(slice)?.Shape.Should().BeNull("the pointer did not come from Take Position");
+        pointer.At(-150, 60, true);
         On(position).Should().Be(WheelItem.Of(SquadOrder.TakePosition));
         On(slice).Should().Be(slice.Item);
         On(slice).Should().Be(slice.Item);
