@@ -6,7 +6,7 @@
 
     uv run tools/pathing-bench/trace.py <trace.csv or folder>...                        # a table line per member
         # while the player walks: how often a member brakes, how much its speed swings, how far it is off the player's, how far it
-        # is from its place (mean and 95th percentile), how often its place changes; in all: seconds it drives in reverse, in the
+        # is from its place (mean and 95th percentile), how often its place changes; from its first walk on: seconds it drives in reverse, in the
         # player's way and in its line of fire; while the player stands: how far it drives and turns a minute
     uv run tools/pathing-bench/trace.py --draw out.png --title Before a.csv --title After b.csv [--from 0 --to 60]
 """
@@ -102,6 +102,7 @@ def measure(trace, i):
     across = np.abs(off[:, 0] * line[:, 1] - off[:, 1] * line[:, 0])
     in_line = (along > trace.player_reach) & (along < length) & (across < trace.reach[i] + 1 + along * np.tan(np.radians(CONE)))
 
+    begun = np.maximum.accumulate(walking)
     turn = np.abs((np.diff(m["facing"]) + 180) % 360 - 180)
     return {
         "brakes/min": brakes / minutes,
@@ -110,9 +111,9 @@ def measure(trace, i):
         "from place": away[walking].mean() if walking.any() else 0,
         "worst": np.percentile(away[walking], 95) if walking.any() else 0,
         "changes/min": changes[walking[1:]].sum() / minutes,
-        "back s": trace.dt[(forward < -STOPPED)].sum(),
-        "way s": trace.dt[in_way].sum(),
-        "line s": trace.dt[in_line].sum(),
+        "back s": trace.dt[(forward < -STOPPED) & begun].sum(),
+        "way s": trace.dt[in_way & begun].sum(),
+        "line s": trace.dt[in_line & begun].sum(),
         "rest drive/min": (speed * trace.dt)[standing].sum() / rest if rest > LEAST_REST else float("nan"),
         "rest turn/min": turn[standing[1:]].sum() / rest if rest > LEAST_REST else float("nan"),
     }

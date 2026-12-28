@@ -53,7 +53,7 @@ internal sealed class AiSquad
     {
         _leader = leader;
         _place = (place, files) => files
-            ? SquadFormation.Column(_placeLeader, Lead.Heading, place, _placeDistance, Reach)
+            ? SquadFormation.Column(_placeLeader, FileHeading, place, _placeDistance, Reach)
             : SquadFormation.Slot(_placeLeader, Front.Facing, place, _placeDistance);
         _filePlace = (place, _) => _place(place, true);
         _rearPlace = (place, files) => SquadRear.Place(_placeLeader, _rearHeading, place, _rearPlaces.Count, _rearDepth, RearSpacing, files);
@@ -106,6 +106,9 @@ internal sealed class AiSquad
 
     /// <summary>The player's fire lane while members engage; null otherwise.</summary>
     public FireLane? Lane { get; private set; }
+
+    // The file lies behind the leader's track, and on the far side of the leader from an opponent the formation faces.
+    private Numerics.Vector2 FileHeading => _seen == null ? Lead.Heading : Front.Facing;
 
     /// <summary>
     ///     Where the member <paramref name="index" /> files behind the leader: at its place among the members that file, given to
@@ -184,7 +187,7 @@ internal sealed class AiSquad
             var room = Room(distance, Active);
             Slots.Assign(Time.time, _places, Front.Facing, leader, room, _place);
             if (_filing.Count > 0)
-                _file.Assign(Time.time, _filing, Lead.Heading, leader, room, _filePlace);
+                _file.Assign(Time.time, _filing, FileHeading, leader, room, _filePlace);
             if (Time.time >= _nextLay)
             {
                 _nextLay = Time.time + LayInterval;
