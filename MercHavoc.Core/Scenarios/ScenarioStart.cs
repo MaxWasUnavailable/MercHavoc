@@ -90,13 +90,13 @@ public sealed record ScenarioStart(IReadOnlyList<StartUnit> Units, IReadOnlyList
         return Enumerable.Repeat(row, entry.Count);
     }
 
-    // "Random mech", "Random vehicle" or "Random hover vehicle"; "Random unit" if the kinds differ or one is unknown.
+    // "Random walker", "Random vehicle" or "Random hover vehicle"; "Random unit" if the kinds differ or one is unknown.
     private static string RandomLabel(IReadOnlyList<ChassisKind?> kinds) =>
         kinds.Distinct().ToList() is [{ } kind] ? $"Random {Name(kind)}" : RandomUnitLabel;
 
     private static string Name(ChassisKind kind) => kind switch
     {
-        ChassisKind.Mech => "mech",
+        ChassisKind.Mech => "walker",
         ChassisKind.Vehicle => "vehicle",
         _ => "hover vehicle"
     };

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
@@ -103,7 +104,7 @@ internal sealed class RefitScreen : ModalScreen
             rows.Add(new TableRow("Weapon groups", "Changed"));
         rows.Add(new TableRow("Cost", MercText.Scrip(plan.Cost), color: plan.Cost > company.Funds ? NativeWidgets.RefusalColor : null));
         rows.Add(new TableRow("Funds", MercText.Scrip(company.Funds)));
-        rows.Add(new TableRow("In Work", plan.Days > 0 ? MercText.Days(plan.Days) : "None"));
+        rows.Add(new TableRow("Duration", plan.Days > 0 ? MercText.Days(plan.Days) : "None"));
         if (plan.Days > 0)
             rows.Add(RepairRows.Berths(company));
         StatTable.Rows(StatTable.Create(column), rows);
@@ -206,7 +207,7 @@ internal sealed class RefitScreen : ModalScreen
         }
     }
 
-    // "MG7, 2x Improvised Armor".
+    // "MG7, Improvised Armor ×2".
     private static string Items(IEnumerable<GearStock> items, Func<string, string> name) =>
-        string.Join(", ", items.Select(item => item.Count == 1 ? name(item.Item) : $"{item.Count}x {name(item.Item)}"));
+        string.Join(", ", items.Select(item => Formats.Counted(name(item.Item), item.Count)));
 }

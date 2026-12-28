@@ -111,5 +111,5 @@ internal static class BaseUpgrades
     private static string Damaged(BaseSection section) => $"{section.Label} damaged; repair first.";
 
     private static string InWork(Company company, BaseSection section) =>
-        $"{section.Label} in work until {MercText.Date(company.Base.InstallationIn(section.Id)!.Completes)}.";
+        $"{section.Label} in work until {MercText.Day(company.Base.InstallationIn(section.Id)!.Completes)}.";
 }

@@ -96,8 +96,8 @@ internal static class FeedbackFixtures
         var ledger = new Ledger(
         [
             new LedgerEntry(CalendarDate.First, LedgerEntryKind.Founding, 13000, "Starting funds"),
-            new LedgerEntry(new CalendarDate(4), LedgerEntryKind.Sale, 2450, "Sold 1x Plating"),
-            new LedgerEntry(new CalendarDate(5), LedgerEntryKind.Sale, 9000, "Sold unit #3 Pothole (Scout Car, 80% condition)"),
+            new LedgerEntry(new CalendarDate(4), LedgerEntryKind.Sale, 2450, "Sold Plating"),
+            new LedgerEntry(new CalendarDate(5), LedgerEntryKind.Sale, 9000, "Sold unit #3 Pothole (Scout Car, hull 80%)"),
             new LedgerEntry(new CalendarDate(6), LedgerEntryKind.Repair, -5400, "Repair of #2 Rattler: hull")
         ]);
         var job = new RepairJob(1, new CalendarDate(12), new CalendarDate(15), ["hull"]);

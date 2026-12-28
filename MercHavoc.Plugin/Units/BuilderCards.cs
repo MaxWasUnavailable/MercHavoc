@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Items;
+using MercHavoc.Core.Text;
 using MercHavoc.Plugin.Items;
 using TMPro;
 using UnityEngine;
@@ -12,7 +13,7 @@ namespace MercHavoc.Plugin.Units;
 
 /// <summary>
 ///     Labels each card of the vehicle builder's weapon and module lists with how many of its item are left
-///     to fit on the active unit ("×3", see <see cref="UnitBay.Available" />), right-aligned at four fifths of the
+///     to fit on the active unit ("×3", nothing for one; see <see cref="UnitBay.Available" />), right-aligned at four fifths of the
 ///     card's width, clear of the size pips and weight at its right edge; puts the cards of item variants after their base
 ///     item's; and hides the lists' category headers that the outfit's stock leaves without cards.
 /// </summary>
@@ -38,7 +39,7 @@ internal static class BuilderCards
             {
                 var item = Item(card);
                 if (item != null)
-                    SetLabel(card, $"×{available(item.UnlockGuid)}");
+                    SetLabel(card, Formats.Times(available(item.UnlockGuid)));
             }
         }
         catch (Exception e)

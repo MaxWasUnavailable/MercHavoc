@@ -112,7 +112,7 @@ public class LockedItemsTests
 
         // 5000 for the chassis and 5000 for the railgun; the gun goes back to stock.
         entry.Amount.Should().Be(10000);
-        entry.Description.Should().Be("Sold unit #1 Spike (Badger, 100% condition, with 1 locked item); 1 fitted item returned to stock");
+        entry.Description.Should().Be("Sold unit #1 Spike (Badger, hull 100%, with 1 locked item); 1 fitted item returned to stock");
         company.Stock.Count(Gun).Should().Be(2);
         company.Stock.Count(Railgun).Should().Be(1);
     }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Text;
 
 namespace MercHavoc.Core.Contracts;
 
@@ -17,6 +18,6 @@ public static class ObjectiveSummary
         objectives
             .GroupBy(o => (Label: ObjectiveLabels.WithPieces(o), o.Required, o.Stage))
             .OrderBy(g => g.Key.Stage)
-            .Select(g => new ObjectiveLine(g.Count() > 1 ? $"{g.Key.Label} ×{g.Count()}" : g.Key.Label, g.Key.Required, g.Key.Stage))
+            .Select(g => new ObjectiveLine(Formats.Counted(g.Key.Label, g.Count()), g.Key.Required, g.Key.Stage))
             .ToList();
 }

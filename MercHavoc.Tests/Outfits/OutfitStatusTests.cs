@@ -99,7 +99,7 @@ public class OutfitStatusTests
 
         var status = OutfitStatus.Of(company, Upkeep);
 
-        status.Date.Should().Be(new StatusField("Bankrupt", "Day 31 (month 2)", StatusTone.Alert));
+        status.Date.Should().Be(new StatusField("Bankrupt", "Day 31", StatusTone.Alert));
         status.Funds.Should().Be(new StatusField("-1,000", "Scrip", StatusTone.Alert));
         status.Upkeep.Should().BeNull();
         status.NextJob.Should().BeNull();
@@ -113,7 +113,7 @@ public class OutfitStatusTests
 
         var status = OutfitStatus.Of(company, Upkeep);
 
-        status.Date.Should().Be(new StatusField("Retired", "Day 1 (month 1)"));
+        status.Date.Should().Be(new StatusField("Retired", "Day 1"));
         status.Funds.Should().Be(new StatusField("0", "Scrip"));
     }
 

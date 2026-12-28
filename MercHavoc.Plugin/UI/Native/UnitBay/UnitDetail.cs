@@ -49,7 +49,7 @@ internal static class UnitDetail
         }
     }
 
-    /// <summary>"Left arm destroyed; low condition": a destroyed weapon section or low condition, which the unit takes into its next mission unless it is repaired; null without.</summary>
+    /// <summary>"Left arm destroyed; low hull": a destroyed weapon section or a low hull, which the unit takes into its next mission unless it is repaired; null without.</summary>
     public static string? Warning(UnitInstance unit)
     {
         var problems = new List<string>();
@@ -57,7 +57,7 @@ internal static class UnitDetail
         if (destroyed.Count > 0)
             problems.Add($"{string.Join(", ", destroyed)} destroyed");
         if (unit.HasLowCondition)
-            problems.Add("low condition");
+            problems.Add("low hull");
         return problems.Count == 0 ? null : Formats.Capitalised(string.Join("; ", problems));
     }
 }

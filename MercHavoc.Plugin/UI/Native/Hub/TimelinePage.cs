@@ -72,7 +72,7 @@ internal sealed class TimelinePage : IHubPage
             _lastWait = null;
 
         var column = NativeWidgets.Column(context.Root, Spacing);
-        NativeWidgets.Header(column, MercText.Date(company.Date));
+        NativeWidgets.Header(column, MercText.Day(company.Date));
         if (EconomyRates.Upkeep is not { } upkeep)
         {
             NativeWidgets.Label(column, "Economy rates unavailable; see the log.", NativeWidgets.RefusalColor);

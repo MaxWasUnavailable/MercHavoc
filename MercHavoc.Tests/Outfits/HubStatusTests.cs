@@ -31,11 +31,11 @@ public class HubStatusTests
         var company = Stocked(7000);
         company.Refit(1, UnitLoadout.Empty, new RefitRates(5, 0));
 
-        HubStatus.Timeline(company, Upkeep).Should().Be(new StatusLine("Next: day 6"));
+        HubStatus.Timeline(company, Upkeep).Should().Be(new StatusLine("Next: Day 6"));
 
         company.WaitUntilNextEvent(Upkeep);
 
-        HubStatus.Timeline(company, Upkeep).Should().Be(new StatusLine("Next: day 8"));
+        HubStatus.Timeline(company, Upkeep).Should().Be(new StatusLine("Next: Day 8"));
     }
 
     [Test]

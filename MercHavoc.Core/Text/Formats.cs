@@ -17,10 +17,7 @@ public static class Formats
     /// <summary>"+1,250", "-300" or "0".</summary>
     public static string Signed(int amount) => amount.ToString("+#,0;-#,0;0", CultureInfo.InvariantCulture);
 
-    /// <summary>"Day 37 (month 2)".</summary>
-    public static string Date(CalendarDate date) => $"{Day(date)} (month {date.Month})";
-
-    /// <summary>"Day 37": the short form of <see cref="Date" />, for date columns.</summary>
+    /// <summary>"Day 37".</summary>
     public static string Day(CalendarDate date) => $"Day {date.Day}";
 
     /// <summary>"12:05": minutes and seconds.</summary>
@@ -31,6 +28,15 @@ public static class Formats
 
     /// <summary>"1 mount" or "4 mounts": <paramref name="count" /> of what <paramref name="noun" /> names, whose plural takes an "s".</summary>
     public static string Count(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
+
+    /// <summary>"×2" for that many of a thing, or empty for one.</summary>
+    public static string Times(int count) => count == 1 ? "" : $"×{count}";
+
+    /// <summary>"MG7 ×2" for that many of <paramref name="name" />, or its name alone for one.</summary>
+    public static string Counted(string name, int count) => count == 1 ? name : $"{name} {Times(count)}";
+
+    /// <summary>"1 of 3": a part of a set.</summary>
+    public static string Share(int part, int whole) => $"{part} of {whole}";
 
     /// <summary><paramref name="text" /> with its first letter in upper case, for a phrase that starts a line or a label.</summary>
     public static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text.Substring(1);

@@ -24,7 +24,7 @@ public class ContractSheetTests
             new SheetRow("Difficulty", "D5", StatusTone.Warning),
             new SheetRow("Type", "Strike"),
             new SheetRow("Location", "Dune Gateway"),
-            new SheetRow("Days", "3"));
+            new SheetRow("Duration", "3 days"));
         Rows(sheet, SheetSectionKind.Employer).Should().Equal(new SheetRow("", "Planetary Militia"), new SheetRow("", "Neutral"));
         Rows(sheet, SheetSectionKind.Target).Should().Equal(new SheetRow("", "Scrap raiders"), new SheetRow("", "Hunted", StatusTone.Alert),
             new SheetRow("Units", "Up to 6"));
@@ -51,7 +51,7 @@ public class ContractSheetTests
 
         var sheet = ContractSheet.Of(contract, [new ObjectiveLine("Destroy Radar", true)], Reputation(10), 4, []);
 
-        Rows(sheet, SheetSectionKind.Contract).Select(r => r.Name).Should().Equal("Difficulty", "Location", "Days");
+        Rows(sheet, SheetSectionKind.Contract).Select(r => r.Name).Should().Equal("Difficulty", "Location", "Duration");
         Rows(sheet, SheetSectionKind.Target).Should().ContainSingle();
         Rows(sheet, SheetSectionKind.Objectives).Select(r => r.Name).Should().Equal("Objective");
         Rows(sheet, SheetSectionKind.Completed).Select(r => r.Name).Should().Equal("Pay", "Salvage", "Militia");

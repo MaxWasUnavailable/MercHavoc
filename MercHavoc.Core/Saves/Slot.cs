@@ -24,14 +24,14 @@ public sealed class Slot(SlotId id, SlotMetadata metadata, CompanyRead company)
     public string Status => Company switch
     {
         { Company: { End: { } end } } => Describe(end),
-        { Company: { } company } => $"{Formats.Date(company.Date)} | {Formats.Scrip(company.Funds)}",
+        { Company: { } company } => $"{Formats.Day(company.Date)} | {Formats.Scrip(company.Funds)}",
         { Failure: CompanyReadFailure.Missing } => "No company record",
         { Failure: CompanyReadFailure.UnsupportedVersion } => "Saved by another version of MercHavoc",
         _ => "Damaged company record"
     };
 
     /// <summary>How an outfit ended, for the player.</summary>
-    public static string Describe(OutfitEnd end) => $"{(end.Reason == OutfitEndReason.Bankrupt ? "Bankrupt" : "Retired")} on {Formats.Date(end.Date)}";
+    public static string Describe(OutfitEnd end) => $"{(end.Reason == OutfitEndReason.Bankrupt ? "Bankrupt" : "Retired")} on {Formats.Day(end.Date)}";
 
     /// <summary>The most recently played of <paramref name="slots" /> that can be continued, or null if none can.</summary>
     public static Slot? ToContinue(IEnumerable<Slot> slots) =>

@@ -58,7 +58,7 @@ internal static class UnitRepairs
         RepairRefusal.NothingToRepair => $"{outcome.Unit.Name} has nothing to repair.",
         RepairRefusal.ItemsAtRisk => $"The weapons on {outcome.Unit.Name}'s destroyed sections can't be checked while the debrief rules are unavailable; see the log.",
         RepairRefusal.UnitInWork =>
-            $"{outcome.Unit.Name} is in work until {MercText.Date(company.Timeline.JobOf(outcome.Unit.Id)!.Completes)}.",
+            $"{outcome.Unit.Name} is in work until {MercText.Day(company.Timeline.JobOf(outcome.Unit.Id)!.Completes)}.",
         RepairRefusal.InsufficientFunds =>
             $"Repair costs {MercText.Scrip(outcome.Quote.Cost)}; funds {MercText.Scrip(company.Funds)}.",
         RepairRefusal.BaysBusy => MercText.BerthsTaken(company),

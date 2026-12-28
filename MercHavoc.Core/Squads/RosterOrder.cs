@@ -14,8 +14,8 @@ public enum RosterSort
     /// <summary>By name, then number.</summary>
     Name,
 
-    /// <summary>Best condition first, then by number.</summary>
-    Condition,
+    /// <summary>Soundest hull first, then by number.</summary>
+    Hull,
 
     /// <summary>Highest threat first, then by number; units without a threat last.</summary>
     Threat
@@ -28,7 +28,7 @@ public static class RosterOrder
     public static IReadOnlyList<UnitInstance> Sort(IEnumerable<UnitInstance> units, RosterSort sort, Func<UnitInstance, int?> threat) => (sort switch
     {
         RosterSort.Name => units.OrderBy(u => u.Name, StringComparer.OrdinalIgnoreCase).ThenBy(u => u.Id),
-        RosterSort.Condition => units.OrderByDescending(u => u.Condition).ThenBy(u => u.Id),
+        RosterSort.Hull => units.OrderByDescending(u => u.Condition).ThenBy(u => u.Id),
         RosterSort.Threat => units.OrderByDescending(u => threat(u) ?? int.MinValue).ThenBy(u => u.Id),
         _ => units.OrderBy(u => u.Id)
     }).ToList();

@@ -16,10 +16,7 @@ internal static class MercText
     /// <summary>What a speed is in.</summary>
     public const string SpeedUnit = "km/h";
 
-    /// <summary>"Day 37 (month 2)".</summary>
-    public static string Date(CalendarDate date) => Formats.Date(date);
-
-    /// <summary>"Day 37", for date columns.</summary>
+    /// <summary>"Day 37".</summary>
     public static string Day(CalendarDate date) => Formats.Day(date);
 
     /// <summary>"1,250 Scrip".</summary>
@@ -59,7 +56,7 @@ internal static class MercText
     };
 
     /// <summary>"All berths busy (1 of 1).": every berth of the base is taken.</summary>
-    public static string BerthsTaken(Company company) => $"All berths busy ({company.Base.Berths} of {company.Base.Berths}).";
+    public static string BerthsTaken(Company company) => $"All berths busy ({Formats.Share(company.Base.Berths, company.Base.Berths)}).";
 
     /// <summary>"Refit #1", "Repair #1", the base's section, "Upkeep" or "Restock": <paramref name="timelineEvent" /> where there is little room.</summary>
     public static string EventName(TimelineEvent timelineEvent) => timelineEvent switch
@@ -94,11 +91,11 @@ internal static class MercText
     /// <summary>"Ready", "In work until Day 6 (month 1)" or "Wreck".</summary>
     public static string State(UnitState state) => state.Readiness switch
     {
-        UnitReadiness.InWork => $"In work until {Date(state.Job!.Completes)}",
+        UnitReadiness.InWork => $"In work until {Day(state.Job!.Completes)}",
         UnitReadiness.Wreck => "Wreck",
         _ => "Ready"
     };
 
     /// <summary>"Short 3,500 Scrip: bankrupt on Day 31 (month 2)", for an upkeep the funds don't cover.</summary>
-    public static string Shortfall(int shortBy, CalendarDate due) => $"Short {Scrip(shortBy)}: bankrupt on {Date(due)}";
+    public static string Shortfall(int shortBy, CalendarDate due) => $"Short {Scrip(shortBy)}: bankrupt on {Day(due)}";
 }

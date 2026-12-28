@@ -47,7 +47,7 @@ internal static class MissionDebrief
             if (objective.Spec?.Rest is { } rest)
             {
                 var pieces = Math.Min(run.Report.RestPieces, rest.Pieces);
-                Line(list, $"{objective.Label} (bonus)", $"{pieces} of {rest.Pieces}", pieces > 0 ? HubRows.IncomeColor : NativeWidgets.MutedColor);
+                Line(list, $"{objective.Label} (bonus)", Formats.Share(pieces, rest.Pieces), pieces > 0 ? HubRows.IncomeColor : NativeWidgets.MutedColor);
                 continue;
             }
 
@@ -139,7 +139,7 @@ internal static class MissionDebrief
         $"{SectionNames.Display(section.Section)} {(section.Destroyed ? "destroyed" : Percentages.Whole(section.Structure))}";
 
     private static string Counted(IEnumerable<string> ids, Func<string, string> name) =>
-        Phrases(ids.GroupBy(id => id, StringComparer.OrdinalIgnoreCase).Select(g => $"{g.Count()}x {name(g.Key)}"));
+        Phrases(ids.GroupBy(id => id, StringComparer.OrdinalIgnoreCase).Select(g => Formats.Counted(name(g.Key), g.Count())));
 
     // A comma-separated list that wraps only between its phrases.
     private static string Phrases(IEnumerable<string> phrases) => string.Join(", ", phrases.Select(MercText.NoBreak));

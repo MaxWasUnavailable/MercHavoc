@@ -1,6 +1,7 @@
 using System.Linq;
 using MercHavoc.Common.Gui;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Text;
 using MercHavoc.Damage.Core;
 using MercHavoc.Damage.Hud;
 using MercHavoc.Plugin.GameMode;
@@ -15,7 +16,7 @@ namespace MercHavoc.Plugin.UI;
 /// <summary>
 ///     An outfit's start in the options panel's parts, as New Game and Outfit Founded show it: its funds; its units, each
 ///     with its chassis picture tinted by its condition, its name over what it is built as, and its condition (a random
-///     unit with a question mark, "Random mech" and the like, and the range of conditions it can have); its stock with
+///     unit with a question mark, "Random walker" and the like, and the range of conditions it can have); its stock with
 ///     counts; the damaged sections of its base. What a pick drew is tagged "Drawn".
 /// </summary>
 internal static class ScenarioStartView
@@ -46,7 +47,7 @@ internal static class ScenarioStartView
         if (start.Gear.Count > 0)
             parts.Section(parent, "Stock");
         foreach (var gear in start.Gear)
-            Counted(parts, parent, gear.IsRandom ? ScenarioStart.RandomItem : items.Name(gear.Item!), gear.Drawn, $"x{gear.Count}");
+            Counted(parts, parent, gear.IsRandom ? ScenarioStart.RandomItem : items.Name(gear.Item!), gear.Drawn, Formats.Times(gear.Count));
 
         // A section the base doesn't have starts without its damage.
         var damaged = start.Damaged.Where(damage => damage.Section == null || BaseContent.Catalog.Section(damage.Section) != null).ToList();
@@ -54,7 +55,7 @@ internal static class ScenarioStartView
             parts.Section(parent, "Damaged Base Sections");
         foreach (var damage in damaged)
             Counted(parts, parent, damage.Section == null ? ScenarioStart.RandomSection : BaseContent.Catalog.Section(damage.Section)!.Label, damage.Drawn,
-                damage.Section == null ? $"x{damage.Count}" : "");
+                damage.Section == null ? Formats.Times(damage.Count) : "");
     }
 
     private static void Counted(OptionsParts parts, Transform parent, string name, bool drawn, string count)

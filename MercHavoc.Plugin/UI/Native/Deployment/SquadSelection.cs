@@ -21,7 +21,7 @@ namespace MercHavoc.Plugin.UI.Native.Deployment;
 internal enum RosterFilter
 {
     All,
-    Mech,
+    Walker,
     Wheeled,
     Tracked,
     Hover

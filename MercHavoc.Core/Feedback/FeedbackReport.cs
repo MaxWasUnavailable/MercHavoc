@@ -99,12 +99,12 @@ public sealed class FeedbackReport
     {
         var company = outfit.Company;
         yield return $"{ReportText.Name(outfit.Name)}, scenario {_text.Clean(company.ScenarioId)}";
-        yield return $"{Formats.Date(company.Date)}, {Formats.Scrip(company.Funds)}" +
-                     (company.End is { } end ? $", {end.Reason.ToString().ToLowerInvariant()} on {Formats.Date(end.Date)}" : "");
+        yield return $"{Formats.Day(company.Date)}, {Formats.Scrip(company.Funds)}" +
+                     (company.End is { } end ? $", {end.Reason.ToString().ToLowerInvariant()} on {Formats.Day(end.Date)}" : "");
         var units = UnitCount.Of(company);
         yield return $"Units: {units.Owned} owned, {units.Lost} lost, {units.Sold} sold";
         foreach (var total in LedgerTotals.Of(company.Ledger))
-            yield return $"{total.Kind}: {total.Count}x, {Formats.Signed(total.Amount)}";
+            yield return $"{Formats.Counted(total.Kind.ToString(), total.Count)}: {Formats.Signed(total.Amount)}";
         if (outfit.Contracts is not { } book)
         {
             yield return "Contracts: not readable";
@@ -124,7 +124,7 @@ public sealed class FeedbackReport
         yield return $"{UnitName(unit)}: {ItemName(unit.Chassis)}{(unit.Variant == null ? "" : $" ({_text.Clean(unit.Variant)})")}, hull {unit.ConditionPercent}%, " +
                      state.Readiness switch
                      {
-                         UnitReadiness.InWork => $"in work until {Formats.Date(state.Job!.Completes)}",
+                         UnitReadiness.InWork => $"in work until {Formats.Day(state.Job!.Completes)}",
                          UnitReadiness.Wreck => "wreck",
                          _ => "ready"
                      };
@@ -140,16 +140,16 @@ public sealed class FeedbackReport
     private IEnumerable<string> Stock(Company company)
     {
         foreach (var item in company.Stock.Items)
-            yield return $"{item.Count}x {ItemName(item.Item)}";
+            yield return Formats.Counted(ItemName(item.Item), item.Count);
         foreach (var pieces in company.ChassisPieces.Items)
-            yield return $"{pieces.Count}x piece of {ItemName(pieces.Piece.Chassis)}{(pieces.Piece.Variant == null ? "" : $" ({_text.Clean(pieces.Piece.Variant)})")}";
+            yield return Formats.Counted($"{ItemName(pieces.Piece.Chassis)}{(pieces.Piece.Variant == null ? "" : $" ({_text.Clean(pieces.Piece.Variant)})")} piece", pieces.Count);
         if (company.Stock.Items.Count + company.ChassisPieces.Items.Count == 0)
             yield return "empty";
     }
 
     private IEnumerable<string> LastContract(Company company, ContractRecord record)
     {
-        yield return $"{_text.Clean(record.Name)} for {_text.Clean(record.EmployerName)} ({_text.Clean(record.ContractId)}): {EndingText.Outcome(record.Ending)}, {Formats.Date(record.Date)}";
+        yield return $"{_text.Clean(record.Name)} for {_text.Clean(record.EmployerName)} ({_text.Clean(record.ContractId)}): {EndingText.Outcome(record.Ending)}, {Formats.Day(record.Date)}";
         yield return $"{Formats.Scrip(record.Pay)} (bonus {Formats.Amount(record.Bonus)}), standing {Formats.Signed(record.StandingChange)}, reputation {Formats.Signed(record.NotorietyChange)}" +
                      (record.Opposition is { } opposition ? $", {_text.Clean(opposition.Name)} {Formats.Signed(opposition.Change)}" : "");
         if (company.Debrief is not { } debrief || debrief.ContractId != record.ContractId)
@@ -158,7 +158,7 @@ public sealed class FeedbackReport
             yield return $"#{fate.UnitId} {ReportText.Name(fate.Name)}: {fate.Fate.ToString().ToLowerInvariant()}" +
                          (fate.ItemsLost.Count == 0 ? "" : $", items lost: {Items(fate.ItemsLost)}");
         yield return $"Destroyed: {Counted(debrief.Kills.Select(_text.Clean))}";
-        yield return $"Salvage: {debrief.Claimed.Count} of {debrief.Picks} picked from {debrief.SalvagePool.Count}{(debrief.Closed ? "" : ", still open")}";
+        yield return $"Salvage: {Formats.Share(debrief.Claimed.Count, debrief.Picks)} picked from {debrief.SalvagePool.Count}{(debrief.Closed ? "" : ", still open")}";
     }
 
     private IEnumerable<string> CurrentContract(Contract contract)
@@ -185,7 +185,7 @@ public sealed class FeedbackReport
                              (FeedbackData.Progress(snapshot, objective)?.ToString().ToLowerInvariant() ?? "not found");
             yield return $"Force: {snapshot.ForceFielded} fielded, {snapshot.ForceDestroyed} destroyed, {snapshot.ForceLiving} alive";
             yield return $"Enemies alive: {snapshot.Enemies}, kills: {mission.Kills}";
-            yield return $"Squadmates: {snapshot.SquadmatesAlive} alive, {snapshot.SquadmatesLost} lost, unit health {Math.Floor(snapshot.HealthPercent ?? 0).ToString(CultureInfo.InvariantCulture)}%";
+            yield return $"Squadmates: {snapshot.SquadmatesAlive} alive, {snapshot.SquadmatesLost} lost, unit hull {Math.Floor(snapshot.HealthPercent ?? 0).ToString(CultureInfo.InvariantCulture)}%";
         }
 
         if (mission.Arriving is { } arriving)
@@ -198,10 +198,10 @@ public sealed class FeedbackReport
 
     private string Items(IEnumerable<string> items) => Counted(items.Select(ItemName));
 
-    // "2x MG7, Scrap Plating", in first-appearance order.
+    // "MG7 ×2, Scrap Plating", in first-appearance order.
     private static string Counted(IEnumerable<string> names)
     {
-        var counted = names.GroupBy(name => name).Select(group => group.Count() > 1 ? $"{group.Count()}x {group.Key}" : group.Key).ToList();
+        var counted = names.GroupBy(name => name).Select(group => Formats.Counted(group.Key, group.Count())).ToList();
         return counted.Count == 0 ? "nothing" : string.Join(", ", counted);
     }
 }

@@ -42,7 +42,7 @@ public class FeedbackPrivacyTests
     [TestCase("Janeway")]
     [TestCase("Trojane")]
     public void Write_KeepsAWordThatHoldsAnIdentity(string name) =>
-        FeedbackReport.Write(FeedbackFixtures.Hostile(name) with { Identities = ["jane"] }).Should().Contain($"  1x {name}\n");
+        FeedbackReport.Write(FeedbackFixtures.Hostile(name) with { Identities = ["jane"] }).Should().Contain($"\n  {name}\n");
 
     [Test]
     public void Write_CutsTextOfContentShort() =>
@@ -66,14 +66,14 @@ public class FeedbackPrivacyTests
     [TestCase("AC-20/HB 50/50")]
     [TestCase("0.4.1.0")]
     public void Write_KeepsTheNamesOfContent(string name) =>
-        FeedbackReport.Write(FeedbackFixtures.Hostile(name)).Should().Contain($"  1x {name}\n");
+        FeedbackReport.Write(FeedbackFixtures.Hostile(name)).Should().Contain($"\n  {name}\n");
 
     [Test]
     public void Write_LeavesAnIdentityUnderThreeLettersAlone()
     {
         var input = FeedbackFixtures.Hostile("MG 7 a") with { Identities = ["a", " "] };
 
-        FeedbackReport.Write(input).Should().Contain("  1x MG 7 a\n");
+        FeedbackReport.Write(input).Should().Contain("\n  MG 7 a\n");
     }
 
     [Test]

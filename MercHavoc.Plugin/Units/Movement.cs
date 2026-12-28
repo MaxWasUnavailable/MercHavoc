@@ -7,7 +7,7 @@ namespace MercHavoc.Plugin.Units;
 /// <summary>How a chassis moves, as the vehicle builder's stats name it.</summary>
 internal enum MovementKind
 {
-    Mech,
+    Walker,
     Wheeled,
     Tracked,
     Hover,
@@ -54,7 +54,7 @@ internal sealed class Movement
         var type = chassis == null ? null : chassis.ItemType;
         if (type == null)
             return MovementKind.Other;
-        return type == _mech ? MovementKind.Mech
+        return type == _mech ? MovementKind.Walker
             : type == _wheeled ? MovementKind.Wheeled
             : type == _tracked ? MovementKind.Tracked
             : type == _hover ? MovementKind.Hover

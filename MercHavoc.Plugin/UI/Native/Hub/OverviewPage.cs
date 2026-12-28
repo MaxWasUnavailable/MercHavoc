@@ -33,20 +33,20 @@ internal sealed class OverviewPage : IHubPage
     public void Build(PageContext context)
     {
         var row = NativeWidgets.Row(context.Root, 24f);
-        BuildBalance(HubRows.Pane(row, 2f, true), context);
+        BuildFunds(HubRows.Pane(row, 2f, true), context);
         BuildReputation(HubRows.Pane(row, 1f));
     }
 
-    private static void BuildBalance(Transform column, PageContext context)
+    private static void BuildFunds(Transform column, PageContext context)
     {
         var company = context.Company;
-        NativeWidgets.Header(column, $"Balance: {MercText.Scrip(company.Funds)}");
+        NativeWidgets.Header(column, $"Funds: {MercText.Scrip(company.Funds)}");
         var table = StatTable.Create(column);
-        NativeWidgets.PropertyRow(table, "Today", MercText.Date(company.Date));
+        NativeWidgets.PropertyRow(table, "Today", MercText.Day(company.Date));
         if (EconomyRates.Upkeep is { } rates)
         {
             var upkeep = company.NextUpkeep(rates);
-            NativeWidgets.PropertyRow(table, "Next Upkeep", $"{MercText.Scrip(upkeep.Amount)}, {MercText.Date(upkeep.Due)}, {MercText.DaysLeft(company.Date, upkeep.Due)}");
+            NativeWidgets.PropertyRow(table, "Next Upkeep", $"{MercText.Scrip(upkeep.Amount)}, {MercText.Day(upkeep.Due)}, {MercText.DaysLeft(company.Date, upkeep.Due)}");
             NativeWidgets.PropertyRow(table, "Breakdown", upkeep.Breakdown);
             if (upkeep.WouldBankrupt)
                 NativeWidgets.Label(column, MercText.Shortfall(-upkeep.FundsAfter, upkeep.Due), NativeWidgets.RefusalColor);

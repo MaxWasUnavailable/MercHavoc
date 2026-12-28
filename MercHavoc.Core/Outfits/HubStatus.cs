@@ -15,7 +15,7 @@ public static class HubStatus
 {
     /// <summary>"Next: day 6", the day of the next of the <see cref="Company.Upcoming" /> events at <paramref name="upkeep" /> rates.</summary>
     public static StatusLine? Timeline(Company company, UpkeepRates? upkeep) =>
-        company.End != null || upkeep == null ? null : new StatusLine($"Next: day {company.Upcoming(upkeep)[0].Date.Day}");
+        company.End != null || upkeep == null ? null : new StatusLine($"Next: {Formats.Day(company.Upcoming(upkeep)[0].Date)}");
 
     /// <summary>"5,650 Scrip short" as an alert when the funds don't cover the next upkeep, else the funds.</summary>
     public static StatusLine Overview(Company company, UpkeepRates? upkeep) =>

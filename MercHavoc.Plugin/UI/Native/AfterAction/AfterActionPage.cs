@@ -182,11 +182,11 @@ internal sealed class AfterActionPage
         // The picks made and each kind of chassis piece's count with them.
         void ShowCounts()
         {
-            picked.text = $"Picked {_picks.Picked.Count}/{debrief.Picks}";
+            picked.text = $"Picked {Formats.Share(_picks.Picked.Count, debrief.Picks)}";
             NativeWidgets.Clear(assembly);
             var kinds = OutfitDebrief.Rules?.Salvage is { } rules ? _picks.Assembly(context.Company, rules).ToList() : [];
             foreach (var chassis in kinds)
-                NativeWidgets.Label(assembly, $"{builds.NameOf(chassis.Piece)} {chassis.Total}/{chassis.Needed}", chassis.Complete ? HubRows.IncomeColor : NativeWidgets.MutedColor);
+                NativeWidgets.Label(assembly, $"{builds.NameOf(chassis.Piece)} {Formats.Share(chassis.Total, chassis.Needed)}", chassis.Complete ? HubRows.IncomeColor : NativeWidgets.MutedColor);
             assembly.gameObject.SetActive(kinds.Count > 0);
         }
     }

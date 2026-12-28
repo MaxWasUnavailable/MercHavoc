@@ -74,22 +74,22 @@ public class FeedbackReportTests
     {
         var report = Report(FeedbackFixtures.Input(outfit: FeedbackFixtures.Outfit()));
 
-        report.Should().Contain("\nOutfit\n  Dust Devils, scenario sight-unseen\n  Day 37 (month 2), 19,050 Scrip\n  Units: 2 owned, 2 lost, 1 sold\n")
-            .And.Contain("  Sale: 2x, +11,450\n")
+        report.Should().Contain("\nOutfit\n  Dust Devils, scenario sight-unseen\n  Day 37, 19,050 Scrip\n  Units: 2 owned, 2 lost, 1 sold\n")
+            .And.Contain("  Sale ×2: +11,450\n")
             .And.Contain("  Contracts: 5 settled, 2 completed, 2 failed, 1 abandoned\n  Reputation 8, up to D3\n")
             .And.Contain("  Planetary Militia: +6, Neutral\n")
-            .And.Contain("\nUnits\n  #1 Creaker: Scout Car (scout-car-h0), hull 55%, in work until Day 15 (month 1)\n" +
-                         "    left arm 30% (armor 0%), right arm destroyed\n    MG7, 2x Plating\n" +
+            .And.Contain("\nUnits\n  #1 Creaker: Scout Car (scout-car-h0), hull 55%, in work until Day 15\n" +
+                         "    left arm 30% (armor 0%), right arm destroyed\n    MG7, Plating ×2\n" +
                          "  #2 Rattler: Scout Car, hull 100%, ready\n    nothing\n")
-            .And.Contain("\nStock\n  3x MG7\n  2x piece of Scout Car (scout-car-h0)\n");
+            .And.Contain("\nStock\n  MG7 ×3\n  Scout Car (scout-car-h0) piece ×2\n");
     }
 
     [Test]
     public void Write_OfAnOutfit_ReadsTheLastContractWithItsDebrief()
     {
         Report(FeedbackFixtures.Input(outfit: FeedbackFixtures.Outfit())).Should().Contain(
-            "\nLast contract\n  Raid for Planetary Militia (c-0): failed, unit lost, Day 11 (month 1)\n  0 Scrip (bonus 0), standing -2, reputation 0\n" +
-            "  #1 Creaker: returned\n  #4 Spare: lost, items lost: MG7\n  Destroyed: 2x Grunt, Badger\n  Salvage: 0 of 1 picked from 1, still open\n")
+            "\nLast contract\n  Raid for Planetary Militia (c-0): failed, unit lost, Day 11\n  0 Scrip (bonus 0), standing -2, reputation 0\n" +
+            "  #1 Creaker: returned\n  #4 Spare: lost, items lost: MG7\n  Destroyed: Grunt ×2, Badger\n  Salvage: 0 of 1 picked from 1, still open\n")
             .And.NotContain("Current contract").And.NotContain("\nMission\n");
     }
 
@@ -101,7 +101,7 @@ public class FeedbackReportTests
             "  D3 on Dune Gateway (SD_DuneGateway, turned), 10:00 limit, force none\n" +
             "\nMission\n  Deployed: #1 Creaker, #2 Rattler\n  2:05 played, 7:54 left, objective group 1\n" +
             "  Destroy Radar (Obj_Radar): completed\n  Destroy SAM (Obj_SAM, bonus): active\n" +
-            "  Force: 9 fielded, 5 destroyed, 4 alive\n  Enemies alive: 4, kills: 5\n  Squadmates: 1 alive, 0 lost, unit health 62%\n" +
+            "  Force: 9 fielded, 5 destroyed, 4 alive\n  Enemies alive: 4, kills: 5\n  Squadmates: 1 alive, 0 lost, unit hull 62%\n" +
             "  Arriving: force respawn 'Patrol' #3\n");
     }
 

@@ -46,7 +46,7 @@ public sealed record OutfitStatus(StatusField Date, StatusField Funds, StatusFie
         {
             var bankrupt = end.Reason == OutfitEndReason.Bankrupt;
             return new OutfitStatus(
-                new StatusField(bankrupt ? "Bankrupt" : "Retired", Formats.Date(end.Date), bankrupt ? StatusTone.Alert : StatusTone.Normal),
+                new StatusField(bankrupt ? "Bankrupt" : "Retired", Formats.Day(end.Date), bankrupt ? StatusTone.Alert : StatusTone.Normal),
                 FundsField(company.Funds, company.Funds < 0 ? StatusTone.Alert : StatusTone.Normal),
                 null,
                 null);

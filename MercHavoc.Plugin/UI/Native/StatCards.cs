@@ -116,7 +116,7 @@ internal static class StatCards
         var held = company.ChassisPieces.Count(piece);
         StatTable.Rows(table, GameStatPanel.TypeOf(chassis));
         StatTable.Rows(table, Chassis(items.Name(piece.Chassis), builds.NameOf(piece)));
-        StatTable.Rows(table, [new TableRow("Pieces", UnitAssembly.Needed(piece) is { } needed ? $"{held} of {needed}" : held.ToString(CultureInfo.InvariantCulture))]);
+        StatTable.Rows(table, [new TableRow("Owned", UnitAssembly.Needed(piece) is { } needed ? Formats.Share(held, needed) : held.ToString(CultureInfo.InvariantCulture))]);
         Fitted(table, chassis, variant == null ? chassis : UnitVehicles.For(variant, chassis), variant?.Changes.Locked ?? UnitLoadout.Empty,
             variant?.Changes.Traits ?? [], items);
     }
@@ -147,7 +147,7 @@ internal static class StatCards
         var state = company.StateOf(unit);
         StatTable.Rows(table,
         [
-            new TableRow("Condition", $"{unit.ConditionPercent}%", color: SectionHud.ColorOf(DamageShades.Of(unit.Condition))),
+            new TableRow("Hull", $"{unit.ConditionPercent}%", color: SectionHud.ColorOf(DamageShades.Of(unit.Condition))),
             new TableRow("State", MercText.State(state), color: refused || state.Readiness == UnitReadiness.Wreck ? NativeWidgets.RefusalColor : null)
         ]);
         if (threat != null)
@@ -200,7 +200,7 @@ internal static class StatCards
         var mounts = RemovedMounts.Remaining(vehicle);
         var stock = vehicle.WeaponMounts?.Count ?? 0;
         if (mounts < stock && loadout.Weapons.Count > 0)
-            yield return new TableRow("Weapon mounts", $"{mounts} of {stock}");
+            yield return new TableRow("Weapon mounts", Formats.Share(mounts, stock));
         yield return new TableRow("Weapons", Counted(loadout.Weapons.Select(weapon => weapon.Item), items) ?? $"None ({Formats.Count(mounts, "mount")})");
         yield return new TableRow("Modules", Counted(loadout.Modules.Select(module => module.Item), items) ??
                                              $"None ({Formats.Count((vehicle.ModulesMounts ?? []).Sum(mount => mount.ModuleSlots), "slot")})");
@@ -219,7 +219,7 @@ internal static class StatCards
     {
         var counted = guids
             .GroupBy(guid => guid, StringComparer.OrdinalIgnoreCase)
-            .Select(group => items.Name(group.Key) + (group.Count() > 1 ? $" ×{group.Count()}" : ""))
+            .Select(group => Formats.Counted(items.Name(group.Key), group.Count()))
             .ToList();
         return counted.Count == 0 ? null : string.Join(", ", counted);
     }

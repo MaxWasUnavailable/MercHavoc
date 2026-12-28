@@ -10,6 +10,7 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
@@ -311,7 +312,7 @@ internal static class UnitBay
 
         var state = company.StateOf(unit);
         if (state.Readiness == UnitReadiness.InWork)
-            return $"{unit.Name} is in work until {MercText.Date(state.Job!.Completes)}.";
+            return $"{unit.Name} is in work until {MercText.Day(state.Job!.Completes)}.";
         if (state.Readiness == UnitReadiness.Wreck)
             return $"{unit.Name} is a wreck.";
         if (ActiveChassis() is { } active && active.UnlockGuid != unit.Chassis)
@@ -329,9 +330,9 @@ internal static class UnitBay
     private static string RefusalMessage(Company company, RefitOutcome outcome) => outcome.Refusal switch
     {
         RefitRefusal.UnitInWork =>
-            $"{outcome.Unit.Name} is in work until {MercText.Date(company.Timeline.JobOf(outcome.Unit.Id)!.Completes)}.",
+            $"{outcome.Unit.Name} is in work until {MercText.Day(company.Timeline.JobOf(outcome.Unit.Id)!.Completes)}.",
         RefitRefusal.StockShortfall =>
-            $"Not in stock: {string.Join(", ", outcome.Shortfall.Select(item => $"{item.Count}x {GameContent.Names()(item.Item)}"))}.",
+            $"Not in stock: {string.Join(", ", outcome.Shortfall.Select(item => Formats.Counted(GameContent.Names()(item.Item), item.Count)))}.",
         RefitRefusal.InsufficientFunds =>
             $"Refit costs {MercText.Scrip(outcome.Cost)}; funds {MercText.Scrip(company.Funds)}.",
         RefitRefusal.BaysBusy => MercText.BerthsTaken(company),
@@ -407,12 +408,12 @@ internal static class UnitBay
         return unit == null || data == null || data.SelectedVehicleItem == null || data.SelectedVehicleItem.UnlockGuid != unit.Chassis ? null : data;
     }
 
-    /// <summary>A change as readable text ("fits 1x MG7; removes 2x Improvised Armor"), with item names where the game has the items.</summary>
+    /// <summary>A change as readable text ("fits MG7; removes Improvised Armor ×2"), with item names where the game has the items.</summary>
     public static string Describe(LoadoutChange change)
     {
         var name = GameContent.Names();
         string Items(IEnumerable<GearStock> items) =>
-            string.Join(", ", items.Select(item => $"{item.Count}x {name(item.Item)}"));
+            string.Join(", ", items.Select(item => Formats.Counted(name(item.Item), item.Count)));
         var parts = new List<string>();
         if (change.Fitted.Count > 0)
             parts.Add($"fits {Items(change.Fitted)}");

@@ -21,7 +21,7 @@ internal static class DeployCommand
 {
     public const string Usage =
         "deploy [<main-id> [<squadmate-id>...] | click <unit-id> | empty <slot> | drag <unit-id|s<slot>> <slot|none> | " +
-        "filter <all|mech|wheeled|tracked|hover> | sort <number|name|condition|threat> | hover <unit-id> | leave | escape | confirm | cancel]";
+        "filter <all|walker|wheeled|tracked|hover> | sort <number|name|hull|threat> | hover <unit-id> | leave | escape | confirm | cancel]";
 
     public static string Execute(IReadOnlyList<string> args)
     {

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using MercHavoc.Core.Items;
+using MercHavoc.Core.Text;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.UI.Native.Hub;
 
@@ -58,7 +59,7 @@ internal static class KitSample
                 .Badge($"{unit.ConditionPercent}%");
         foreach (var gear in context.Company.Stock.Items.Take(MaxTiles))
             NativeWidgets.Tile(grid, items.Find(gear.Item), items.Name(gear.Item), () => { })
-                .Badge($"x{gear.Count}");
+                .Badge(Formats.Times(gear.Count));
         if (selected != null && items.Find(selected.Chassis) is { } selectedChassis)
         {
             NativeWidgets.Header(right, selectedChassis.ItemName);

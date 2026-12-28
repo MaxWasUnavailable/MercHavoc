@@ -18,12 +18,16 @@ public class FormatsTests
     [TestCase(0, "0")]
     public void Signed_ShowsTheSignOfNonZeroAmounts(int amount, string expected) => Formats.Signed(amount).Should().Be(expected);
 
-    [TestCase(5, "Day 5 (month 1)")]
-    [TestCase(37, "Day 37 (month 2)")]
-    public void Date_NamesTheDayAndItsMonth(int day, string expected) => Formats.Date(new CalendarDate(day)).Should().Be(expected);
+    [Test]
+    public void Day_CountsOnOverTheMonths() => Formats.Day(new CalendarDate(37)).Should().Be("Day 37");
+
+    [TestCase(1, "MG7")]
+    [TestCase(2, "MG7 ×2")]
+    [TestCase(0, "MG7 ×0")]
+    public void Counted_ShowsTheCountAfterTheNameUnlessItIsOne(int count, string expected) => Formats.Counted("MG7", count).Should().Be(expected);
 
     [Test]
-    public void Day_IsTheDatesShortForm() => Formats.Day(new CalendarDate(37)).Should().Be("Day 37");
+    public void Share_IsAPartOfASet() => Formats.Share(1, 3).Should().Be("1 of 3");
 
     [TestCase(0, "0:00")]
     [TestCase(65, "1:05")]

@@ -304,7 +304,7 @@ public class ItemVariantTests
 
         var itemVariant = book.All.Single();
         itemVariant.Rows.Select(row => (row.Name, row.Value)).Should().Equal(
-            ("Damage", "-40%"), ("Fire rate", "+35%"), ("Magazine", "+100%, -2"), ("Reload time", "+120%"), ("Spread", "+12.5%"), ("Recoil", "+50%"),
+            ("Damage", "-40%"), ("ROF", "+35%"), ("Mag size", "+100%, -2"), ("Reload time", "+120%"), ("Spread", "+12.5%"), ("Recoil", "+50%"),
             ("Long Barrel", "Spread -20%"), ("Worn", "Reload time +15%"), ("Recharge rate", "3/s"));
         itemVariant.Keywords.Should().BeEquivalentTo([
             new CardKeyword(CardKeywords.Autoloader, new Dictionary<string, string> { ["delay"] = "0 s" }),

@@ -72,7 +72,7 @@ public static class ContractSheet
         if (contract.Type != null)
             yield return new SheetRow("Type", ContractTemplate.TypeName(contract.Type));
         yield return new SheetRow("Location", contract.Map);
-        yield return new SheetRow("Days", contract.Days.ToString());
+        yield return new SheetRow("Duration", Formats.Days(contract.Days));
     }
 
     // The faction, and its band where it keeps a standing.

@@ -128,7 +128,7 @@ public class MarketTests
 
         var entry = Market().Buy(company, Gun, 2);
 
-        entry.Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Purchase, Amount = -3000, Description = "Bought 2x MG7" });
+        entry.Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Purchase, Amount = -3000, Description = "Bought MG7 ×2" });
         company.Funds.Should().Be(27000);
         company.Stock.Count(Gun).Should().Be(4);
     }
@@ -173,7 +173,7 @@ public class MarketTests
 
         var entry = Market().Sell(company, Gun, 2);
 
-        entry.Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Sale, Amount = 1500, Description = "Sold 2x MG7" });
+        entry.Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Sale, Amount = 1500, Description = "Sold MG7 ×2" });
         company.Funds.Should().Be(31500);
         company.Stock.Count(Gun).Should().Be(0);
     }
@@ -185,7 +185,7 @@ public class MarketTests
 
         var sell = () => Market().Sell(company, Gun, 3);
 
-        sell.Should().Throw<InvalidOperationException>().WithMessage("*2x MG7*");
+        sell.Should().Throw<InvalidOperationException>().WithMessage("*2 MG7*");
         company.Stock.Count(Gun).Should().Be(2);
         company.Funds.Should().Be(30000);
     }
@@ -285,7 +285,7 @@ public class MarketTests
 
         // 24000 x 0.5 x 0.5 condition.
         entry.Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Sale, Amount = 6000 });
-        entry.Description.Should().Be("Sold unit #2 Rattler (Badger, 50% condition); 3 fitted items returned to stock");
+        entry.Description.Should().Be("Sold unit #2 Rattler (Badger, hull 50%); 3 fitted items returned to stock");
         Core.Economy.Market.IsUnitSale(entry).Should().BeTrue();
         company.Units.Should().ContainSingle().Which.Id.Should().Be(1);
         company.Stock.Count(Gun).Should().Be(4);
@@ -364,7 +364,7 @@ public class MarketTests
 
         var entry = WithItemVariants(ItemVariant("long", Gun, 1.17)).Buy(company, "item:long", 2);
 
-        entry.Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Purchase, Amount = -3500, Description = "Bought 2x Item long" });
+        entry.Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Purchase, Amount = -3500, Description = "Bought Item long ×2" });
         company.Stock.Count("item:long").Should().Be(2);
         company.Stock.Count(Gun).Should().Be(2);
     }

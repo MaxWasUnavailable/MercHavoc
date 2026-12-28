@@ -1,4 +1,5 @@
 using System;
+using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.GameMode;
@@ -34,7 +35,7 @@ internal static class UnitAssembly
         var builds = OutfitDebrief.Builds();
         var outcome = company.Assemble(piece, rules, builds);
         if (outcome.Unit is not { } unit)
-            throw new InvalidOperationException($"{builds.NameOf(piece)}: {outcome.InStock}/{outcome.Needed} pieces.");
+            throw new InvalidOperationException($"{builds.NameOf(piece)}: {Formats.Share(outcome.InStock, outcome.Needed)} pieces.");
 
         MercHavocPlugin.Log.Info($"Outfit '{ActiveOutfit.Name}': assembled unit {unit} from {outcome.Needed} {builds.NameOf(piece)} pieces");
         ActiveOutfit.Save();

@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Derived;
 using MercHavoc.Core.Economy;
+using MercHavoc.Core.Text;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
 using UnityEngine;
@@ -58,7 +59,7 @@ internal sealed class MarketFacets
     {
         VehicleItemData vehicle => [MovementOf(vehicle), Tier(vehicle)],
         EquipmentItemData equipment => [Type(equipment), Size(equipment.Size)],
-        ModuleItemData module => [Type(module), new FacetValue(module.SlotCost == 1 ? "1 Slot" : $"{module.SlotCost} Slots", module.SlotCost)],
+        ModuleItemData module => [Type(module), new FacetValue(Formats.Count(module.SlotCost, "Slot"), module.SlotCost)],
         _ => []
     };
 

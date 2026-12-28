@@ -20,7 +20,7 @@ internal static class RepairRows
 
     /// <summary>"1 of 2 busy": the berths of the base with a unit in work, in the colour of a refusal while every one has.</summary>
     public static TableRow Berths(Company company) =>
-        new("Berths", $"{company.BusyBerths} of {company.Base.Berths} busy", color: company.BerthsFull ? NativeWidgets.RefusalColor : null);
+        new("Berths", $"{Formats.Share(company.BusyBerths, company.Base.Berths)} busy", color: company.BerthsFull ? NativeWidgets.RefusalColor : null);
 
     private static string Work(int cost, int days) => $"{MercText.Scrip(cost)}, {MercText.Days(days)}";
 }

@@ -16,7 +16,7 @@ public class RosterOrderTests
 
     [TestCase(RosterSort.Number, new[] { 1, 2, 3 })]
     [TestCase(RosterSort.Name, new[] { 3, 2, 1 })]
-    [TestCase(RosterSort.Condition, new[] { 1, 2, 3 })]
+    [TestCase(RosterSort.Hull, new[] { 1, 2, 3 })]
     [TestCase(RosterSort.Threat, new[] { 2, 3, 1 })]
     public void Sort_OrdersTheRoster(RosterSort sort, int[] order) =>
         RosterOrder.Sort(Units, sort, unit => unit.Id == 1 ? null : unit.Id == 2 ? 5 : 2).Select(u => u.Id).Should().Equal(order);

@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.Scenarios;
@@ -135,7 +136,7 @@ internal sealed class UnitBayPage : ITabPage
         var entries = Entries(context.Company, items);
         if (entries.Count == 0)
         {
-            NativeWidgets.Label(tiles, _filter == BayFilter.Pieces ? "No chassis pieces" : "Nothing in stock");
+            NativeWidgets.Label(tiles, _filter == BayFilter.Pieces ? "No pieces" : "Nothing in stock");
             return;
         }
 
@@ -173,7 +174,7 @@ internal sealed class UnitBayPage : ITabPage
         }
 
         var table = StatTable.Create(detail);
-        NativeWidgets.PropertyRow(table, "In Stock", context.Company.Stock.Count(shown.Item).ToString());
+        NativeWidgets.PropertyRow(table, "Owned", context.Company.Stock.Count(shown.Item).ToString());
         if (items.Find(shown.Item) is { } item)
             StatCards.Item(table, item, items);
     }
@@ -202,8 +203,8 @@ internal sealed class UnitBayPage : ITabPage
                     var (piece, count) = (p.Pieces.Piece, p.Pieces.Count);
                     var key = UnitAssembly.Key(piece);
                     return UnitAssembly.Needed(piece) is { } needed
-                        ? new Entry(key, piece.Chassis, p.Name, $"{count}/{needed}", piece, count >= needed)
-                        : new Entry(key, piece.Chassis, p.Name, $"x{count}", piece, false);
+                        ? new Entry(key, piece.Chassis, p.Name, Formats.Share(count, needed), piece, count >= needed)
+                        : new Entry(key, piece.Chassis, p.Name, Formats.Times(count), piece, false);
                 })
                 .ToList();
         }
@@ -212,7 +213,7 @@ internal sealed class UnitBayPage : ITabPage
         return company.Stock.Items
             .Where(g => (items.Find(g.Item) is ModuleItemData) == modules)
             .OrderBy(g => items.Name(g.Item), StringComparer.OrdinalIgnoreCase)
-            .Select(g => new Entry(g.Item, g.Item, items.Name(g.Item), $"x{g.Count}", null, false))
+            .Select(g => new Entry(g.Item, g.Item, items.Name(g.Item), Formats.Times(g.Count), null, false))
             .ToList();
     }
 

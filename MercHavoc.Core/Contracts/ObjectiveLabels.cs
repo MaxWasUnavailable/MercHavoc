@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Text;
 
 namespace MercHavoc.Core.Contracts;
 
@@ -26,12 +27,12 @@ public static class ObjectiveLabels
     /// <summary>
     ///     The label of <paramref name="objective" /> with the pieces it asks for: "Collect Materials (5 of 8)" for a share, whose
     ///     numbers stay on one line,
-    ///     "Collect more materials (3)" for the pieces beyond it; the label alone for any other.
+    ///     "Collect more materials ×3" for the pieces beyond it; the label alone for any other.
     /// </summary>
     public static string WithPieces(ContractObjective objective) => objective switch
     {
         { Share: { } share } => $"{objective.Label} ({share.Need}\u00A0of\u00A0{share.Count})",
-        { Spec.Rest: { } rest } => $"{objective.Label} ({rest.Pieces})",
+        { Spec.Rest: { } rest } => Formats.Counted(objective.Label, rest.Pieces),
         _ => objective.Label
     };
 

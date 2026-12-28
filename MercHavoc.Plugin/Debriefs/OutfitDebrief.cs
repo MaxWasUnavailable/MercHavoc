@@ -124,9 +124,9 @@ internal static class OutfitDebrief
                (debrief.Closed ? "closed" : "open");
     }
 
-    /// <summary>"MG7", "Badger chassis piece" or, for a piece of a variant, "Badger G-2 chassis piece".</summary>
+    /// <summary>"MG7", "Badger piece" or, for a piece of a variant, "Badger G-2 piece".</summary>
     public static string Describe(Salvage salvage, ChassisBuilds builds) =>
-        salvage.Kind == SalvageKind.ChassisPiece ? $"{builds.NameOf(salvage.Piece)} chassis piece" : builds.ChassisName(salvage.Id);
+        salvage.Kind == SalvageKind.ChassisPiece ? $"{builds.NameOf(salvage.Piece)} piece" : builds.ChassisName(salvage.Id);
 
     private static string Describe() =>
         ActiveOutfit.Company?.Debrief is { } debrief ? $"'{debrief.ContractName}': {Describe(debrief)}" : "none";

@@ -54,7 +54,7 @@ public class MarketPieceTests
 
         var entry = market.BuyPieces(company, StockFixtures.Mech, 2);
 
-        entry.Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Purchase, Amount = -11200, Description = "Bought 2x Badger piece" });
+        entry.Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Purchase, Amount = -11200, Description = "Bought Badger piece ×2" });
         company.Funds.Should().Be(30000 - 11200);
         company.ChassisPieces.Count(Badger).Should().Be(2);
         market.Offer(company, ListingKeys.OfPiece(StockFixtures.Mech))!.Count.Should().Be(0);
@@ -86,10 +86,10 @@ public class MarketPieceTests
         var entry = market.SellPieces(company, BadgerG2, 1);
         market.SellPieces(company, Badger, 2);
 
-        entry.Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Sale, Amount = 2800, Description = "Sold 1x Badger G-2 piece" });
+        entry.Should().BeEquivalentTo(new { Kind = LedgerEntryKind.Sale, Amount = 2800, Description = "Sold Badger G-2 piece" });
         company.Funds.Should().Be(30000 + 3 * 2800);
         company.ChassisPieces.Items.Should().BeEmpty();
         market.Offer(company, ListingKeys.OfPiece(StockFixtures.Mech))!.Count.Should().Be(2);
-        FluentActions.Invoking(() => market.SellPieces(company, Badger, 1)).Should().Throw<InvalidOperationException>().WithMessage("*0x Badger piece*");
+        FluentActions.Invoking(() => market.SellPieces(company, Badger, 1)).Should().Throw<InvalidOperationException>().WithMessage("*0 Badger pieces*");
     }
 }

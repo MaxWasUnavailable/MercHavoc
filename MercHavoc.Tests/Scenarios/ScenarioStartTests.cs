@@ -35,7 +35,7 @@ public class ScenarioStartTests
 
         start.Units.Should().HaveCount(3);
         start.Units[0].Should().BeEquivalentTo(new { Unit = Creaker, Label = "Creaker", MinCondition = 0.55, MaxCondition = 0.55, IsRandom = false });
-        start.Units.Skip(1).Should().AllBeEquivalentTo(new { Unit = (UnitSpec?)null, Label = "Random mech", MinCondition = 0.45, MaxCondition = 0.6, IsRandom = true });
+        start.Units.Skip(1).Should().AllBeEquivalentTo(new { Unit = (UnitSpec?)null, Label = "Random walker", MinCondition = 0.45, MaxCondition = 0.6, IsRandom = true });
         start.Units.Should().OnlyContain(unit => !unit.Drawn);
     }
 

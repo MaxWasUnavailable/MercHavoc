@@ -102,9 +102,9 @@ internal sealed class BasePage : IHubPage
             return;
         }
 
-        Price(table, company, section.RepairPrice);
+        Price(table, "Cost", company, section.RepairPrice);
         if (section.RepairDays > 0)
-            NativeWidgets.PropertyRow(table, "Repair", MercText.Days(section.RepairDays));
+            NativeWidgets.PropertyRow(table, "Duration", MercText.Days(section.RepairDays));
         NativeWidgets.Button(column, "Repair", () => context.Run(() => BaseUpgrades.Repair(section.Id)),
             company.RepairRefusalOf(section) == SectionRepairRefusal.None && !company.HasEnded);
     }
@@ -136,9 +136,9 @@ internal sealed class BasePage : IHubPage
         }
 
         var refusal = company.InstallRefusalOf(section, entry);
-        Price(table, company, entry.Price);
+        Price(table, "Price", company, entry.Price);
         if (entry.InstallDays > 0)
-            NativeWidgets.PropertyRow(table, "Install", MercText.Days(entry.InstallDays));
+            NativeWidgets.PropertyRow(table, "Duration", MercText.Days(entry.InstallDays));
         Upkeep();
         if (company.Base.IsDamaged(section.Id))
             return;
@@ -150,12 +150,12 @@ internal sealed class BasePage : IHubPage
     }
 
     // Nothing for what is free; in the refusal colour while the funds don't cover it.
-    private static void Price(Transform table, Company company, int price)
+    private static void Price(Transform table, string name, Company company, int price)
     {
         if (price > company.Funds)
-            NativeWidgets.PropertyRow(table, "Price", MercText.Scrip(price), NativeWidgets.RefusalColor);
+            NativeWidgets.PropertyRow(table, name, MercText.Scrip(price), NativeWidgets.RefusalColor);
         else if (price > 0)
-            NativeWidgets.PropertyRow(table, "Price", MercText.Scrip(price));
+            NativeWidgets.PropertyRow(table, name, MercText.Scrip(price));
     }
 
     private static string DaysLeft(Company company, BaseInstallation work) => $"{MercText.Days(work.Completes.Day - company.Date.Day)} left";

@@ -360,7 +360,7 @@ public sealed class Market
         company.RequireRunning();
         var gear = Gear(item);
         var entry = RequireInStock(company, gear.Item, Offerable(gear), gear.Name, count, from);
-        var what = $"{count}x {gear.Name}";
+        var what = Formats.Counted(gear.Name, count);
         var cost = RequireWithinLimit((long)PriceFrom(from, gear.Item, gear.Price) * count, what);
         RequireWithinLimit((long)company.Stock.Count(gear.Item) + count, what);
         RequireFunds(company, cost, $"Buying {what}");
@@ -381,8 +381,8 @@ public sealed class Market
         var gear = Gear(item);
         var held = company.Stock.Count(gear.Item);
         if (held < count)
-            throw new InvalidOperationException($"The outfit has {held}x {gear.Name} in stock, not {count}.");
-        var what = $"{count}x {gear.Name}";
+            throw new InvalidOperationException($"The outfit has {held} {gear.Name} in stock, not {count}.");
+        var what = Formats.Counted(gear.Name, count);
         var payout = RequireWithinLimit((long)SellPrice(gear) * count, what);
         RequireWithinLimit((long)company.Funds + payout, what);
 
@@ -406,7 +406,7 @@ public sealed class Market
         var price = PiecePrice(chassis) ?? throw new InvalidOperationException($"{item.Name} has no chassis pieces.");
         var key = ListingKeys.OfPiece(item.Item);
         var entry = RequireInStock(company, key, true, item.Name, count, from);
-        var what = $"{count}x {item.Name} piece";
+        var what = Formats.Counted($"{item.Name} piece", count);
         var cost = RequireWithinLimit((long)PriceFrom(from, key, price) * count, what);
         RequireFunds(company, cost, $"Buying {what}");
 
@@ -427,8 +427,8 @@ public sealed class Market
         var name = (piece.Variant is { } variant ? FindVariant(variant)?.Variant.Name : null) ?? Find(piece.Chassis)!.Name;
         var held = company.ChassisPieces.Count(piece);
         if (held < count)
-            throw new InvalidOperationException($"The outfit has {held}x {name} piece in stock, not {count}.");
-        var what = $"{count}x {name} piece";
+            throw new InvalidOperationException($"The outfit has {Formats.Count(held, $"{name} piece")} in stock, not {count}.");
+        var what = Formats.Counted($"{name} piece", count);
         var total = RequireWithinLimit((long)payout * count, what);
         RequireWithinLimit((long)company.Funds + total, what);
 
@@ -487,7 +487,7 @@ public sealed class Market
         company.RequireRunning();
         var unit = company.Units.FirstOrDefault(u => u.Id == unitId) ?? throw new InvalidOperationException($"The outfit has no unit #{unitId}.");
         if (company.Timeline.JobOf(unit.Id) is { } job)
-            throw new InvalidOperationException($"{unit} is in work until {Formats.Date(job.Completes)} and can't be sold.");
+            throw new InvalidOperationException($"{unit} is in work until {Formats.Day(job.Completes)} and can't be sold.");
         var price = SellPrice(unit) ?? throw new InvalidOperationException($"The market doesn't trade {unit}'s chassis.");
 
         company.RemoveUnit(unit.Id);
@@ -498,7 +498,7 @@ public sealed class Market
         var locked = lockedCount == 0 ? "" : $", with {lockedCount} locked item{(lockedCount == 1 ? "" : "s")}";
         var returned = fitted.Count == 0 ? "" : $"; {fitted.Count} fitted item{(fitted.Count == 1 ? "" : "s")} returned to stock";
         return company.Ledger.Record(company.Date, LedgerEntryKind.Sale, price,
-            $"{UnitSale}{unit} ({Find(unit.Chassis)!.Name}, {unit.ConditionPercent}% condition{locked}){returned}");
+            $"{UnitSale}{unit} ({Find(unit.Chassis)!.Name}, hull {unit.ConditionPercent}%{locked}){returned}");
     }
 
     /// <summary>True if <paramref name="entry" /> is the sale of a unit (<see cref="SellUnit" />).</summary>

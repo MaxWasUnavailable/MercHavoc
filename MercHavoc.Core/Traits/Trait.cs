@@ -181,19 +181,19 @@ public sealed record TraitEffect(
     [JsonIgnore]
     public string Summary => $"{Label} {Change}";
 
-    /// <summary>What the effect changes, for the player, such as "armor" or "reload time".</summary>
+    /// <summary>What the effect changes, for the player, by the name the game's cards give a stat they show, such as "armor", "ROF" or "reload time".</summary>
     [JsonIgnore]
     public string Label => Kind switch
     {
         TraitEffectKind.ChassisStat => StatName(Stat),
         TraitEffectKind.VehicleModifier or TraitEffectKind.MountModifier => ModifierName(Modifier),
-        TraitEffectKind.Speed => "top speed",
+        TraitEffectKind.Speed => "speed",
         TraitEffectKind.RepairCost => "repair cost",
         TraitEffectKind.Upkeep => "upkeep",
         TraitEffectKind.SectionPassThrough => "hits passed from weapon sections to the hull",
         TraitEffectKind.Damage => "damage",
-        TraitEffectKind.FireRate => "fire rate",
-        TraitEffectKind.Magazine => "magazine",
+        TraitEffectKind.FireRate => "ROF",
+        TraitEffectKind.Magazine => "mag size",
         TraitEffectKind.ReloadTime => "reload time",
         TraitEffectKind.Spread => "spread",
         TraitEffectKind.Recoil => "recoil",
@@ -252,7 +252,7 @@ public sealed record Trait(
     IReadOnlyList<TraitEffect> Effects,
     [property: JsonIgnore] TraitTarget Target = TraitTarget.Unit)
 {
-    /// <summary>The effects for the player, such as "armor +15%, top speed -10%"; an item trait's, a row of its own, are capitalised and in kind order: "Reload time -15%, spread +20%".</summary>
+    /// <summary>The effects for the player, such as "armor +15%, speed -10%"; an item trait's, a row of its own, are capitalised and in kind order: "Reload time -15%, spread +20%".</summary>
     [JsonIgnore]
     public string Summary => Target == TraitTarget.Unit ? string.Join(", ", Effects.Select(effect => effect.Summary)) : ItemEffectText.Line(Effects);
 }

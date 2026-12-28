@@ -129,8 +129,8 @@ internal sealed class NativeTile
     /// </summary>
     public NativeTile Work(Sprite icon, string text) => Note(icon, text, BottomRight, WorkBacking);
 
-    /// <summary>Shows <paramref name="text" /> over the lower right of the preview, above the caption, in the work indicator's place.</summary>
-    public NativeTile Note(string text) => Note(null, text, BottomRight, WorkBacking);
+    /// <summary>Shows <paramref name="text" /> over the lower right of the preview, above the caption, in the work indicator's place, or nothing if it is empty.</summary>
+    public NativeTile Note(string text) => text.Length == 0 ? this : Note(null, text, BottomRight, WorkBacking);
 
     /// <summary>Shows <paramref name="text" /> over the upper left of the preview: a state such as an empty chassis, or a unit's sale price.</summary>
     public NativeTile Tag(string text) => Note(null, text, TopLeft, TagBacking);

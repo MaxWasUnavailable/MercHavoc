@@ -18,7 +18,7 @@ namespace MercHavoc.Plugin.UI.Native.Deployment;
 
 /// <summary>
 ///     The squad selection screen, a <see cref="ModalScreen" /> over the main game menu that shows the
-///     <see cref="SquadSelection" /> under way. Under the contract's name, difficulty, type and target: the roster's movement filters (All, Mech,
+///     <see cref="SquadSelection" /> under way. Under the contract's name, difficulty, type and target: the roster's movement filters (All, Walker,
 ///     Wheeled, Tracked, Hover) and orders (Number, Name, Condition, Threat), the roster as unit tiles
 ///     (<see cref="NativeWidgets.UnitTile" />), and at the bottom the slots, the first for the main unit, with Deploy and
 ///     Cancel. A roster unit that can't deploy is faded and can't be chosen, its reason on the tile (the cogwheel and the
@@ -203,7 +203,7 @@ internal sealed class SquadSelectionScreen : ModalScreen
                 continue;
             tile.Selected(entry.Slot != null).Framed(entry.Slot != null);
             if (entry.Slot is { } slot)
-                tile.Badge(slot == 0 ? "Main" : $"Squadmate {slot}");
+                tile.Badge(SlotName(slot));
             else
                 NativeWidgets.ConditionBadge(tile, entry.Unit);
         }
@@ -273,6 +273,8 @@ internal sealed class SquadSelectionScreen : ModalScreen
         return tile;
     }
 
+    private static string SlotName(int slot) => slot == 0 ? "Main Unit" : $"Squadmate {slot}";
+
     // A slot's name over the holder of its tile.
     private static RectTransform SlotHolder(Transform row, int slot)
     {
@@ -281,7 +283,7 @@ internal sealed class SquadSelectionScreen : ModalScreen
         var layout = NativeWidgets.Layout(cell);
         layout.preferredWidth = size.x;
         layout.flexibleWidth = 0f;
-        NativeWidgets.Label(cell, slot == 0 ? "Main Unit" : $"Squadmate {slot}", slot == 0 ? NativeWidgets.SelectedColor : NativeWidgets.MutedColor);
+        NativeWidgets.Label(cell, SlotName(slot), slot == 0 ? NativeWidgets.SelectedColor : NativeWidgets.MutedColor);
         var holder = NativeWidgets.TileGrid(cell, 1);
         var cellLayout = NativeWidgets.Layout(holder);
         cellLayout.preferredHeight = size.y;
