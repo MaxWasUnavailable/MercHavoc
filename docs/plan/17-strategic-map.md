@@ -96,7 +96,7 @@ Fills are 60% opaque, stripes 70%, 11 units wide with a gap of 3. The colours be
 - **Fills** (`SectorFills`, a feature of its own): the lines of the four outline groups are read as the map is first shown, and `MapAreas` is kept for the session. Each sector is one `AreaFill` under the lines, drawn anew only when its state changes. The open sea, the largest area, is never filled, and an area belongs to one sector. Without the lines, or without the feature, the map works unfilled; each area that isn't found is a warning in the log.
 - **Labels** (`SectorLabel`): name and emblem at `label`; a contested sector has both emblems and the front in ten segments below its name. They take the place of the game's region notes, whose container is switched off, so no note the game hides can be seen or clicked.
 - **Key** (`SectorKey`, top left): the holders with the sectors they hold unchallenged, and the contested ones (`SectorTally`).
-- **State:** the view draws `OutfitWorld.States`, a `SectorState` (holder and contest) for each sector id, and rests the crosshair on the stand of `OutfitWorld.Sector`. The states are `World.Founding`, the content's.
+- **State:** the view draws `OutfitWorld.States`, a `SectorState` (holder and contest) for each sector id, and rests the crosshair on the stand of `OutfitWorld.Sector`. The states are the war's (`OutfitWar`), or the content's (`World.Founding`) when there is no war.
 - **Debug:** `merc-map hold <sector> <holder> [<attacker> <front>]` shows a sector in another state until the menu is left.
 
 ## Travel
