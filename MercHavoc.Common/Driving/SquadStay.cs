@@ -7,14 +7,15 @@ namespace MercHavoc.Common.Driving;
 ///     the member is out of the leader's line of fire. It starts to stay when it has to give way at most one follow distance from
 ///     its place and at least <see cref="Clear" /> from the leader; near an opponent it does so anywhere at most one follow
 ///     distance from its place or <see cref="Far" /> from the leader, and giving way keeps it off the leader's hull. It goes on
-///     staying until the leader moves, the leader's line of fire comes to it or it is further off than that.
+///     staying until the leader moves, the leader's line of fire comes to it or it is further off than that: without an
+///     opponent, more than one follow distance from its place.
 /// </summary>
 public sealed class SquadStay
 {
     /// <summary>The nearest to the leader that a member giving way stays, in follow distances.</summary>
     public const float Clear = 0.75f;
 
-    /// <summary>The furthest from the leader that a member stays away from its place, in follow distances.</summary>
+    /// <summary>The furthest from the leader that a member stays away from its place near an opponent, in follow distances.</summary>
     public const float Far = 1.5f;
 
     /// <summary>How far beyond the edge of the leader's line of fire a member in it heads, so it is still quick at the edge.</summary>
@@ -32,7 +33,7 @@ public sealed class SquadStay
     {
         var atPlace = fromPlace <= followDistance;
         var starts = threatened || hampered && atPlace && fromLeader >= Clear * followDistance;
-        return Stays = still && !inLine && (atPlace || fromLeader <= Far * followDistance) && (Stays || starts);
+        return Stays = still && !inLine && (atPlace || threatened && fromLeader <= Far * followDistance) && (Stays || starts);
     }
 
     /// <summary>

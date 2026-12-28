@@ -36,9 +36,17 @@ public class SquadStayTests
     {
         _stay.Step(true, false, true, false, 15f, 5f, Follow);
 
-        _stay.Step(true, false, false, false, 15f, 13f, Follow).Should().BeTrue();
-        _stay.Step(true, false, false, false, 20f, 13f, Follow).Should().BeFalse();
-        _stay.Step(true, false, false, false, 15f, 5f, Follow).Should().BeFalse();
+        _stay.Step(true, false, false, false, 20f, 11f, Follow).Should().BeTrue();
+        _stay.Step(true, false, false, false, 15f, 13f, Follow).Should().BeFalse("no opponent is near");
+        _stay.Step(true, false, false, false, 15f, 5f, Follow).Should().BeFalse("nothing makes it stay again");
+    }
+
+    [Test]
+    public void Step_NearAnOpponentStaysFurtherFromItsPlace()
+    {
+        _stay.Step(true, false, false, true, 15f, 13f, Follow).Should().BeTrue();
+
+        _stay.Step(true, false, false, true, 20f, 13f, Follow).Should().BeFalse();
     }
 
     [Test]
