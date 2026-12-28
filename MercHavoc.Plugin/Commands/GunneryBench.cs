@@ -66,6 +66,8 @@ internal sealed class GunneryBench : MonoBehaviour
     private List<Vector2> _strips = [];
     private float _started;
     private int _pass;
+    private float _slowest = 1f;
+    private float _fastest = 1f;
 
     /// <summary>Starts <paramref name="run" /> in place of the running bench.</summary>
     /// <exception cref="CommandException">There isn't clear ground for every lane.</exception>
@@ -87,9 +89,13 @@ internal sealed class GunneryBench : MonoBehaviour
     {
         var size = new Vector2(2f * (Mathf.Max(run.Sway, LeastSway) + LaneMargin),run.Distance + 2f * LaneMargin);
         var ahead = new Vector2(0f, run.Distance);
+        // Shooters go for the nearest opponent, so the player's unit has to be further off than their targets.
+        var player = PlayerUnit.Position();
+        var apart = run.Distance + LaneSpacing;
         return Enumerable.Range(0, Rows)
             .SelectMany(row => Enumerable.Range(0, StripsPerRow).Select(strip => run.At + new Vector2(LaneSpacing * strip, row * (run.Distance + 2f * LaneSpacing))))
-            .Where(from => GroundSpots.Walkable(from) && GroundSpots.Walkable(from + ahead) &&
+            .Where(from => player is not { } at || Vector2.Distance(from, at) > apart && Vector2.Distance(from + ahead, at) > apart)
+            .Where(from => GroundSpots.Walkable(from) &&GroundSpots.Walkable(from + ahead) &&
                            Physics2D.OverlapBox(from + ahead / 2f, size, 0f, 1 << TerrainLayer) == null)
             .Take(run.Lanes.Count)
             .ToList();
@@ -151,6 +157,8 @@ internal sealed class GunneryBench : MonoBehaviour
     {
         if (IsDone)
             return;
+        _slowest = Mathf.Min(_slowest, Time.timeScale);
+        _fastest = Mathf.Max(_fastest, Time.timeScale);
         if (_lanes.Count == 0)
         {
             if (Elapsed > _run.Seconds + Landing + Clearing)
@@ -191,7 +199,7 @@ internal sealed class GunneryBench : MonoBehaviour
     private string Describe()
     {
         var report = new StringBuilder(FormattableString.Invariant(
-            $"{_run.Shooter.Id} on {_run.Target.Id} at {_run.Distance:0}, sway {_run.Sway:0.#}, {_run.Seconds:0} s, game speed x{Time.timeScale:0.##}, pass {Math.Min(_pass + 1, _run.Passes)} of {_run.Passes}, done {IsDone}"));
+            $"{_run.Shooter.Id} on {_run.Target.Id} at {_run.Distance:0}, sway {_run.Sway:0.#}, {_run.Seconds:0} s, game speed x{_slowest:0.##} to x{_fastest:0.##}, pass {Math.Min(_pass + 1, _run.Passes)} of {_run.Passes}, done {IsDone}"));
         var without = _results.Where(result => result.Gunnery.Skill == null).Select(result => result.Damage).DefaultIfEmpty(0f).Average();
         foreach (var gunnery in _results.GroupBy(result => result.Gunnery).OrderBy(group => group.Key.Skill != null).ThenBy(group => group.Key.Name))
         {
@@ -201,7 +209,7 @@ internal sealed class GunneryBench : MonoBehaviour
             var error = deviation / Mathf.Sqrt(lanes.Count);
             var share = without > 0f ? FormattableString.Invariant($" = {mean / without * 100f:0} +-{error / without * 100f:0} of none's") : "";
             report.Append(FormattableString.Invariant(
-                $"\ngunnery {gunnery.Key.Name}:{lanes.Count} lanes, damage {mean:0} (deviation {deviation:0}, error {error:0}){share}, shots {lanes.Average(lane => lane.Shots):0}, hits {lanes.Average(lane => lane.Hits):0}, first shot {lanes.Average(lane => lane.FirstShot ?? _run.Seconds):0.00} s, target speed {lanes.Average(lane => lane.Speed):0.0}"));
+                $"\ngunnery {gunnery.Key.Name}: {lanes.Count} lanes, damage {mean:0} (deviation {deviation:0}, error {error:0}){share}, shots {lanes.Average(lane => lane.Shots):0}, hits {lanes.Average(lane => lane.Hits):0}, first shot {lanes.Average(lane => lane.FirstShot ?? _run.Seconds):0.00} s, target speed {lanes.Average(lane => lane.Speed):0.0}"));
         }
 
         return report.ToString();
