@@ -17,8 +17,8 @@ public sealed class SquadStay
     /// <summary>The furthest from the leader that a member stays away from its place, in follow distances.</summary>
     public const float Far = 1.5f;
 
-    /// <summary>How far beyond the edge of the leader's line of fire a member in it means to stand.</summary>
-    public const float Beyond = 2f;
+    /// <summary>How far beyond the edge of the leader's line of fire a member in it heads, so it is still quick at the edge.</summary>
+    public const float Beyond = 4f;
 
     /// <summary>True while the member stays where it is.</summary>
     public bool Stays { get; private set; }

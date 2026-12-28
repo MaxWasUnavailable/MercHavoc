@@ -55,6 +55,6 @@ public class SquadStayTests
         var lane = new FireLane(Vector2.Zero, new Vector2(40f, 0f), 4f, 0f);
 
         SquadStay.Aside(new Vector2(20f, -1f), lane, Follow).Should().Be(new Vector2(20f, -4f - SquadStay.Beyond));
-        SquadStay.Aside(new Vector2(7f, 1f), lane, Follow).Should().Be(new Vector2(12f, 4f + SquadStay.Beyond));
+        SquadStay.Aside(new Vector2(7f, 1f), lane, Follow).Should().Be(new Vector2(14f, 4f + SquadStay.Beyond));
     }
 }

@@ -124,6 +124,7 @@ public sealed class AiVehicle : MonoBehaviour
     private bool _halted;
     private bool _aside;
     private bool _keepsPace;
+    private bool _leavesFire;
     private readonly SquadStay _stay = new();
     private readonly RoundTrip _round = new();
 
@@ -624,7 +625,7 @@ public sealed class AiVehicle : MonoBehaviour
     private Vector2 Steer()
     {
         var hampered = _yield != Yield.None;
-        _arrived = _held = _keepsPace = false;
+        _arrived = _held = _keepsPace = _leavesFire = false;
         _yield = Yield.None;
         if (Time.time < _backOffUntil)
             return _backOff;
@@ -648,7 +649,7 @@ public sealed class AiVehicle : MonoBehaviour
 
         var passers = Passers();
         var arrived = _keepsPace ? PaceArrived : Arrived;
-        _held = goal != null && (goal.Value - position).magnitude >= arrived && IsHeld(_keepsPace ? SquadPlace!.Value : goal.Value, position, passers);
+        _held = goal != null && !_leavesFire && (goal.Value - position).magnitude >= arrived && IsHeld(_keepsPace ? SquadPlace!.Value : goal.Value, position, passers);
         if (goal == null || (goal.Value - position).magnitude < arrived || _held)
         {
             _arrived = true;
@@ -860,7 +861,8 @@ public sealed class AiVehicle : MonoBehaviour
         SquadStation = spot;
         var off = (place - position).magnitude;
         _keepsPace = true;
-        _settled = aside == null && (off < Arrived && !lead.IsMoving || _settled && off <= ResumeDistance);
+        _leavesFire = aside != null;
+        _settled = !_leavesFire && (off < Arrived && !lead.IsMoving || _settled && off <= ResumeDistance);
         var stays = _stay.Step(still, inLine, hampered, lane != null, (position - leader).magnitude, off,
             Behaviour.Tuning.FollowDistance);
         var way = _settled || stays ? place : RoundLeader(position, place, leader);
