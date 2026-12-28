@@ -16,6 +16,10 @@ public class DamageTextTests
     public void Scale_ScalesEveryPart_AndKeepsTheForm(string text, double factor, string scaled) =>
         DamageText.Scale(text, damage => damage * factor).Should().Be(scaled);
 
+    [Test, SetCulture("de-DE")]
+    public void Scale_ReadsAndWritesADecimalPoint_WhateverTheCulture() =>
+        DamageText.Scale("7.5 [3*2.5]", damage => damage * 0.5).Should().Be("3.75 [3*1.25]");
+
     [Test]
     public void Scale_AddsUpWhatEachPartDeals() =>
         DamageText.Scale("360 [24*15]", damage => Math.Round(damage * 1.1, MidpointRounding.AwayFromZero)).Should().Be("408 [24*17]");
