@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using MercHavoc.Common.Commands;
+using MercHavoc.Common.Gunnery;
 using MercHavoc.Core.Variants;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
@@ -18,7 +19,7 @@ internal sealed class GunneryCommand : ICommand
 
     public string Description =>
         "Measures the damage AI vehicles deal in a mission, in lanes side by side from a point on open ground: each has a shooter with a level of " +
-        "gunnery (0 for none) and a target that stands (sway 0) or drives that far to either side, for a number of passes. The report has " +
+        "gunnery (0 for none, or <wander>:<reaction>:<lead>) and a target that stands (sway 0) or drives that far to either side, for a number of passes. The report has " +
         "each level's mean damage with its spread, and its share of the damage dealt without gunnery (with a loaded outfit).";
 
     public string Execute(IReadOnlyList<string> args)
@@ -35,7 +36,7 @@ internal sealed class GunneryCommand : ICommand
                 return "Gunnery bench stopped";
             case "lanes" when args.Count > 9:
                 GunneryBench.Begin(new GunneryRun(Variant(args[1]), Variant(args[2]), new Vector2(Number(args[3]), Number(args[4])), Number(args[5]),
-                    Number(args[6]), Number(args[7]), (int)Number(args[8]), args.Skip(9).Select(Level).ToList()));
+                    Number(args[6]), Number(args[7]), (int)Number(args[8]), args.Skip(9).Select(Lane).ToList()));
                 return GunneryBench.Report();
             default:
                 throw new CommandException($"Usage: {Name} {Usage}");
@@ -47,6 +48,15 @@ internal sealed class GunneryCommand : ICommand
     private static float Number(string text) =>
         float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : throw new CommandException($"'{text}' isn't a number");
 
-    private static int Level(string text) =>
-        text == "0" ? 0 : throw new CommandException($"No level of gunnery '{text}'");
+    private static GunneryLane Lane(string text)
+    {
+        var values = text.Split(':');
+        if (values.Length == 3)
+            return new GunneryLane(text, new GunnerySkill(Number(values[0]), Number(values[1]), Number(values[2])));
+        if (text == "0")
+            return GunneryLane.None;
+        return int.TryParse(text, out var level) && level is >= GunnerySkill.MinLevel and <= GunnerySkill.MaxLevel
+            ? new GunneryLane(text, GunnerySkill.Of(level))
+            : throw new CommandException($"No level of gunnery '{text}'");
+    }
 }

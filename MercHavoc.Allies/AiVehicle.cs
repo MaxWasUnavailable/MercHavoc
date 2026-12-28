@@ -6,6 +6,7 @@ using Helper;
 using ManagerData;
 using MercHavoc.Allies.Sides;
 using MercHavoc.Common.Driving;
+using MercHavoc.Common.Gunnery;
 using MercHavoc.Common.Orders;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
@@ -27,6 +28,7 @@ namespace MercHavoc.Allies;
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler.Shoot))]
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._aimline))]
 [RequiresMember(typeof(P_WalkerMoveController), nameof(P_WalkerMoveController._mouseTarget))]
+[RequiresMember(typeof(P_WalkerMoveController), nameof(P_WalkerMoveController._bodyTurret))]
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._impulseHandler))]
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentHealth))]
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._maxHealth))]
@@ -111,6 +113,7 @@ public sealed class AiVehicle : MonoBehaviour
     private P_MoveController _mover = null!;
     private HealthHandler _health = null!;
     private MountedWeapon[] _weapons = [];
+    private Gunner? _gunner;
     private TurretHandler[] _turrets = [];
 
     private Transform? _templates;
@@ -184,6 +187,24 @@ public sealed class AiVehicle : MonoBehaviour
                 return;
             _conduct.Stance = value;
             Decide();
+        }
+    }
+
+    /// <summary>
+    ///     How well the vehicle shoots; null, as spawned, to fire at once at the centre of its target. Its mounted turrets, which
+    ///     aim by themselves, shoot the same with any.
+    /// </summary>
+    public GunnerySkill? Gunnery
+    {
+        get => _gunner?.Skill;
+        set
+        {
+            if (value == null)
+                _gunner = null;
+            else if (_gunner == null)
+                _gunner = new Gunner(this, _weapons, value);
+            else
+                _gunner.Skill = value;
         }
     }
 
@@ -596,18 +617,26 @@ public sealed class AiVehicle : MonoBehaviour
 
         // Without a target in sight the pointer stays where the last one was.
         var engaging = IsEngaged;
+        var gunner = engaging ? _gunner : null;
         _aim.position = engaging ? _target!.bounds.center : AimWhenIdle();
         if (engaging)
-            _pointer!.MoveTo(_aim.position);
+            _pointer!.MoveTo(gunner?.PointAt(_body.position, _target!) ?? _aim.position);
+        gunner?.AimAt(_target!);
         foreach (var turret in _turrets)
             if (turret is P_TurretHandler)
-                turret.Target = _aim;
+                turret.Target = AimOf(gunner, turret);
         if (_mover is P_WalkerMoveController walker)
-            walker._mouseTarget = _aim;
+            walker._mouseTarget = walker._bodyTurret == null ? _aim : AimOf(gunner, walker._bodyTurret);
         _mover.Target = _aim;
 
-        if (engaging && !HoldsFire)
+        if (engaging && !HoldsFire && gunner is null or { IsReady: true })
             Fire(_target!);
+    }
+
+    private Transform AimOf(Gunner? gunner, TurretHandler turret)
+    {
+        var aim = gunner?.AimOf(turret);
+        return aim == null ? _aim : aim;
     }
 
     private void FixedUpdate()
@@ -685,6 +714,7 @@ public sealed class AiVehicle : MonoBehaviour
                 continue;
             _target = candidate;
             _targetVisible = true;
+            _gunner?.See(candidate);
             return;
         }
 
@@ -708,7 +738,8 @@ public sealed class AiVehicle : MonoBehaviour
         foreach (var weapon in _weapons.Where(weapon => weapon.IsActive))
         {
             var mount = weapon.Handler.transform;
-            if (Vector2.Angle(mount.right, center - (Vector2)mount.position) <= cone && weapon.Reaches(target))
+            var aim = _gunner?.AimOf(weapon) ?? center;
+            if (Vector2.Angle(mount.right, aim - (Vector2)mount.position) <= cone && weapon.Reaches(target))
                 weapon.Handler.Shoot();
         }
     }
@@ -799,7 +830,7 @@ public sealed class AiVehicle : MonoBehaviour
         {
             var target = (Vector2)_target!.bounds.center;
             foreach (var weapon in _weapons)
-                if (weapon.IsActive && weapon.Traverse(target) is { } mount && weapon.Reaches(_target))
+                if (weapon.IsActive && weapon.Traverse(_gunner?.Ahead(weapon, _target) ?? target) is { } mount && weapon.Reaches(_target))
                     _narrowMounts.Add(mount);
         }
         else if (standing && !IsEngaged && PositionFacing is { } way)

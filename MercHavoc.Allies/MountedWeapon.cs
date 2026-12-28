@@ -59,6 +59,7 @@ internal sealed class MountedWeapon
     private readonly List<TurretHandler> _turrets = [];
     private readonly bool _turnsRound;
     private readonly float _halfWidth;
+    private readonly Flight? _flight;
 
     /// <summary>
     ///     The weapon <paramref name="handler" /> controls, with its stats as they are now, on a vehicle whose body is
@@ -81,6 +82,7 @@ internal sealed class MountedWeapon
         var muzzle = projectile != null ? projectile.Firepoint : beam != null ? beam.Firepoint : null;
         _muzzle = muzzle == null ? handler.transform : muzzle;
         var prefab = projectile == null ? null : projectile._bulletPrefab;
+        _flight = prefab == null || prefab.GetComponent<MissileGuidance>() != null || prefab.GetComponent<PointerMissileGuidance>() != null ? null : Flight.Of(prefab);
         Stats = new AiWeapon(
             projectile != null ? Reach(projectile, prefab) : beam != null ? beam._fireDistance : float.PositiveInfinity,
             projectile != null ? Damage(prefab) * Rate(handler, projectile) : beam != null ? Damage(beam.gameObject) * Rate(handler, beam) : 0f);
@@ -97,6 +99,25 @@ internal sealed class MountedWeapon
 
     /// <summary>True while the weapon is there to fire; false once it is destroyed or switched off.</summary>
     public bool IsActive => Handler != null && Handler.isActiveAndEnabled;
+
+    /// <summary>True for a weapon a turret carries, false for one fixed to the hull.</summary>
+    public bool IsTurreted => _turrets.Count > 0;
+
+    /// <summary>
+    ///     True if <paramref name="turret" /> carries the weapon; <paramref name="own" /> tells whether on itself or on another
+    ///     turret mounted on it.
+    /// </summary>
+    public bool IsOn(TurretHandler turret, out bool own)
+    {
+        var at = _turrets.IndexOf(turret);
+        own = at == 0;
+        return at >= 0;
+    }
+
+    /// <summary>
+    ///     Seconds a shot takes to a target <paramref name="distance" /> away; 0 for one that is there at once or steers itself.
+    /// </summary>
+    public float FlightTime(float distance) => _flight?.Seconds(distance) ?? 0f;
 
     /// <summary>True if <paramref name="target" /> is within the weapon's reach.</summary>
     public bool Reaches(Collider2D target)
@@ -135,17 +156,28 @@ internal sealed class MountedWeapon
             return hitscan._distance;
         if (projectile.TryGetComponent<BeamProjectileHandler>(out var beam))
             return beam._beamDistance;
-        if (projectile.TryGetComponent<GrenadeProjectileHandler>(out var grenade))
-        {
-            var flight = ProjectileFlight.Distance(grenade._speed, grenade._deceleration, grenade._maxLifeSpan);
-            return grenade._hasMaxDistance ? Mathf.Min(flight, grenade._maxDistance) : flight;
-        }
+        var flight = Flight.Of(projectile)?.Distance ?? float.PositiveInfinity;
+        return projectile.TryGetComponent<GrenadeProjectileHandler>(out var grenade) && grenade._hasMaxDistance ? Mathf.Min(flight, grenade._maxDistance) : flight;
+    }
 
-        if (projectile.TryGetComponent<PlasmaProjectileHandler>(out var plasma))
-            return ProjectileFlight.Distance(plasma._speed, plasma._dissipation ? plasma._deceleration : 0f, plasma._maxLifeSpan, plasma._dissipationDelay);
-        if (projectile.TryGetComponent<BasicProjectileHandler>(out var basic))
-            return ProjectileFlight.Distance(basic._speed, 0f, basic._maxLifeSpan);
-        return float.PositiveInfinity;
+    // How a projectile that flies does so (ProjectileFlight).
+    private readonly record struct Flight(float Speed, float Deceleration, float Life, float Coast)
+    {
+        public float Distance => ProjectileFlight.Distance(Speed, Deceleration, Life, Coast);
+
+        public float Seconds(float distance) => ProjectileFlight.Seconds(Speed, Deceleration, Life, distance, Coast);
+
+        // Null for a projectile of another kind, such as a hitscan round.
+        public static Flight? Of(GameObject projectile)
+        {
+            if (projectile.TryGetComponent<GrenadeProjectileHandler>(out var grenade))
+                return new Flight(grenade._speed, grenade._deceleration, grenade._maxLifeSpan, 0f);
+            if (projectile.TryGetComponent<PlasmaProjectileHandler>(out var plasma))
+                return new Flight(plasma._speed, plasma._dissipation ? plasma._deceleration : 0f, plasma._maxLifeSpan, plasma._dissipationDelay);
+            if (projectile.TryGetComponent<BasicProjectileHandler>(out var basic))
+                return new Flight(basic._speed, 0f, basic._maxLifeSpan, 0f);
+            return null;
+        }
     }
 
     // A plasma bolt's dissipation is damage it loses, not deals.
