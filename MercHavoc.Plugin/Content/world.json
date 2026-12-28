@@ -10,7 +10,7 @@
 // "areas" has one point inside each area of the map's outlines that belongs to the sector.
 // "label" is the centre of its name, "stand" where the outfit's walker stands in it.
 // "places" are the maps played there, by "map", the name contracts know a map by, or "layout", the id of a hand-made map
-// in maps/. "at" is where the map lies; a pin needs about 155 by 60 above it. A map lies in one place, and a contract on a
+// in maps/. "at" is where the map lies; a pin needs about 155 by 60 above it. A map lies in one place, and a template on a
 // map without one is left out.
 //
 // A leg joins two sectors: "days" on the way, and "way", the points between the two stands, from the first to the second.
