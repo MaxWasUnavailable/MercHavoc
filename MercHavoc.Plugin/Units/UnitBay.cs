@@ -321,10 +321,10 @@ internal static class UnitBay
 
     /// <summary>
     ///     Why another unit can't be swapped in, or a squad deploy, while the active unit has a pending refit, or null:
-    ///     the refit is confirmed or cancelled first.
+    ///     the refit is confirmed or discarded first.
     /// </summary>
     public static string? PendingRefusal() =>
-        ActiveUnit is { } unit && PendingPlan() is { IsEmpty: false } ? $"{unit.Name} has a pending refit; confirm or cancel it." : null;
+        ActiveUnit is { } unit && PendingPlan() is { IsEmpty: false } ? $"{unit.Name} has a pending refit; confirm or discard it." : null;
 
     private static string RefusalMessage(Company company, RefitOutcome outcome) => outcome.Refusal switch
     {

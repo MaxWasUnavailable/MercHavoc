@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Squads;
 using MercHavoc.Plugin.GameMode;
@@ -17,7 +18,7 @@ namespace MercHavoc.Plugin.UI.Native.Deployment;
 
 /// <summary>
 ///     The squad selection screen, a <see cref="ModalScreen" /> over the main game menu that shows the
-///     <see cref="SquadSelection" /> under way. Under the contract's name: the roster's movement filters (All, Mech,
+///     <see cref="SquadSelection" /> under way. Under the contract's name, difficulty, type and target: the roster's movement filters (All, Mech,
 ///     Wheeled, Tracked, Hover) and orders (Number, Name, Condition, Threat), the roster as unit tiles
 ///     (<see cref="NativeWidgets.UnitTile" />), and at the bottom the slots, the first for the main unit, with Deploy and
 ///     Cancel. A roster unit that can't deploy is faded and can't be chosen, its reason on the tile (the cogwheel and the
@@ -37,6 +38,7 @@ internal sealed class SquadSelectionScreen : ModalScreen
     internal const string FeatureName = "Squad selection";
     private const float Spacing = 8f;
     private const float ActionWidth = 320f;
+    private const float FactsInset = 8f;
     private static readonly Vector2 WindowMin = new(0.04f, 0.04f);
     private static readonly Vector2 WindowMax = new(0.96f, 0.9f);
 
@@ -107,7 +109,8 @@ internal sealed class SquadSelectionScreen : ModalScreen
         var contract = _selection.Contract;
         var column = NativeWidgets.Column(context.Root, Spacing);
 
-        NativeWidgets.Header(column, $"Squad for {contract.Name}");
+        var header = NativeWidgets.Header(column, $"Squad for {contract.Name}");
+        Facts(header, contract);
 
         var controls = NativeWidgets.Row(column, Spacing);
         SelectionMarks<RosterFilter> filters = null!;
@@ -164,7 +167,21 @@ internal sealed class SquadSelectionScreen : ModalScreen
     private void ShowDeployable()
     {
         _deploy.interactable = _selection.Slots.CanDeploy;
-        _noMainUnit.gameObject.SetActive(!_selection.Slots.CanDeploy);
+        // Its line keeps its height, so the slots stay where they are.
+        _noMainUnit.alpha = _selection.Slots.CanDeploy ? 0f : 1f;
+    }
+
+    // The contract's difficulty, type and target at the right of the header.
+    private static void Facts(TMP_Text header, Contract contract)
+    {
+        var facts = Instantiate(header, header.transform.parent);
+        facts.name = "MercHavoc.Facts";
+        facts.alignment = TextAlignmentOptions.MidlineRight;
+        facts.margin = new Vector4(0f, 0f, FactsInset, 0f);
+        facts.text = string.Join("  |  ", new[]
+        {
+            Difficulties.Label(contract.Difficulty), contract.Type == null ? null : ContractTemplate.TypeName(contract.Type), $"Target: {contract.TargetName}"
+        }.Where(fact => fact != null));
     }
 
     // Shows the roster as filtered and ordered, each unit with its slot.

@@ -31,10 +31,11 @@ internal static class BaseTakeDown
         var verb = levels ? "Take Down" : "Remove";
         var question = NativeWidgets.Column(column);
         // Always there, so the confirming button is never where the asking one was pressed.
-        NativeWidgets.PropertyRow(question, takeDown.UpkeepChange > 0 ? "Upkeep Added" : "Upkeep Saved", MercText.Scrip(Math.Abs(takeDown.UpkeepChange)));
-        NativeWidgets.PropertyRow(question, "Refund", "None");
+        var table = StatTable.Create(question);
+        NativeWidgets.PropertyRow(table, takeDown.UpkeepChange > 0 ? "Upkeep Added" : "Upkeep Saved", MercText.Scrip(Math.Abs(takeDown.UpkeepChange)));
+        NativeWidgets.PropertyRow(table, "Refund", "None");
         if (takeDown.SquadLimit < context.Company.SquadLimit && OutfitContracts.Book().LargestDuelOver(takeDown.SquadLimit) is var duel and > 0)
-            NativeWidgets.PropertyRow(question, "Posted Duel", $"{duel} against {takeDown.SquadLimit}", NativeWidgets.RefusalColor);
+            NativeWidgets.PropertyRow(table, "Posted Duel", $"{duel} against {takeDown.SquadLimit}", NativeWidgets.RefusalColor);
         NativeWidgets.Button(question, verb, () => context.Run(() => BaseUpgrades.TakeDown(takeDown.Section.Id)));
 
         Button ask = null!;

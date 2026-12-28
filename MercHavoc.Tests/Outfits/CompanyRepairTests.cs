@@ -100,6 +100,8 @@ public class CompanyRepairTests
         company.Wreck(2, 0.9);
         company.Repair(1, Rates);
 
+        company.RepairRefusalOf(company.Unit(2), RepairQuote.For(company.Unit(2), Rates)).Should().Be(refusal);
+        (company.BusyBerths, company.BerthsFull).Should().Be((1, refusal == RepairRefusal.BaysBusy));
         company.Repair(2, Rates).Refusal.Should().Be(refusal);
     }
 

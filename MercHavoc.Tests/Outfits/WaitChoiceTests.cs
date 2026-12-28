@@ -78,6 +78,11 @@ public class WaitChoiceTests
         choice.Selected.Should().BeNull();
     }
 
+    [TestCase(0, false)]
+    [TestCase(1, true)]
+    public void IsPastNextEvent_OnlyForAnEventOnALaterDay(int index, bool past) =>
+        Selecting(Outfit(2000), index).IsPastNextEvent(Outfit(2000), Upkeep).Should().Be(past);
+
     [Test]
     public void SelectAndCancel_DropTheQuestion()
     {

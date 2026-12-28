@@ -41,12 +41,13 @@ internal sealed class OverviewPage : IHubPage
     {
         var company = context.Company;
         NativeWidgets.Header(column, $"Balance: {MercText.Scrip(company.Funds)}");
-        NativeWidgets.PropertyRow(column, "Today", MercText.Date(company.Date));
+        var table = StatTable.Create(column);
+        NativeWidgets.PropertyRow(table, "Today", MercText.Date(company.Date));
         if (EconomyRates.Upkeep is { } rates)
         {
             var upkeep = company.NextUpkeep(rates);
-            NativeWidgets.PropertyRow(column, "Next Upkeep", $"{MercText.Scrip(upkeep.Amount)}, {MercText.Date(upkeep.Due)}, {MercText.DaysLeft(company.Date, upkeep.Due)}");
-            NativeWidgets.PropertyRow(column, "Breakdown", upkeep.Breakdown);
+            NativeWidgets.PropertyRow(table, "Next Upkeep", $"{MercText.Scrip(upkeep.Amount)}, {MercText.Date(upkeep.Due)}, {MercText.DaysLeft(company.Date, upkeep.Due)}");
+            NativeWidgets.PropertyRow(table, "Breakdown", upkeep.Breakdown);
             if (upkeep.WouldBankrupt)
                 NativeWidgets.Label(column, MercText.Shortfall(-upkeep.FundsAfter, upkeep.Due), NativeWidgets.RefusalColor);
         }

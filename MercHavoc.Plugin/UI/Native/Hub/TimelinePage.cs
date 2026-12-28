@@ -143,8 +143,8 @@ internal sealed class TimelinePage : IHubPage
         }
     }
 
-    // The buttons that let time pass and, with an event selected, its name and the button that waits for it. Returns what
-    // shows the choice as it is.
+    // The buttons that let time pass and, with an event after the next one's day selected, its name and the button that
+    // waits for it. Returns what shows the choice as it is.
     private Action BuildWaits(Transform column, PageContext context, UpkeepRates upkeep)
     {
         var company = context.Company;
@@ -188,7 +188,8 @@ internal sealed class TimelinePage : IHubPage
 
         void Show()
         {
-            var selected = _choice.Selected;
+            // Waiting for an event on the next event's day is what the first button does.
+            var selected = _choice.IsPastNextEvent(company, upkeep) ? _choice.Selected : null;
             foreach (var part in new Component[] { rule, swatch, name, until })
                 part.gameObject.SetActive(selected != null);
             ShowWait(next, WaitKind.NextEvent);

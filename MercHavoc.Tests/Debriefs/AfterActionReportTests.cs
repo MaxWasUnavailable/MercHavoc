@@ -53,7 +53,9 @@ public class AfterActionReportTests
         var picks = new SalvagePicks(Debrief(Company.Found(Scenario, BaseFixtures.Catalog), 2, [Item(Gun), Item(Gun), Item(Gun)]));
 
         picks.Toggle(0);
+        picks.Left.Should().Be(1);
         picks.Toggle(2);
+        picks.Left.Should().Be(0);
         var pickPastTheShare = () => picks.Toggle(1);
 
         pickPastTheShare.Should().Throw<InvalidOperationException>().WithMessage("No picks left.");
@@ -62,6 +64,10 @@ public class AfterActionReportTests
         picks.Picked.Should().Equal(2);
         picks.Contains(2).Should().BeTrue();
     }
+
+    [Test]
+    public void Left_IsNoMoreThanThePoolHas() =>
+        new SalvagePicks(Debrief(Company.Found(Scenario, BaseFixtures.Catalog), 3, [Item(Gun)])).Left.Should().Be(1);
 
     [Test]
     public void Toggle_RefusesAPieceOutsideThePool()

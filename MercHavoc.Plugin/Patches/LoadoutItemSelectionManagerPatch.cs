@@ -20,7 +20,7 @@ namespace MercHavoc.Plugin.Patches;
 internal static class LoadoutItemSelectionManagerPatch
 {
     // Skips the switch to a chassis the outfit has no unit of: the game would carry the current weapons over to it. Skips
-    // it while the active unit has a pending refit too, asking the player to confirm or cancel that first. Otherwise
+    // it while the active unit has a pending refit too, asking the player to confirm or discard that first. Otherwise
     // switches to the unit's vehicle data, which differs from the chassis's when its mounts do.
     [HarmonyPatch(nameof(LoadoutItemSelectionManager.HandleVehicleSelection))]
     [HarmonyPrefix]

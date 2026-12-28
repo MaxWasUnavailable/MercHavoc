@@ -34,6 +34,9 @@ public sealed class SalvagePicks
     /// <summary>The indexes picked in the pool, in pool order.</summary>
     public IReadOnlyCollection<int> Picked => _picked;
 
+    /// <summary>How many pieces can still be picked: the share's left, as far as the pool goes.</summary>
+    public int Left => Math.Min(Debrief.Picks, Debrief.SalvagePool.Count) - _picked.Count;
+
     /// <summary>True if the piece at <paramref name="index" /> is picked.</summary>
     public bool Contains(int index) => _picked.Contains(index);
 

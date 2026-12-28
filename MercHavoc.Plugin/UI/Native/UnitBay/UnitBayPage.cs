@@ -172,9 +172,10 @@ internal sealed class UnitBayPage : ITabPage
             return;
         }
 
-        NativeWidgets.PropertyRow(detail, "In Stock", context.Company.Stock.Count(shown.Item).ToString());
+        var table = StatTable.Create(detail);
+        NativeWidgets.PropertyRow(table, "In Stock", context.Company.Stock.Count(shown.Item).ToString());
         if (items.Find(shown.Item) is { } item)
-            StatCards.Item(StatTable.Create(detail), item, items);
+            StatCards.Item(table, item, items);
     }
 
     // Assembles a unit from a full set of the piece's kind and shows it under Units.

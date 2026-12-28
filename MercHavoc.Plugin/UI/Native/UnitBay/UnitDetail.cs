@@ -20,7 +20,7 @@ namespace MercHavoc.Plugin.UI.Native.UnitBay;
 ///     (<see cref="NativeFields.HeaderField" />, <see cref="UnitNickname" />), "Open Vehicle Builder" on it, a warning for a destroyed weapon section or
 ///     low condition, the chassis picture tinted by section damage with each section's condition
 ///     (<see cref="SectionPicture" />), the unit's rows (<see cref="StatCards.Unit" />) and its repair quote per part with
-///     "Repair".
+///     the berths and "Repair", disabled while the funds don't cover it or every berth is busy.
 /// </summary>
 internal static class UnitDetail
 {
@@ -42,9 +42,10 @@ internal static class UnitDetail
         StatCards.Unit(table, company, unit, items);
         if (UnitRepairs.Quote(unit) is { IsEmpty: false } quote)
         {
-            StatTable.Part(table, "Repair", [.. RepairRows.Of(quote), RepairRows.Total(quote)]);
-            if (company.StateOf(unit).Readiness != UnitReadiness.InWork)
-                NativeWidgets.Button(parent, "Repair", () => context.Run(() => UnitRepairs.Repair(unit.Id)));
+            var inWork = company.StateOf(unit).Readiness == UnitReadiness.InWork;
+            StatTable.Part(table, "Repair", [.. RepairRows.Of(quote), RepairRows.Total(quote, company.Funds), .. inWork ? [] : new[] { RepairRows.Berths(company) }]);
+            if (!inWork)
+                NativeWidgets.Button(parent, "Repair", () => context.Run(() => UnitRepairs.Repair(unit.Id)), company.RepairRefusalOf(unit, quote) == RepairRefusal.None);
         }
     }
 

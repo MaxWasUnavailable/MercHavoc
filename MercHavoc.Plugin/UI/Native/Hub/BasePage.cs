@@ -88,23 +88,23 @@ internal sealed class BasePage : IHubPage
                 BuildRepair(NativeWidgets.Column(list), context, section);
         }
 
-        NativeWidgets.SubHeader(column, "All Upgrades");
-        NativeWidgets.PropertyRow(column, "Upkeep", MercText.Scrip(company.Base.UpkeepOn(company.Date)));
+        StatTable.Part(StatTable.Create(column), "All Upgrades", [new TableRow("Upkeep", MercText.Scrip(company.Base.UpkeepOn(company.Date)))]);
     }
 
     private static void BuildRepair(Transform column, PageContext context, BaseSection section)
     {
         var company = context.Company;
-        NativeWidgets.SubHeader(column, "Damaged");
+        var table = StatTable.Create(column);
+        NativeWidgets.SubHeader(table, "Damaged");
         if (company.Base.InstallationIn(section.Id) is { } work)
         {
             BaseTakeDown.State(column, $"Repair: {DaysLeft(company, work)}", NativeWidgets.SelectedColor);
             return;
         }
 
-        Price(column, company, section.RepairPrice);
+        Price(table, company, section.RepairPrice);
         if (section.RepairDays > 0)
-            NativeWidgets.PropertyRow(column, "Repair", MercText.Days(section.RepairDays));
+            NativeWidgets.PropertyRow(table, "Repair", MercText.Days(section.RepairDays));
         NativeWidgets.Button(column, "Repair", () => context.Run(() => BaseUpgrades.Repair(section.Id)),
             company.RepairRefusalOf(section) == SectionRepairRefusal.None && !company.HasEnded);
     }
@@ -112,9 +112,10 @@ internal sealed class BasePage : IHubPage
     private void BuildEntry(Transform column, PageContext context, BaseSection section, BaseEntry entry, bool passed)
     {
         var company = context.Company;
-        NativeWidgets.SubHeader(column, entry.Label);
+        var table = StatTable.Create(column);
+        NativeWidgets.SubHeader(table, entry.Label);
         for (var i = 0; i < entry.Effects.Count; i++)
-            NativeWidgets.PropertyRow(column, i == 0 ? "Effect" : "", entry.Effects[i].Describe());
+            NativeWidgets.PropertyRow(table, i == 0 ? "Effect" : "", entry.Effects[i].Describe());
         if (passed)
             return;
 
@@ -135,9 +136,9 @@ internal sealed class BasePage : IHubPage
         }
 
         var refusal = company.InstallRefusalOf(section, entry);
-        Price(column, company, entry.Price);
+        Price(table, company, entry.Price);
         if (entry.InstallDays > 0)
-            NativeWidgets.PropertyRow(column, "Install", MercText.Days(entry.InstallDays));
+            NativeWidgets.PropertyRow(table, "Install", MercText.Days(entry.InstallDays));
         Upkeep();
         if (company.Base.IsDamaged(section.Id))
             return;
@@ -145,16 +146,16 @@ internal sealed class BasePage : IHubPage
         NativeWidgets.Button(column, replaced == null ? "Install" : $"Replace {replaced.Label}",
             () => context.Run(() => BaseUpgrades.Install(section.Id, entry.Id)), refusal == InstallRefusal.None && !company.HasEnded);
 
-        void Upkeep() => NativeWidgets.PropertyRow(column, "Upkeep", MercText.Scrip(entry.Upkeep));
+        void Upkeep() => NativeWidgets.PropertyRow(table, "Upkeep", MercText.Scrip(entry.Upkeep));
     }
 
     // Nothing for what is free; in the refusal colour while the funds don't cover it.
-    private static void Price(Transform column, Company company, int price)
+    private static void Price(Transform table, Company company, int price)
     {
         if (price > company.Funds)
-            NativeWidgets.PropertyRow(column, "Price", MercText.Scrip(price), NativeWidgets.RefusalColor);
+            NativeWidgets.PropertyRow(table, "Price", MercText.Scrip(price), NativeWidgets.RefusalColor);
         else if (price > 0)
-            NativeWidgets.PropertyRow(column, "Price", MercText.Scrip(price));
+            NativeWidgets.PropertyRow(table, "Price", MercText.Scrip(price));
     }
 
     private static string DaysLeft(Company company, BaseInstallation work) => $"{MercText.Days(work.Completes.Day - company.Date.Day)} left";

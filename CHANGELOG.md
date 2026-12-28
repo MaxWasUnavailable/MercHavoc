@@ -50,6 +50,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The market's tiles name a build by its designation only, and long names shrink before they are cut off. The nickname is on the card and in the details.
 - A unit's condition stands on a dark backing on its tile.
 - The market's Your Units shows the Unit Bay's tiles, with the sale price.
+- The after-action report's button says when it leaves salvage behind.
+- Repairs and refits show how many berths are busy, and their buttons are off while no berth is free or the funds don't cover them.
+- The refit dialogue's Cancel is called Discard.
+- The squad selection shows the contract's difficulty, type and target.
+- The Timeline has no second wait button for an event on the same day as the next one.
 
 ### Fixed
 - The details of units and chassis pieces show the same numbers as their cards, with what is fitted, in place of the bare chassis's.
@@ -62,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cargo to recover no longer lies next to its delivery point, and picking it up no longer fails the contract.
 - A unit's hull reads the same percentage in a mission, on the end screen and in the Unit Bay. It could be one lower in the mission.
 - The squad strip no longer shows armor for a unit that has none.
+- The squad selection's slots no longer move when the first one is filled.
 - An open tactical map no longer shows through the end screen.
 - The end screen's "Contract Failed" is red, and the line under the contract's name gives only the reason.
 

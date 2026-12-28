@@ -339,17 +339,9 @@ public sealed class Company
         }
 
         var cost = rates.CostOf(change);
-        var shortfall = change.Fitted
-            .Where(item => item.Count > Stock.Count(item.Item))
-            .Select(item => item with { Count = item.Count - Stock.Count(item.Item) })
-            .ToList();
-        var refusal = Timeline.JobOf(unitId) != null ? RefitRefusal.UnitInWork
-            : shortfall.Count > 0 ? RefitRefusal.StockShortfall
-            : cost > Funds ? RefitRefusal.InsufficientFunds
-            : rates.Days > 0 && Timeline.Jobs.Count >= Base.Berths ? RefitRefusal.BaysBusy
-            : RefitRefusal.None;
+        var refusal = RefitRefusalOf(unit, change, cost, rates.Days);
         if (refusal != RefitRefusal.None)
-            return new RefitOutcome(unit, change, refusal, refusal == RefitRefusal.StockShortfall ? shortfall : [], cost, null);
+            return new RefitOutcome(unit, change, refusal, refusal == RefitRefusal.StockShortfall ? Shortfall(change) : [], cost, null);
 
         foreach (var item in change.Removed)
             Stock.Add(item.Item, item.Count);
@@ -371,6 +363,32 @@ public sealed class Company
     }
 
     /// <summary>
+    ///     Why <see cref="Refit" /> would refuse <paramref name="change" /> on <paramref name="unit" /> now, at
+    ///     <paramref name="cost" /> and <paramref name="days" /> in work, or <see cref="RefitRefusal.None" />. Locked items
+    ///     and removed mounts are not looked at.
+    /// </summary>
+    public RefitRefusal RefitRefusalOf(UnitInstance unit, LoadoutChange change, int cost, int days) =>
+        change.IsEmpty ? RefitRefusal.None
+        : Timeline.JobOf(unit.Id) != null ? RefitRefusal.UnitInWork
+        : Shortfall(change).Count > 0 ? RefitRefusal.StockShortfall
+        : cost > Funds ? RefitRefusal.InsufficientFunds
+        : days > 0 && BerthsFull ? RefitRefusal.BaysBusy
+        : RefitRefusal.None;
+
+    // The items a change fits beyond what is in stock.
+    private IReadOnlyList<GearStock> Shortfall(LoadoutChange change) =>
+        change.Fitted
+            .Where(item => item.Count > Stock.Count(item.Item))
+            .Select(item => item with { Count = item.Count - Stock.Count(item.Item) })
+            .ToList();
+
+    /// <summary>How many of the base's berths have a unit in work.</summary>
+    public int BusyBerths => Math.Min(Timeline.Jobs.Count, Base.Berths);
+
+    /// <summary>True while every berth of the base has a unit in work, so no other can go into work.</summary>
+    public bool BerthsFull => Timeline.Jobs.Count >= Base.Berths;
+
+    /// <summary>
     ///     Repairs the unit <paramref name="unitId" />: its damaged sections and hull are restored, and a wreck can deploy
     ///     again once done. It costs the quote's Scrip (<see cref="RepairQuote.For" />), and the unit is in work for the
     ///     quote's days as a job on the timeline. A repair is refused, changing nothing, while the unit is in work, while
@@ -385,12 +403,7 @@ public sealed class Company
         RequireRunning();
         var unit = Unit(unitId);
         var quote = RepairQuote.For(unit, rates, itemPrice);
-        var refusal = Timeline.JobOf(unitId) != null ? RepairRefusal.UnitInWork
-            : Debriefing.HasItemsAtRisk(unit) ? RepairRefusal.ItemsAtRisk
-            : quote.IsEmpty ? RepairRefusal.NothingToRepair
-            : quote.Cost > Funds ? RepairRefusal.InsufficientFunds
-            : quote.Days > 0 && Timeline.Jobs.Count >= Base.Berths ? RepairRefusal.BaysBusy
-            : RepairRefusal.None;
+        var refusal = Debriefing.HasItemsAtRisk(unit) && Timeline.JobOf(unitId) == null ? RepairRefusal.ItemsAtRisk : RepairRefusalOf(unit, quote);
         if (refusal != RepairRefusal.None)
             return new RepairOutcome(unit, quote, refusal, null);
 
@@ -410,6 +423,17 @@ public sealed class Company
 
         return new RepairOutcome(unit, quote, RepairRefusal.None, job);
     }
+
+    /// <summary>
+    ///     Why <see cref="Repair" /> would refuse <paramref name="unit" /> now at <paramref name="quote" />, or
+    ///     <see cref="RepairRefusal.None" />, once the items on its destroyed sections have rolled for survival.
+    /// </summary>
+    public RepairRefusal RepairRefusalOf(UnitInstance unit, RepairQuote quote) =>
+        Timeline.JobOf(unit.Id) != null ? RepairRefusal.UnitInWork
+        : quote.IsEmpty ? RepairRefusal.NothingToRepair
+        : quote.Cost > Funds ? RepairRefusal.InsufficientFunds
+        : quote.Days > 0 && BerthsFull ? RepairRefusal.BaysBusy
+        : RepairRefusal.None;
 
     /// <summary>Why <see cref="Install" /> would refuse <paramref name="entry" /> in <paramref name="section" /> now, or <see cref="InstallRefusal.None" />.</summary>
     public InstallRefusal InstallRefusalOf(BaseSection section, BaseEntry entry) =>

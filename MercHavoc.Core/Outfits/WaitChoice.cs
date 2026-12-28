@@ -65,6 +65,12 @@ public sealed class WaitChoice
     };
 
     /// <summary>
+    ///     True if an event is selected on a later day than the next event, so waiting for it differs from
+    ///     <see cref="WaitKind.NextEvent" />.
+    /// </summary>
+    public bool IsPastNextEvent(Company company, UpkeepRates upkeep) => Selected != null && Selected.Date != Until(company, WaitKind.NextEvent, upkeep);
+
+    /// <summary>
     ///     The days to let pass for a wait of <paramref name="kind" />, or null if it reaches an upkeep the funds don't
     ///     cover (<see cref="Company.BankruptingUpkeep" />): it is <see cref="Asked" /> about then.
     /// </summary>

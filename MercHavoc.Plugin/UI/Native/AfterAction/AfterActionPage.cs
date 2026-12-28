@@ -65,7 +65,8 @@ internal sealed class AfterActionPage
         Fill(salvage, "Salvage", () => BuildSalvage(salvage, context, claim));
     }
 
-    private string ClaimLabel => _picks.Picked.Count == 0 ? "Continue" : $"Claim {_picks.Picked.Count} and Continue";
+    // Names what is given up while picks are left.
+    private string ClaimLabel => _picks.Left <= 0 ? "Continue" : _picks.Picked.Count == 0 ? "Leave Without Salvage" : $"Claim {_picks.Picked.Count}, Leave {_picks.Left}";
 
     private void Fill(Transform pane, string title, Action build)
     {
@@ -96,6 +97,8 @@ internal sealed class AfterActionPage
                 NativeWidgets.Label(pane, MercText.Shortfall(-upkeep.FundsAfter, upkeep.Due), NativeWidgets.RefusalColor);
         }
 
+        StatTable.Rows(table, [RepairRows.Berths(company)]);
+
         var list = NativeWidgets.ScrollList(pane);
         if (EconomyRates.Repair is not { } rates)
         {
@@ -121,7 +124,7 @@ internal sealed class AfterActionPage
                 var unitId = repair.Unit.Id;
                 NativeWidgets.Layout(NativeWidgets.Button(NativeWidgets.Row(list, expandWidth: false),
                         $"Repair for {MercText.Scrip(repair.Quote.Cost)}, {MercText.Days(repair.Quote.Days)}",
-                        () => context.Run(() => UnitRepairs.Repair(unitId))))
+                        () => context.Run(() => UnitRepairs.Repair(unitId)), company.RepairRefusalOf(repair.Unit, repair.Quote) == RepairRefusal.None))
                     .preferredWidth = ActionWidth;
             }
 

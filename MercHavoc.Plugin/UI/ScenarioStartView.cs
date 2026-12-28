@@ -30,7 +30,6 @@ internal static class ScenarioStartView
     private const float DetailSize = 15f;
     private const string DrawnTag = "Drawn";
     private static readonly Color PictureBack = new(0f, 0f, 0f, 0.35f);
-    private static readonly Color TagText = new(0.1f, 0.1f, 0.1f);
 
     /// <summary>Shows <paramref name="start" /> and <paramref name="funds" /> under <paramref name="parent" />.</summary>
     public static void Build(OptionsParts parts, Transform parent, int funds, ScenarioStart start)
@@ -106,10 +105,7 @@ internal static class ScenarioStartView
         if (!drawn)
             return;
         var slot = OptionsParts.Slot(row, TagWidth);
-        var fill = slot.gameObject.AddComponent<Image>();
-        fill.color = OptionsParts.SelectedColor;
-        fill.raycastTarget = false;
-        var text = parts.Text(slot, DrawnTag, DetailSize, TagText);
+        var text = parts.Text(slot, DrawnTag, DetailSize, OptionsParts.SelectedColor);
         text.alignment = TextAlignmentOptions.Center;
         Fill(text.rectTransform);
     }

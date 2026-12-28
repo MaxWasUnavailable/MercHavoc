@@ -15,9 +15,10 @@ namespace MercHavoc.Plugin.UI.Native.UnitBay;
 /// <summary>
 ///     The refit dialogue, a <see cref="ModalScreen" /> over the main game menu and the vehicle builder that shows the
 ///     active unit's pending refit (<see cref="Bay.PendingPlan" />): each changed mount with what it removes and
-///     fits, a weapon group change, the refit's Scrip and days in work, and Confirm, Cancel and Back. Confirm carries the
-///     refit out (<see cref="Bay.Confirm" />); a refusal shows on its refusal line and the refit stays pending.
-///     Cancel puts the unit's own loadout back (<see cref="Bay.Revert" />). Back, Escape and the game's Back
+///     fits, a weapon group change, the refit's Scrip and days in work against the funds and the berths, and Confirm, Discard
+///     and Back. Confirm carries the refit out (<see cref="Bay.Confirm" />) and is disabled while the funds or the berths
+///     don't allow it; another refusal shows on the refusal line and the refit stays pending.
+///     Discard puts the unit's own loadout back (<see cref="Bay.Revert" />). Back, Escape and the game's Back
 ///     leave the refit pending and return to the builder, opening it again when its closing asked.
 /// </summary>
 [Feature(FeatureName)]
@@ -78,7 +79,7 @@ internal sealed class RefitScreen : ModalScreen
         if (unit == null || plan is not { IsEmpty: false })
         {
             NativeWidgets.Label(column, "No changes", NativeWidgets.MutedColor);
-            Actions(column, context, false);
+            Actions(column, context, false, false);
             return;
         }
 
@@ -92,11 +93,18 @@ internal sealed class RefitScreen : ModalScreen
                     Items(mount.Removed, name), Items(mount.Fitted, name));
         }
 
+        var company = context.Company;
+        var rows = new List<TableRow>();
         if (plan.WeaponGroupsChanged)
-            NativeWidgets.PropertyRow(column, "Weapon groups", "Changed");
-        NativeWidgets.PropertyRow(column, "Cost", MercText.Scrip(plan.Cost));
-        NativeWidgets.PropertyRow(column, "In work", plan.Days > 0 ? MercText.Days(plan.Days) : "None");
-        Actions(column, context, true);
+            rows.Add(new TableRow("Weapon groups", "Changed"));
+        rows.Add(new TableRow("Cost", MercText.Scrip(plan.Cost), color: plan.Cost > company.Funds ? NativeWidgets.RefusalColor : null));
+        rows.Add(new TableRow("Funds", MercText.Scrip(company.Funds)));
+        rows.Add(new TableRow("In work", plan.Days > 0 ? MercText.Days(plan.Days) : "None"));
+        if (plan.Days > 0)
+            rows.Add(RepairRows.Berths(company));
+        StatTable.Rows(StatTable.Create(column), rows);
+        Actions(column, context, true,
+            company.RefitRefusalOf(unit, plan.Change, plan.Cost, plan.Days) is not (RefitRefusal.InsufficientFunds or RefitRefusal.BaysBusy));
     }
 
     protected override void BuildFallback(RectTransform root)
@@ -104,7 +112,7 @@ internal sealed class RefitScreen : ModalScreen
         var column = NativeWidgets.Column(root);
         NativeWidgets.Label(column, "The refit failed to build; see the log.", NativeWidgets.RefusalColor);
         var actions = NativeWidgets.Row(column, Spacing, false);
-        NativeWidgets.Layout(NativeWidgets.Button(actions, "Cancel", () => Run(Cancel))).preferredWidth = ActionWidth;
+        NativeWidgets.Layout(NativeWidgets.Button(actions, "Discard", () => Run(Discard))).preferredWidth = ActionWidth;
         NativeWidgets.Layout(NativeWidgets.Button(actions, "Back", () => Run(Back))).preferredWidth = ActionWidth;
     }
 
@@ -135,11 +143,11 @@ internal sealed class RefitScreen : ModalScreen
         }
     }
 
-    private void Actions(Transform column, PageContext context, bool canConfirm)
+    private void Actions(Transform column, PageContext context, bool isPending, bool canConfirm)
     {
         var actions = NativeWidgets.Row(column, Spacing, false);
         NativeWidgets.Layout(NativeWidgets.Button(actions, "Confirm", () => context.Run(Confirm), canConfirm)).preferredWidth = ActionWidth;
-        NativeWidgets.Layout(NativeWidgets.Button(actions, "Cancel", () => context.Run(Cancel), canConfirm)).preferredWidth = ActionWidth;
+        NativeWidgets.Layout(NativeWidgets.Button(actions, "Discard", () => context.Run(Discard), isPending)).preferredWidth = ActionWidth;
         NativeWidgets.Layout(NativeWidgets.Button(actions, "Back", () => context.Run(Back))).preferredWidth = ActionWidth;
     }
 
@@ -151,7 +159,7 @@ internal sealed class RefitScreen : ModalScreen
         _done = true;
     }
 
-    private void Cancel()
+    private void Discard()
     {
         Bay.Revert();
         BuilderPanel.RefreshOpenList();
