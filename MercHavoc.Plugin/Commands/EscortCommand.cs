@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -6,12 +7,14 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Plugin.Contracts;
 using Units.ComponentSystem;
+using UnityEngine;
 
 namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
 ///     The escorted units of the running mission (<see cref="EscortGroup" />): their state and where the player's unit is, an order to come or wait, a unit
-///     destroyed through its health, moved along its way as a stuck one is, or made to take damage again.
+///     destroyed through its health, moved along its way as a stuck one is, or made to take damage again. <c>ride</c> has the
+///     player's unit move along with the first one on its way.
 /// </summary>
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentHealth))]
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler.ToggleInvulnerable))]
@@ -19,9 +22,11 @@ internal sealed class EscortCommand : ICommand
 {
     public string Name => "merc-escort";
 
-    public string Usage => "[status | come | wait | kill <n> | nudge <n> | vulnerable]";
+    public string Usage => "[status | come | wait | kill <n> | nudge <n> | vulnerable | ride (<dx> <dy> | off)]";
 
-    public string Description => "Shows the escorted units of the running mission, has them come or wait, destroys one, moves one along its way, or makes them take damage again after invulnerable.";
+    public string Description => "Shows the escorted units of the running mission, has them come or wait, destroys one, moves one along its way, makes them take damage again after invulnerable, or keeps the player's unit at an offset from the first one on its way.";
+
+    private Coroutine? _ride;
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -46,10 +51,29 @@ internal sealed class EscortCommand : ICommand
                 return Report();
             case "nudge" when args.Count > 1:
                 return group.Nudge(Number(group, args[1])) ? Report() : throw new CommandException("That unit isn't on its way");
+            case "ride" when args.Count > 1:
+                if (_ride != null)
+                    group.StopCoroutine(_ride);
+                _ride = args.Count > 2 ? group.StartCoroutine(Ride(group, new Vector2(Offset(args[1]), Offset(args[2])))) : null;
+                return Report();
             default:
                 throw new CommandException($"Usage: {Name} {Usage}");
         }
     }
+
+    // Keeps the player's unit at the offset from the first escorted unit on its way.
+    private static IEnumerator Ride(EscortGroup group, Vector2 offset)
+    {
+        while (PlayerUnit.Body() is { } body && body != null && group.Units.FirstOrDefault(u => !u.Lost && !u.Home) is { } first)
+        {
+            body.position = first.Position + offset;
+            body.linearVelocity = Vector2.zero;
+            yield return new WaitForFixedUpdate();
+        }
+    }
+
+    private static float Offset(string text) =>
+        float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var offset) ? offset : throw new CommandException($"'{text}' is not a number");
 
     // The groups' state and where the player's unit is.
     private static string Report() =>
