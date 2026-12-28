@@ -42,10 +42,6 @@ public sealed class AiVehicle : MonoBehaviour
     private const int TerrainLayer = 0;
     private const float Arrived = 3f;
 
-    // The furthest from a standing leader, in follow distances, that a member stays which others keep from its place; the
-    // nearest is SpreadSpacing.
-    private const float StayReach = 3f;
-
     // How near the point it drives to a vehicle keeping its leader's pace stops.
     private const float PaceArrived = 1f;
 
@@ -125,7 +121,7 @@ public sealed class AiVehicle : MonoBehaviour
     private bool _halted;
     private bool _aside;
     private bool _keepsPace;
-    private bool _stays;
+    private readonly SquadStay _stay = new();
 
     /// <summary>The vehicle's number among the AI vehicles spawned this session.</summary>
     public int Index { get; private set; }
@@ -371,7 +367,8 @@ public sealed class AiVehicle : MonoBehaviour
         if (order == AiOrder.Hold)
             HoldPosition = _body.position;
         ClearStrikes();
-        _settled = _stays = false;
+        _settled = false;
+        _stay.Reset();
         _struckOutAt = null;
         Act(Behaviour.Decide(Order, Situation()));
     }
@@ -418,7 +415,8 @@ public sealed class AiVehicle : MonoBehaviour
         _body.linearVelocity = Vector2.zero;
         _navigator.Drop();
         ClearStrikes();
-        _settled = _stays = false;
+        _settled = false;
+        _stay.Reset();
         _struckOutAt = null;
         _backOffUntil = 0f;
         HoldPosition = position;
@@ -833,8 +831,8 @@ public sealed class AiVehicle : MonoBehaviour
 
     // The member's spot, snapped; none while it stands there. While the leader stands it stops within Arrived and drives again
     // once the place is ResumeDistance away, also when the leader sets off; while the leader moves it keeps pace with its
-    // place. Once the leader stands still, a member that has to give way on its last bit of way, with no opponent known, stays
-    // where it is until the leader moves. False without a spot in reach, and from two stuck strikes until the leader moves on.
+    // place. A member that has to give way on its last bit of way to the place of a standing leader stays where it is
+    // (Common's SquadStay). False without a spot in reach, and from two stuck strikes until the leader moves on.
     private bool SquadPoint(Vector2 position, Vector2 leader, AiSquad squad, bool hampered, out Vector2? goal)
     {
         goal = null;
@@ -853,16 +851,10 @@ public sealed class AiVehicle : MonoBehaviour
         _keepsPace = true;
         var moving = lead.Velocity.Length() >= GiveWay.Moving;
         _settled = off < Arrived && !moving || _settled && off <= ResumeDistance;
-        _stays = lead.IsStill(Time.time) && _target == null && (_stays || hampered && Near(position, leader));
-        goal = _settled || _stays ? null : moving ? PacePoint(position, place, lead.Velocity) : place;
+        var stays = _stay.Step(lead.IsStill(Time.time), _target != null, hampered, (position - leader).magnitude, off,
+            Behaviour.Tuning.FollowDistance);
+        goal = _settled || stays ? null : moving ? PacePoint(position, place, lead.Velocity) : place;
         return true;
-    }
-
-    // True beside or behind the leader, neither on top of it nor far off.
-    private bool Near(Vector2 position, Vector2 leader)
-    {
-        var off = (position - leader).magnitude / Behaviour.Tuning.FollowDistance;
-        return off is >= SpreadSpacing and <= StayReach;
     }
 
     // Where a member drives to keep its place while the leader moves (Common's KeepPace), unless an obstacle stands before it.
