@@ -206,8 +206,12 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 | Bolts, Scout Car S-1 | 581 ±43 | 392 ±38 | 400 ±24 | 1107 | 1133 | 1014 |
 | Bolts, T.U.V. R-1 | 614 ±5 | 427 ±39 | 446 ±125 | 1462 | 1055 | 1129 |
 | Rockets (Badger R-3), Badger E-4 | 193 ±20 | 112 ±9 | 160 ±28 | 1131 | 1109 | 968 |
+| Rockets, gunnery 4 on both sides, Badger E-4 (3 lanes a level) | 198 ±2 | 167 ±14 | 245 ±38 | 1487 | 1448 | 1091 |
+| Lasers (Badger E-4), Badger E-4 (3 lanes a level) | 211 ±0 | 217 ±2 | 216 ±1 | 1482 | 1483 | 1553 |
 
-- Level 4 is no better than level 2 against any of them.
+- Stepping aside is worth most in a walker, about a third in a wheeled or tracked vehicle, and nothing against lasers.
+- Level 4 is no better than level 2 against any of them. HIVE's slower shots aren't measured.
+- In the walks of `tools/pathing-bench/foes.txt` with `piloting:4`, members among three foes drive 41 to 287 a minute while the player stands, against 8 to 51 with `piloting:1`, with as many brakes and as long in the player's line of fire (two runs each).
 - The dealt damage varies by a third between lanes; only the tank's loss of about a quarter stands out.
 
 ### Death
