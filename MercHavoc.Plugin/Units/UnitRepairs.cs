@@ -15,8 +15,11 @@ namespace MercHavoc.Plugin.Units;
 /// <remarks>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
 internal static class UnitRepairs
 {
+    /// <summary>What repairs cost where the outfit stands, or null without repair rates.</summary>
+    public static RepairRates? Rates => EconomyRates.Repair is { } rates ? rates with { Factor = OutfitMarket.RepairFactor } : null;
+
     /// <summary>What repairing <paramref name="unit" /> takes now, or null without repair rates.</summary>
-    public static RepairQuote? Quote(UnitInstance unit) => EconomyRates.Repair is { } rates ? RepairQuote.For(unit, rates, OutfitMarket.ItemPrice) : null;
+    public static RepairQuote? Quote(UnitInstance unit) => Rates is { } rates ? RepairQuote.For(unit, rates, OutfitMarket.ItemPrice) : null;
 
     /// <summary>"left arm (1,500 Scrip, 3 days), hull (900 Scrip, 1 day); total 2,400 Scrip, 4 days".</summary>
     public static string Describe(RepairQuote quote) =>

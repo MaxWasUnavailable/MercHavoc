@@ -22,7 +22,8 @@ public sealed record ResourceAmount(string Resource, int Amount);
 /// <param name="Name">The item's display name.</param>
 /// <param name="Kind">What the item is.</param>
 /// <param name="ResearchCosts">The resource cost of each research note that unlocks the item.</param>
-public sealed record PriceBasis(string Item, string Name, ContentKind Kind, IReadOnlyList<IReadOnlyList<ResourceAmount>> ResearchCosts);
+/// <param name="Type">The game's name of its type, such as Ballistic or Tracked, or null without one.</param>
+public sealed record PriceBasis(string Item, string Name, ContentKind Kind, IReadOnlyList<IReadOnlyList<ResourceAmount>> ResearchCosts, string? Type = null);
 
 /// <summary>How the market prices items.</summary>
 /// <param name="ResourceValues">Scrip per unit of each research resource, by resource name; other resources are worth nothing.</param>
@@ -37,7 +38,11 @@ public sealed record PricingRules(
     int RoundTo,
     double SellFraction,
     IReadOnlyDictionary<string, int> Overrides,
-    double PieceSetFactor = 1);
+    double PieceSetFactor = 1)
+{
+    /// <summary>How prices differ by sector.</summary>
+    public SectorMarketRules Sectors { get; init; } = SectorMarketRules.None;
+}
 
 /// <summary>An item the market trades.</summary>
 /// <param name="Item">The game's identifier for the item.</param>
@@ -46,7 +51,8 @@ public sealed record PricingRules(
 /// <param name="Price">Its price in Scrip.</param>
 /// <param name="Base">The base item of an item variant, by the game's identifier; null for any other item.</param>
 /// <param name="Listed">Whether its content offers it for sale; the market buys it either way.</param>
-public sealed record MarketItem(string Item, string Name, ContentKind Kind, int Price, string? Base = null, bool Listed = true);
+/// <param name="Type">The game's name of its type, or null without one.</param>
+public sealed record MarketItem(string Item, string Name, ContentKind Kind, int Price, string? Base = null, bool Listed = true, string? Type = null);
 
 /// <summary>A variant the market prices as a unit.</summary>
 /// <param name="Variant">The variant.</param>
@@ -64,6 +70,8 @@ public sealed record MarketVariant(Variant Variant, int Price);
 ///     offers. A chassis is bought bare; a variant comes with its loadout fitted, priced at its chassis plus its items
 ///     unless it fixes its own price. A sold unit's working locked items are sold with it; its other fitted items go back
 ///     to stock, so they can be sold separately or fitted elsewhere.
+///     The offers, the faction stock for sale and what is paid (<see cref="BuyPrice" />, <see cref="SellPrice(MarketItem)" />)
+///     go by its <see cref="Place" />; list prices, basics and what it trades are the same everywhere.
 /// </summary>
 /// <remarks>A refused trade throws <see cref="InvalidOperationException" /> with a player-facing message and changes nothing.</remarks>
 public sealed class Market
@@ -107,7 +115,7 @@ public sealed class Market
             kinds.Add(basis.Item, basis.Kind);
             var price = overrides.TryGetValue(basis.Item, out var fixedPrice) ? fixedPrice : Round(ResearchValue(basis, values) * factor);
             if (price > 0)
-                _items.Add(basis.Item, new MarketItem(basis.Item, basis.Name, basis.Kind, price));
+                _items.Add(basis.Item, new MarketItem(basis.Item, basis.Name, basis.Kind, price, Type: basis.Type));
         }
 
         var problems = new List<string>();
@@ -139,6 +147,17 @@ public sealed class Market
 
     /// <summary>The rules its stock is drawn by.</summary>
     public StockRules Stock { get; }
+
+    /// <summary>Where it is; <see cref="MarketPlace.Nowhere" /> unless made by <see cref="At" />.</summary>
+    public MarketPlace Place { get; private set; } = MarketPlace.Nowhere;
+
+    /// <summary>This market at <paramref name="place" />.</summary>
+    public Market At(MarketPlace place)
+    {
+        var market = (Market)MemberwiseClone();
+        market.Place = place;
+        return market;
+    }
 
     /// <summary>
     ///     What the market can offer, graded and weighed for the stock draw: the items and bare chassis in <see cref="Items" />,
@@ -178,20 +197,21 @@ public sealed class Market
     public bool IsBasic(string key) => _basics.Contains(key);
 
     /// <summary>
-    ///     The general offer of <paramref name="company" />'s stock for the listing <paramref name="key" />, with the count
-    ///     left; null if it isn't among the offers or the market no longer offers it.
+    ///     The general offer of <paramref name="company" />'s stock here for the listing <paramref name="key" />, with the
+    ///     count left; null if it isn't among the offers or the market no longer offers it.
     /// </summary>
     public StockEntry? Offer(Company company, string key) =>
-        _listed.Contains(key) && company.Market.Find(StockEntry.Offers, key) is { } entry ? entry : null;
+        _listed.Contains(key) && company.Market.Find(Place.Sector, StockEntry.Offers, key) is { } entry ? entry : null;
 
     /// <summary>
-    ///     The entry of <paramref name="company" />'s stock for the listing <paramref name="key" /> in the stock of the
-    ///     faction <paramref name="factionId" />, with the count left; null if it isn't among them or the faction's pool no
-    ///     longer has it.
+    ///     The entry of <paramref name="company" />'s stock here for the listing <paramref name="key" /> in the stock of the
+    ///     faction <paramref name="factionId" />, with the count left; null if the faction doesn't hold the sector, the key
+    ///     isn't among them or the faction's pool no longer has it.
     /// </summary>
     public StockEntry? FactionOffer(Company company, string factionId, string key) =>
-        FactionStockOf(factionId) is { } stock && stock.Pool.Any(listing => string.Equals(listing.Key, key, StringComparison.OrdinalIgnoreCase))
-            ? company.Market.Find(stock.List, key)
+        Place.IsHeldBy(factionId) && FactionStockOf(factionId) is { } stock &&
+        stock.Pool.Any(listing => string.Equals(listing.Key, key, StringComparison.OrdinalIgnoreCase))
+            ? company.Market.Find(Place.Sector, stock.List, key)
             : null;
 
     /// <summary>
@@ -206,38 +226,39 @@ public sealed class Market
 
     /// <summary>The <see cref="Basics" /> as shelf entries, sold in any amount.</summary>
     public IReadOnlyList<ShelfEntry> BasicsShelf() =>
-        Basics.Select(key => Shelved(ShelfEntry.Basics, key, PriceOf(key)!.Value, null, ShelfState.ForSale)).ToList();
+        Basics.Select(key => Shelved(ShelfEntry.Basics, key, BuyPrice(key)!.Value, null, ShelfState.ForSale)).ToList();
 
-    /// <summary>The general offers of <paramref name="company" />'s stock the market still offers, in the order they were drawn, sold out at none left.</summary>
+    /// <summary>The general offers of <paramref name="company" />'s stock here the market still offers, in the order they were drawn, sold out at none left.</summary>
     public IReadOnlyList<ShelfEntry> OffersShelf(Company company) =>
-        company.Market.Entries
+        company.Market.EntriesIn(Place.Sector)
             .Where(entry => entry.List == StockEntry.Offers && _listed.Contains(entry.Key))
-            .Select(entry => Shelved(entry.List, entry.Key, PriceOf(entry.Key)!.Value, entry.Count, entry.Count == 0 ? ShelfState.SoldOut : ShelfState.ForSale))
+            .Select(entry => Shelved(entry.List, entry.Key, BuyPrice(entry.Key)!.Value, entry.Count, entry.Count == 0 ? ShelfState.SoldOut : ShelfState.ForSale))
             .ToList();
 
     /// <summary>
-    ///     The faction stocks of <paramref name="company" /> that <paramref name="reputation" /> shows and that have entries,
-    ///     each with the entries its pool still has at the faction's price: locked without access, else sold out at none left.
+    ///     The faction stocks of <paramref name="company" /> that <paramref name="reputation" /> shows: of the sector's holder
+    ///     those with entries, each with the entries its pool still has, locked without access, else sold out at none left;
+    ///     of any other faction without entries.
     /// </summary>
     public IReadOnlyList<FactionShelf> FactionShelves(Company company, Reputation reputation) =>
         FactionStocks
             .Where(stock => reputation.SeesMarketStock(stock.Faction.Id))
-            .Select(stock => new FactionShelf(stock.Faction, company.Market.Entries
+            .Select(stock => new FactionShelf(stock.Faction, company.Market.EntriesIn(Place.Sector)
                 .Where(entry => entry.List == stock.List && FactionOffer(company, stock.List, entry.Key) != null)
-                .Select(entry => Shelved(entry.List, entry.Key, FactionPrice(entry.Key)!.Value, entry.Count,
+                .Select(entry => Shelved(entry.List, entry.Key, BuyPrice(entry.Key, true)!.Value, entry.Count,
                     !reputation.HasMarketAccess(stock.Faction.Id) ? ShelfState.Locked
                     : entry.Count == 0 ? ShelfState.SoldOut
                     : ShelfState.ForSale))
-                .ToList()))
-            .Where(shelf => shelf.Entries.Count > 0)
+                .ToList(), Place.IsHeldBy(stock.Faction.Id)))
+            .Where(shelf => shelf.Entries.Count > 0 || !shelf.SoldHere)
             .ToList();
 
     private ShelfEntry Shelved(string list, string key, int price, int? count, ShelfState state) =>
         new(list, key, _byKey[key].Kind, price, PriceOf(key)!.Value, count, state);
 
     /// <summary>
-    ///     Draws the stock of <paramref name="company" /> anew (<see cref="Draw" />) if a restock has come since it was last
-    ///     drawn: the last one up to today, with the offers the base added on its day. A new outfit's first draw is
+    ///     Draws the stock of <paramref name="company" /> here (<see cref="Draw" />) unless it has been since the last restock
+    ///     up to today, with the offers the base added on that restock's day. A new outfit's first restock is
     ///     restock 1. Restocks come every <see cref="Company.RestockInterval" /> days from day 1. A stock at another interval
     ///     keeps its entries and takes that one from today on (<see cref="MarketStock.Reschedule" />). Nothing changes for an
     ///     outfit that has ended.
@@ -252,7 +273,7 @@ public sealed class Market
         var before = stock.RestockDays;
         stock.ComeTo(company.Date, company.RestockInterval(), company.Base.AddedOffers);
         stock.Reschedule(company.Date, company.RestockInterval());
-        if (stock.Due == null)
+        if (stock.IsDrawn(Place.Sector))
             return stock.RestockDays != before;
         Draw(company, ceiling);
         return true;
@@ -271,18 +292,24 @@ public sealed class Market
         Draw(company, ceiling);
     }
 
-    // Draws the restock that is due of company's stock: the general offers (StockDraw.Offers), with those the base added,
-    // from the Pools at the contract ceiling, and the entries of each faction's stock from its pool, where its exclusive
-    // builds weigh more and grades don't apply.
+    // Draws the last restock of company's stock here: the general offers (StockDraw.Offers), with those the base added,
+    // from the Pools at the contract ceiling, leaning towards the holder's gear and what the sector has more of, and the
+    // entries of each faction's stock from its pool, where its exclusive builds weigh more and grades don't apply. Every
+    // faction's are drawn, so they are there when the sector changes hands.
     private void Draw(Company company, int ceiling)
     {
         var stocked = company.Market;
-        var offers = StockDraw.Offers(Pools(), Stock.WithMore(stocked.Due!), ceiling, company.ChassisPieces, company.FoundingSeed, stocked.RestockNumber);
+        var offers = StockDraw.Offers(Pools(), Stock.WithSlots(Place.Market.Slots).WithMore(stocked.AddedOffers), ceiling, company.ChassisPieces,
+            company.FoundingSeed, stocked.RestockNumber, Place.Sector,
+            listing => Place.Market.WeightOf(listing) * (IsHoldersGear(listing.Key) ? _rules.Sectors.HolderWeight : 1));
         var factions = FactionStocks.SelectMany(stock => StockDraw.Draw(stock.Pool, Stock.FactionStock.Slots,
             listing => stock.Exclusive.Contains(listing.Key) ? Stock.FactionStock.ExclusiveWeight : 1, listing => Stock.Quantity(listing.Kind, listing.Grade),
-            StockDraw.Random(company.FoundingSeed, stocked.RestockNumber, stock.List), stock.List));
-        stocked.Fill(offers.Concat(factions));
+            StockDraw.Random(company.FoundingSeed, stocked.RestockNumber, stock.List, Place.Sector), stock.List));
+        stocked.Fill(Place.Sector, offers.Concat(factions));
     }
+
+    /// <summary>True when <paramref name="key" /> is what the holder of the sector fields or carries (<see cref="FactionStock.Gear" />).</summary>
+    public bool IsHoldersGear(string key) => FactionStocks.Any(stock => Place.IsHeldBy(stock.Faction.Id) && stock.Gear.Contains(key));
 
     /// <summary>The priced variant with id <paramref name="id" />, or null if the market doesn't price it.</summary>
     public MarketVariant? FindVariant(string id) => _variants.TryGetValue(id, out var found) ? found : null;
@@ -290,8 +317,14 @@ public sealed class Market
     /// <summary>The traded item with identifier <paramref name="item" />, or null if the market doesn't trade it.</summary>
     public MarketItem? Find(string item) => _items.TryGetValue(item, out var found) ? found : null;
 
-    /// <summary>Scrip the market pays for <paramref name="item" />; never more than its price.</summary>
-    public int SellPrice(MarketItem item) => Math.Min(item.Price, Round(item.Price * _rules.SellFraction));
+    /// <summary>Scrip the market pays for <paramref name="item" /> here; never more than its list price.</summary>
+    public int SellPrice(MarketItem item) => SellPrice(item, Place.Contested);
+
+    // What the market pays for item in a contested sector or another one. Weapons sell for more in a contested one.
+    private int SellPrice(MarketItem item, bool contested) =>
+        Math.Min(item.Price, Scaled(item.Price, _rules.SellFraction, contested ? WeaponFactor(item.Kind == ContentKind.Equipment) : 1));
+
+    private double WeaponFactor(bool isWeapon) => isWeapon ? _rules.Sectors.ContestedWeapons : 1;
 
     /// <summary>
     ///     Scrip the market pays for <paramref name="unit" />: its chassis at its condition plus its working locked items,
@@ -317,25 +350,31 @@ public sealed class Market
     /// </summary>
     public int? PieceSellPrice(string chassis) => PiecePrice(chassis) is { } price ? Math.Min(price, Round(price * _rules.SellFraction)) : null;
 
-    /// <summary>The price of the listing <paramref name="key" />: an item's, a variant's or a plain chassis piece's; null if the market doesn't price it.</summary>
+    /// <summary>The list price of <paramref name="key" />: an item's, a variant's or a plain chassis piece's; null if the market doesn't price it.</summary>
     public int? PriceOf(string key) =>
         ListingKeys.Piece(key) is { } chassis ? PiecePrice(chassis)
         : ListingKeys.Variant(key) is { } variant ? FindVariant(variant)?.Price
         : Find(key)?.Price;
 
     /// <summary>
-    ///     The price of the listing <paramref name="key" /> in a faction's stock: its price less the faction discount,
-    ///     rounded, but never below what the market pays for it (for a variant, its chassis and items); null if the market
-    ///     doesn't price it.
+    ///     What the listing <paramref name="key" /> costs here. A basic has its list price everywhere. An offer that is the
+    ///     holder's gear costs less by the holder's discount, an entry of the holder's stock (<paramref name="fromFaction" />)
+    ///     by the faction discount instead, and a weapon costs more in a contested sector. The price is rounded and never
+    ///     below what any market pays for the listing (for a variant, its chassis and items); null if the market doesn't
+    ///     price it.
     /// </summary>
-    public int? FactionPrice(string key)
+    public int? BuyPrice(string key, bool fromFaction = false)
     {
         if (PriceOf(key) is not { } price)
             return null;
+        if (!fromFaction && IsBasic(key))
+            return price;
+        var discount = fromFaction ? Stock.FactionStock.Discount : IsHoldersGear(key) ? _rules.Sectors.HolderDiscount : 0;
+        var contested = Place.Contested ? WeaponFactor(Find(key)?.Kind == ContentKind.Equipment) : 1;
         var resale = ListingKeys.Piece(key) is { } chassis ? PieceSellPrice(chassis)!.Value
             : ListingKeys.Variant(key) is { } variant ? Resale(FindVariant(variant)!.Variant)
-            : SellPrice(Find(key)!);
-        return Math.Min(price, Math.Max(Round(price * (1 - Stock.FactionStock.Discount)), resale));
+            : SellPrice(Find(key)!, true);
+        return Math.Max(Scaled(price, 1 - discount, contested), Math.Min(price, resale));
     }
 
     /// <summary>
@@ -348,7 +387,7 @@ public sealed class Market
 
     /// <summary>
     ///     Buys <paramref name="count" /> of the item <paramref name="item" /> into stock, taking them from its offer
-    ///     unless it is a basic, or from the faction stock <paramref name="from" /> at its <see cref="FactionPrice" />.
+    ///     unless it is a basic, or from the faction stock <paramref name="from" />, at its <see cref="BuyPrice" />.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     ///     The outfit has ended, the item isn't gear the market sells (<see cref="Sells" />) or has fewer left, the cost or
@@ -392,7 +431,7 @@ public sealed class Market
 
     /// <summary>
     ///     Buys <paramref name="count" /> plain chassis pieces of <paramref name="chassis" /> from their offer, or from the
-    ///     faction stock <paramref name="from" /> at its <see cref="FactionPrice" />.
+    ///     faction stock <paramref name="from" />, at their <see cref="BuyPrice" />.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     ///     The outfit has ended, the market doesn't trade the chassis, its pieces aren't on offer (<see cref="Sells" />) or
@@ -438,7 +477,7 @@ public sealed class Market
 
     /// <summary>
     ///     Buys a unit of chassis <paramref name="chassis" />, undamaged and with nothing fitted, named after the chassis;
-    ///     from the faction stock <paramref name="from" /> at its <see cref="FactionPrice" />.
+    ///     from its offer or the faction stock <paramref name="from" />, at its <see cref="BuyPrice" />.
     /// </summary>
     /// <exception cref="InvalidOperationException">The outfit has ended, the item isn't a chassis the market sells (<see cref="Sells" />), or the funds don't cover it.</exception>
     public UnitInstance BuyUnit(Company company, string chassis, FactionAccess? from = null)
@@ -459,7 +498,7 @@ public sealed class Market
 
     /// <summary>
     ///     Buys a unit of the variant <paramref name="id" />, undamaged and with its loadout fitted, named after the variant;
-    ///     from the faction stock <paramref name="from" /> at its <see cref="FactionPrice" />.
+    ///     from its offer or the faction stock <paramref name="from" />, at its <see cref="BuyPrice" />.
     /// </summary>
     /// <exception cref="InvalidOperationException">The outfit has ended, the market doesn't sell the variant (<see cref="Sells" />), or the funds don't cover it.</exception>
     public UnitInstance BuyVariant(Company company, string id, FactionAccess? from = null)
@@ -531,7 +570,7 @@ public sealed class Market
         return entry.Count >= count ? entry : throw new InvalidOperationException($"{entry.Count} left");
     }
 
-    private int PriceFrom(FactionAccess? from, string key, int price) => from == null ? price : FactionPrice(key) ?? price;
+    private int PriceFrom(FactionAccess? from, string key, int price) => BuyPrice(key, from != null) ?? price;
 
     private FactionStock? FactionStockOf(string factionId) => FactionStocks.FirstOrDefault(stock => stock.Faction.Id == factionId);
 
@@ -548,28 +587,31 @@ public sealed class Market
             .Distinct(StringComparer.OrdinalIgnoreCase);
         var exclusive = catalogue.Where(unit => unit.Tier >= market.ExclusiveFromTier).Select(unit => ListingKeys.OfVariant(unit.Variant!))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return new FactionStock(faction, keys.Select(key => byKey[key]).ToList(), exclusive);
+        var pool = keys.Select(key => byKey[key]).ToList();
+        var gear = catalogue.SelectMany(unit => FindVariant(unit.Variant!)!.Variant.Loadout.Items).Concat(pool.Select(listing => listing.Key))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return new FactionStock(faction, pool, exclusive, gear);
     }
 
-    private static void Take(Company company, StockEntry? entry, int count)
+    private void Take(Company company, StockEntry? entry, int count)
     {
         if (entry != null)
-            company.Market.Take(entry, count);
+            company.Market.Take(Place.Sector, entry, count);
     }
 
     // The items, variants and pieces the market can offer, each at its grade and rarity.
     private IReadOnlyList<Listing> MakeListings(HashSet<string> stockBuilds)
     {
         var weights = new Dictionary<string, double>(Stock.Weights.ToDictionary(w => w.Key, w => w.Value), StringComparer.OrdinalIgnoreCase);
-        var items = Items.Select(item => Make(item.Item, KindOf(item), item.Price, item.Base == null ? 1 : Stock.ItemVariantRarity));
+        var items = Items.Select(item => Make(item.Item, KindOf(item), item.Price, item.Base == null ? 1 : Stock.ItemVariantRarity, item.Base));
         var variants = Variants.Select(offer => Make(ListingKeys.OfVariant(offer.Variant.Id), ListingKind.Unit, offer.Price,
-            stockBuilds.Contains(offer.Variant.Id) ? 1 : Stock.VariantRarity));
+            stockBuilds.Contains(offer.Variant.Id) ? 1 : Stock.VariantRarity, offer.Variant.Chassis));
         var pieces = _items.Values.Where(item => item.Kind == ContentKind.Vehicle).OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(chassis => Make(ListingKeys.OfPiece(chassis.Item), ListingKind.Piece, chassis.Price, 1));
+            .Select(chassis => Make(ListingKeys.OfPiece(chassis.Item), ListingKind.Piece, chassis.Price, 1, chassis.Item));
         return items.Concat(variants).Concat(pieces).ToList();
 
-        Listing Make(string key, ListingKind kind, int price, double rarity) =>
-            new(key, kind, Stock.Grade(kind, price), weights.TryGetValue(key, out var weight) ? weight : rarity);
+        Listing Make(string key, ListingKind kind, int price, double rarity, string? source) =>
+            new(key, kind, Stock.Grade(kind, price), weights.TryGetValue(key, out var weight) ? weight : rarity, source, Find(source ?? key)?.Type);
     }
 
     private static ListingKind KindOf(MarketItem item) => item.Kind switch
@@ -594,7 +636,8 @@ public sealed class Market
     {
         var price = itemVariant.Price ?? (Find(itemVariant.Item) is { } baseItem ? Round((double)(baseItem.Price * (decimal)itemVariant.PriceFactor!.Value)) : 0);
         if (price > 0 && kinds.TryGetValue(itemVariant.Item, out var kind))
-            return new MarketItem(itemVariant.Key, itemVariant.Name, kind, price, itemVariant.Item, itemVariant.AppearsIn(ItemVariantAvailability.Market));
+            return new MarketItem(itemVariant.Key, itemVariant.Name, kind, price, itemVariant.Item, itemVariant.AppearsIn(ItemVariantAvailability.Market),
+                Find(itemVariant.Item)?.Type);
         problems.Add($"Item variant '{itemVariant.Id}' isn't traded: its base item isn't traded");
         return null;
     }
@@ -622,9 +665,10 @@ public sealed class Market
         return null;
     }
 
-    // What the market pays for a unit of variant with its items: the chassis and each traded item at their sell prices.
+    // The most any market pays for a unit of variant with its items: the chassis and each traded item at what they sell
+    // for in a contested sector.
     private int Resale(Variant variant) =>
-        (int)Math.Min(int.MaxValue, variant.Loadout.Items.Prepend(variant.Chassis).Select(Find).Sum(part => part == null ? 0L : SellPrice(part)));
+        (int)Math.Min(int.MaxValue, variant.Loadout.Items.Prepend(variant.Chassis).Select(Find).Sum(part => part == null ? 0L : SellPrice(part, true)));
 
     private MarketItem Gear(string item)
     {
@@ -655,6 +699,9 @@ public sealed class Market
             .Select(note => note.Sum(cost => (values.TryGetValue(cost.Resource, out var value) ? value : 0) * cost.Amount))
             .DefaultIfEmpty(0)
             .Max();
+
+    // Price times both factors, rounded as Round does. The product is a decimal, as for the price of an item variant.
+    private int Scaled(int price, double factor, double other) => Round((double)(price * (decimal)factor * (decimal)other));
 
     // A price rounded to the rules' step, at least one step; a value of zero stays zero, meaning not traded.
     private int Round(double value) =>

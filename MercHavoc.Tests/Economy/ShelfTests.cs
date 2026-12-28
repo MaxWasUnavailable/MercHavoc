@@ -60,7 +60,7 @@ public class ShelfTests
         shelf.Entries.Should().Equal(
             new ShelfEntry("militia", "variant:g2", ListingKind.Unit, 24300, 27000, 1, shown),
             new ShelfEntry("militia", FactionStockTests.Long, ListingKind.Weapon, 4050, 4500, 2, shown));
-        shelf.Entries[0].DiscountPercent.Should().Be(10);
+        shelf.Entries[0].PercentOver.Should().Be(-10);
         shelf.Entries[0].FactionId.Should().Be("militia");
     }
 

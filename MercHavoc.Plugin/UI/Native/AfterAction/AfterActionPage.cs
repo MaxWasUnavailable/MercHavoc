@@ -100,7 +100,7 @@ internal sealed class AfterActionPage
         StatTable.Rows(table, [RepairRows.Berths(company)]);
 
         var list = NativeWidgets.ScrollList(pane);
-        if (EconomyRates.Repair is not { } rates)
+        if (UnitRepairs.Rates is not { } rates)
         {
             NativeWidgets.Label(list, "Economy rates unavailable; see the log.", NativeWidgets.RefusalColor);
             return;

@@ -88,6 +88,6 @@ internal static class StockFixtures
     public static void Restock(this MarketStock stock, CalendarDate day, int restockDays, IEnumerable<StockEntry> entries)
     {
         stock.ComeTo(day, restockDays, new Dictionary<ListingKind, int>());
-        stock.Fill(entries);
+        stock.Fill("", entries);
     }
 }

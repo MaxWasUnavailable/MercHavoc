@@ -10,7 +10,9 @@ namespace MercHavoc.Core.Economy;
 /// <param name="Kind">What it is, which decides the offer slots it is drawn for.</param>
 /// <param name="Grade">Its grade, 1 to 4, from its price (<see cref="StockRules.Grade" />).</param>
 /// <param name="Rarity">The factor on its draw weight besides its grade's.</param>
-public sealed record Listing(string Key, ListingKind Kind, int Grade, double Rarity);
+/// <param name="Source">The chassis of a variant or of pieces, or the base item of an item variant; null for anything else.</param>
+/// <param name="Type">The type of the item, or of its <paramref name="Source" /> (<see cref="PriceBasis.Type" />).</param>
+public sealed record Listing(string Key, ListingKind Kind, int Grade, double Rarity, string? Source = null, string? Type = null);
 
 /// <summary>The keys of market listings and stock entries. Keys match ignoring case.</summary>
 public static class ListingKeys

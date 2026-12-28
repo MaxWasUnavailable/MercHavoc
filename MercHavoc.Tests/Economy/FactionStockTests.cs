@@ -10,6 +10,7 @@ using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
+using MercHavoc.Core.Worlds;
 using MercHavoc.Tests.Reputations;
 using static MercHavoc.Tests.Economy.StockFixtures;
 
@@ -22,7 +23,7 @@ public class FactionStockTests
     private static readonly StartingScenario Scenario = new("broke", "Broke", "", 30000, [new UnitSpec("Creaker", Mech, 1, [], [])], []);
 
     // The Badger B-9 carries a Long MG7 (4,500) and fixes its price at 15,000, just above the 14,250 the market pays for it.
-    private static readonly Variant Budget = new("b9", "Badger B-9", null, Mech, UnitLoadout.Empty with { Weapons = [new WeaponFit(0, Long)] },
+    internal static readonly Variant Budget = new("b9", "Badger B-9", null, Mech, UnitLoadout.Empty with { Weapons = [new WeaponFit(0, Long)] },
         [VariantAvailability.Market], 15000);
 
     // The militia fields the Badger S-1 and B-9 at tier 1 and the G-2 at tier 3, sold only in its stock, and offers Plating.
@@ -32,7 +33,9 @@ public class FactionStockTests
         Market = new FactionMarket(3, [Plate, "nothing"])
     };
 
-    internal static readonly Market Market = new(StockFixtures.Items, Pricing, StockFixtures.Variants.Append(Budget), StockFixtures.ItemVariants, Rules(), null, [Militia]);
+    // The market in a sector the militia holds.
+    internal static readonly Market Market = new Market(StockFixtures.Items, Pricing, StockFixtures.Variants.Append(Budget), StockFixtures.ItemVariants, Rules(), null, [Militia])
+        .At(MarketPlace.Nowhere with { Holder = new Holder("militia", [Militia]) });
 
     private static CatalogueUnit Unit(string variant, int tier) => new(variant, ForceUnit.OfVariant(variant), 1, tier, ["line"], 0);
 
@@ -67,16 +70,16 @@ public class FactionStockTests
         var stock = Market.FactionStocks[0];
         var expected = StockDraw.Draw(stock.Pool, 4, listing => stock.Exclusive.Contains(listing.Key) ? 2 : 1,
             listing => Market.Stock.Quantity(listing.Kind, listing.Grade), StockDraw.Random(7, 1, "militia"), "militia");
-        company.Market.Entries.Where(entry => entry.List == "militia").Should().Equal(expected).And.HaveCount(4);
-        company.Market.Entries.Should().NotContain(entry => entry.List == StockEntry.Offers && entry.Key == "variant:g2");
+        company.Market.EntriesIn("").Where(entry => entry.List == "militia").Should().Equal(expected).And.HaveCount(4);
+        company.Market.EntriesIn("").Should().NotContain(entry => entry.List == StockEntry.Offers && entry.Key == "variant:g2");
     }
 
     [Test]
     public void FactionPrice_TakesTheDiscountOff_ButNeverBelowWhatTheMarketPays()
     {
-        Market.FactionPrice("variant:g2").Should().Be(24300);
-        Market.FactionPrice(Long).Should().Be(4050);
-        Market.FactionPrice("variant:b9").Should().Be(14250, "15,000 less 10% is below the 14,250 the market pays for the unit and its items");
+        Market.BuyPrice("variant:g2", true).Should().Be(24300);
+        Market.BuyPrice(Long, true).Should().Be(4050);
+        Market.BuyPrice("variant:b9", true).Should().Be(14250, "15,000 less 10% is below the 14,250 the market pays for the unit and its items");
     }
 
     // The militia stock has a G-2 and 2 Long MG7s; the general offers 1 Long MG7.
@@ -115,7 +118,7 @@ public class FactionStockTests
 
         entry.Amount.Should().Be(-2 * 4050);
         company.Funds.Should().Be(130000 - 24300 - 8100);
-        company.Market.Find("militia", Long)!.Count.Should().Be(0);
+        company.Market.Find("", "militia", Long)!.Count.Should().Be(0);
         Market.Offer(company, Long)!.Count.Should().Be(1, "the general offer is a separate entry");
         FluentActions.Invoking(() => Market.BuyVariant(company, "g2", access)).Should().Throw<InvalidOperationException>().WithMessage("Sold out");
         FluentActions.Invoking(() => Market.BuyVariant(company, "g2")).Should().Throw<InvalidOperationException>().WithMessage("Not in stock");

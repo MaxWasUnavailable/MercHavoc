@@ -58,7 +58,7 @@ internal static class DumpedMarket
                     .Select(cost => new ResourceAmount((string?)cost["resource"] ?? "", (int)cost["amount"]!))
                     .ToList())
                 .ToList();
-            yield return new PriceBasis(guid, (string?)item["itemName"] ?? guid, kind, costs);
+            yield return new PriceBasis(guid, (string?)item["itemName"] ?? guid, kind, costs, type);
         }
     }
 }

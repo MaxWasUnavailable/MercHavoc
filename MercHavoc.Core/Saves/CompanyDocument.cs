@@ -240,15 +240,11 @@ public sealed class MarketStockDocument
     /// <summary>The days between restocks.</summary>
     public int RestockDays { get; set; }
 
-    /// <summary>The entries, in the order they were drawn.</summary>
-    public List<StockEntryDocument> Entries { get; set; } = [];
+    /// <summary>The offers the base added to the last restock on its day, by kind.</summary>
+    public Dictionary<ListingKind, int> AddedOffers { get; set; } = [];
 
-    /// <summary>
-    ///     The offers the base added to the last restock on its day, by kind, while its entries are still to be drawn; left out
-    ///     of the JSON when null.
-    /// </summary>
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
-    public Dictionary<ListingKind, int>? Due { get; set; }
+    /// <summary>The entries of the sectors drawn since the last restock, by sector id, in the order they were drawn.</summary>
+    public Dictionary<string, List<StockEntryDocument>> Sectors { get; set; } = [];
 
     /// <summary>The document that stores <paramref name="stock" />.</summary>
     public static MarketStockDocument From(MarketStock stock) => new()
@@ -256,12 +252,14 @@ public sealed class MarketStockDocument
         RestockNumber = stock.RestockNumber,
         RestockDay = stock.RestockDay,
         RestockDays = stock.RestockDays,
-        Entries = stock.Entries.Select(entry => new StockEntryDocument { List = entry.List, Key = entry.Key, Kind = entry.Kind, Count = entry.Count }).ToList(),
-        Due = stock.Due?.ToDictionary(added => added.Key, added => added.Value)
+        AddedOffers = stock.AddedOffers.ToDictionary(added => added.Key, added => added.Value),
+        Sectors = stock.Sectors.ToDictionary(sector => sector.Key,
+            sector => sector.Value.Select(entry => new StockEntryDocument { List = entry.List, Key = entry.Key, Kind = entry.Kind, Count = entry.Count }).ToList())
     };
 
     internal MarketStock ToStock() => new(RestockNumber, RestockDay, RestockDays,
-        Entries.Select(entry => new StockEntry(entry.List, entry.Key, entry.Kind, entry.Count)), Due);
+        Sectors.Select(sector => new KeyValuePair<string, IReadOnlyList<StockEntry>>(sector.Key,
+            sector.Value.Select(entry => new StockEntry(entry.List, entry.Key, entry.Kind, entry.Count)).ToList())), AddedOffers);
 }
 
 /// <summary>A stored <see cref="StockEntry" />.</summary>

@@ -83,7 +83,7 @@ public class RestockUpgradeTests
 
         NextRestock(company).Should().Be(next);
         Market.Restock(company, 2);
-        company.Market.Entries.Should().Equal(Drawn(company, restock, weapons));
+        company.Market.EntriesIn("").Should().Equal(Drawn(company, restock, weapons));
         NextRestock(company).Should().Be(next);
         HubStatus.Market(company)!.Text.Should().Be($"Restock {Formats.DaysLeft(company.Date, new CalendarDate(next))}");
     }
@@ -99,7 +99,7 @@ public class RestockUpgradeTests
         company.WaitUntilNextEvent(Upkeep).To.Should().Be(new CalendarDate(8));
 
         Market.Restock(company, 2).Should().BeTrue();
-        company.Market.Entries.Should().Equal(Drawn(company, 2, 2));
+        company.Market.EntriesIn("").Should().Equal(Drawn(company, 2, 2));
         NextRestock(company).Should().Be(13);
     }
 
@@ -112,7 +112,7 @@ public class RestockUpgradeTests
 
         NextRestock(company).Should().Be(5);
         Market.Restock(company, 2).Should().BeFalse();
-        company.Market.Entries.Should().Equal(Drawn(company, 1, 1));
+        company.Market.EntriesIn("").Should().Equal(Drawn(company, 1, 1));
     }
 
     // One wait over several restocks at both intervals, with the outfit saved and read before its stock is drawn, ends as
@@ -150,17 +150,17 @@ public class RestockUpgradeTests
         company.Fit("comms", "two");
         company.Advance(8, Upkeep);
         Market.Restock(company, 2);
-        var drawn = company.Market.Entries.ToList();
+        var drawn = company.Market.EntriesIn("").ToList();
         drawn.Should().Equal(Drawn(company, 3, 2));
 
         company.TakeDown("comms").Succeeded.Should().BeTrue();
 
         NextRestock(company).Should().Be(15);
         Market.Restock(company, 2).Should().BeFalse();
-        company.Market.Entries.Should().Equal(drawn);
+        company.Market.EntriesIn("").Should().Equal(drawn);
         company.Advance(6, Upkeep);
         Market.Restock(company, 2);
-        company.Market.Entries.Should().Equal(Drawn(company, 4, 1));
+        company.Market.EntriesIn("").Should().Equal(Drawn(company, 4, 1));
     }
 
     // The restock of the day the dish is taken down on came before it, so it still has the dish's offers.
@@ -176,7 +176,7 @@ public class RestockUpgradeTests
 
         Market.Restock(company, 2).Should().BeTrue();
 
-        company.Market.Entries.Should().Equal(Drawn(company, restock, weapons));
+        company.Market.EntriesIn("").Should().Equal(Drawn(company, restock, weapons));
     }
 
     [Test]

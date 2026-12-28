@@ -73,7 +73,7 @@ internal static class MarketReport
         var name = GameContent.Names();
         var lines = market.Items
             .Where(item => filter == null || item.Kind == filter)
-            .Select(item => $"{item.Kind} | {item.Name} | buy {item.Price} | sell {market.SellPrice(item)} | {item.Item}" +
+            .Select(item => $"{item.Kind} | {item.Name} | buy {market.BuyPrice(item.Item)} | sell {market.SellPrice(item)} | {item.Item}" +
                             (item.Base == null ? "" : $" | variant of {name(item.Base)}") + InStock(market, item.Item))
             .ToList();
         if (ActiveOutfit.Company is { } company)
@@ -99,7 +99,7 @@ internal static class MarketReport
         return market.Variants.Count == 0
             ? "No variants for sale"
             : string.Join("\n", market.Variants.Select(offer =>
-                $"{offer.Variant.Name} | {name(offer.Variant.Chassis)} | buy {offer.Price} | {offer.Variant.Id} | {UnitBayReport.Describe(offer.Variant.Loadout)}" +
+                $"{offer.Variant.Name} | {name(offer.Variant.Chassis)} | buy {market.BuyPrice(ListingKeys.OfVariant(offer.Variant.Id))} | {offer.Variant.Id} | {UnitBayReport.Describe(offer.Variant.Loadout)}" +
                 InStock(market, ListingKeys.OfVariant(offer.Variant.Id)) +
                 (offer.Variant.Changes.Traits.Count == 0 ? "" : $" | {UnitBayReport.Describe(offer.Variant.Changes.Traits)}")));
     }
@@ -116,7 +116,7 @@ internal static class MarketReport
         return OutfitMarket.Buy(key, count, factionId).Description;
     }
 
-    // The active outfit's stock: its restock and, per list, each entry with its price and count left.
+    // The active outfit's stock where it stands: its restock, the sector and, per list, each entry with its price there and count left.
     private static string Stock(Market market)
     {
         var company = ActiveOutfit.Company ?? throw new CommandException("No outfit is being played.");
@@ -124,14 +124,19 @@ internal static class MarketReport
         if (stock.NextRestock(company.Date) is not { } next)
             return "The stock has not been drawn";
         var name = GameContent.Names();
-        var lines = new List<string> { $"Restock {stock.RestockNumber} on day {stock.RestockDay}; next restock day {next.Day}" };
-        foreach (var list in stock.Entries.GroupBy(entry => entry.List))
+        var place = market.Place;
+        var lines = new List<string>
+        {
+            $"Restock {stock.RestockNumber} on day {stock.RestockDay}; next restock day {next.Day}; sectors drawn: {string.Join(", ", stock.Sectors.Keys)}",
+            $"In {(place.Sector == "" ? "no sector" : place.Sector)}, held by {place.Holder?.Label ?? "no one"}{(place.Contested ? ", contested" : "")}"
+        };
+        foreach (var list in stock.EntriesIn(place.Sector).GroupBy(entry => entry.List))
         {
             var general = list.Key == StockEntry.Offers;
-            lines.Add($"{list.Key}:");
+            lines.Add($"{list.Key}{(general || place.IsHeldBy(list.Key) ? "" : " (not sold here)")}:");
             lines.AddRange(list.Select(entry =>
-                $"  {entry.Kind} | {Describe(market, entry.Key, name)} | {(general ? market.PriceOf(entry.Key) : market.FactionPrice(entry.Key))?.ToString() ?? "not offered"} | " +
-                $"{(entry.Count == 0 ? "sold out" : $"{entry.Count} left")} | {entry.Key}"));
+                $"  {entry.Kind} | {Describe(market, entry.Key, name)} | {market.BuyPrice(entry.Key, !general)?.ToString() ?? "not offered"} | " +
+                $"{(entry.Count == 0 ? "sold out" : $"{entry.Count} left")} | {entry.Key}{(general && market.IsHoldersGear(entry.Key) ? " | holder's gear" : "")}"));
         }
 
         return string.Join("\n", lines);
@@ -146,7 +151,7 @@ internal static class MarketReport
     {
         var name = GameContent.Names();
         return string.Join("\n", market.Items.Where(item => item.Kind == ContentKind.Vehicle).Select(chassis =>
-            $"{name(chassis.Item)} piece | buy {market.PiecePrice(chassis.Item)} | sell {market.PieceSellPrice(chassis.Item)} | {chassis.Item}" +
+            $"{name(chassis.Item)} piece | buy {market.BuyPrice(ListingKeys.OfPiece(chassis.Item))} | sell {market.PieceSellPrice(chassis.Item)} | {chassis.Item}" +
             InStock(market, ListingKeys.OfPiece(chassis.Item))));
     }
 

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Economy;
 using MercHavoc.Core.Factions;
 
 namespace MercHavoc.Core.Worlds;
@@ -69,6 +70,9 @@ public sealed record Sector(
 {
     /// <summary>The landscapes a sector can have.</summary>
     public static readonly IReadOnlyList<string> Biomes = ["forest", "desert", "snow", "city"];
+
+    /// <summary>What its market has more or less of.</summary>
+    public SectorMarket Market { get; init; } = SectorMarket.Plain;
 }
 
 /// <summary>A leg between two sectors, travelled in either direction.</summary>

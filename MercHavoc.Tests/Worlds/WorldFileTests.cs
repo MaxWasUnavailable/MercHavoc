@@ -45,6 +45,8 @@ public class WorldFileTests
     [TestCase("[\"canyons\", \"frozen-wastes\"], \"days\": 5", "[\"canyons\", \"frozen-wastes\"], \"days\": 0", "at least 1")]
     [TestCase("[\"canyons\", \"frozen-wastes\"], \"days\": 5", "[\"open-dunes\", \"canyons\"], \"days\": 5", "canyons and open-dunes more than once")]
     [TestCase("\"snow\"", "\"snow\", \"colour\": \"white\"", "colour")]
+    [TestCase("\"snow\"", "\"snow\", \"market\": { \"slots\": { \"tanks\": 1 } }", "not 'tanks'")]
+    [TestCase("\"snow\"", "\"snow\", \"market\": { \"weights\": { \"Rocket\": -1 } }", "below 0 for 'Rocket'")]
     public void Parse_ReportsProblems(string from, string to, string problem)
     {
         WorldFixtures.Json.Should().Contain(from);

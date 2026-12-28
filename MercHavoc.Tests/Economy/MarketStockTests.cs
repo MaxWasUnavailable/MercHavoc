@@ -32,7 +32,7 @@ public class MarketStockTests
 
         company.Market.RestockNumber.Should().Be(1);
         company.Market.RestockDay.Should().Be(1);
-        company.Market.Entries.Should().Equal(StockDraw.Offers(Market.Pools(), Market.Stock, 2, company.ChassisPieces, 7, 1));
+        company.Market.EntriesIn("").Should().Equal(StockDraw.Offers(Market.Pools(), Market.Stock, 2, company.ChassisPieces, 7, 1));
         Market.Restock(company, 2).Should().BeFalse();
     }
 
@@ -56,12 +56,12 @@ public class MarketStockTests
         var company = Founded();
         company.Advance(2, Upkeep);
         Market.Restock(company, 2);
-        var drawn = company.Market.Entries.ToList();
+        var drawn = company.Market.EntriesIn("").ToList();
         SettingFixtures.Catalog.Set(company.Settings, Market.RestockDaysSetting, "14");
 
         Market.Restock(company, 2).Should().BeTrue("the stock takes the new interval");
 
-        company.Market.Entries.Should().Equal(drawn);
+        company.Market.EntriesIn("").Should().Equal(drawn);
         company.Market.RestockDays.Should().Be(14);
         company.Market.NextRestock(company.Date).Should().Be(new CalendarDate(15));
         Market.Restock(company, 2).Should().BeFalse();
@@ -73,19 +73,19 @@ public class MarketStockTests
         var company = Founded();
         company.Advance(9, Upkeep);
         Market.Restock(company, 2);
-        var drawn = company.Market.Entries.ToList();
+        var drawn = company.Market.EntriesIn("").ToList();
         SettingFixtures.Catalog.Set(company.Settings, Market.RestockDaysSetting, "3");
 
         Market.Restock(company, 2).Should().BeTrue("the stock takes the new interval");
 
-        company.Market.Entries.Should().Equal(drawn, "day 10, the restock of today at the new interval, came before the change");
+        company.Market.EntriesIn("").Should().Equal(drawn, "day 10, the restock of today at the new interval, came before the change");
         company.Market.NextRestock(company.Date).Should().Be(new CalendarDate(13));
         Market.Restock(company, 2).Should().BeFalse();
 
         company.Advance(3, Upkeep);
         Market.Restock(company, 2).Should().BeTrue();
         company.Market.Should().BeEquivalentTo(new { RestockDay = 13, RestockDays = 3, RestockNumber = 2 });
-        company.Market.Entries.Should().Equal(StockDraw.Offers(Market.Pools(), Market.Stock, 2, company.ChassisPieces, 7, 2));
+        company.Market.EntriesIn("").Should().Equal(StockDraw.Offers(Market.Pools(), Market.Stock, 2, company.ChassisPieces, 7, 2));
     }
 
     [Test]
@@ -128,7 +128,7 @@ public class MarketStockTests
         Market.RestockNext(company, 2);
 
         company.Market.Should().BeEquivalentTo(new { RestockDay = 15, RestockNumber = 3 });
-        company.Market.Entries.Should().Equal(StockDraw.Offers(Market.Pools(), Market.Stock, 2, company.ChassisPieces, 7, 3));
+        company.Market.EntriesIn("").Should().Equal(StockDraw.Offers(Market.Pools(), Market.Stock, 2, company.ChassisPieces, 7, 3));
         company.Upcoming(Upkeep).OfType<MarketRestock>().Single().Date.Should().Be(new CalendarDate(22));
         Market.Restock(company, 2).Should().BeFalse("the stock is ahead of today's restock");
     }
@@ -144,7 +144,7 @@ public class MarketStockTests
         Market.Restock(first, 2);
         Market.Restock(second, 2);
 
-        second.Market.Entries.Should().Equal(first.Market.Entries);
+        second.Market.EntriesIn("").Should().Equal(first.Market.EntriesIn(""));
     }
 
     [Test]
@@ -183,12 +183,12 @@ public class MarketStockTests
         Market.Restock(company, 2).Should().BeTrue();
         company.Market.Should().BeEquivalentTo(new { RestockNumber = 2, RestockDay = 4 });
 
-        var drawn = company.Market.Entries.ToList();
+        var drawn = company.Market.EntriesIn("").ToList();
         SettingFixtures.Catalog.Set(company.Settings, Market.RestockDaysSetting, "7");
 
         Market.Restock(company, 2).Should().BeTrue("the stock takes the new interval");
         company.Market.Should().BeEquivalentTo(new { RestockDay = 4, RestockDays = 7 });
-        company.Market.Entries.Should().Equal(drawn, "day 1, the restock of today at the new interval, is before the one the stock was drawn at");
+        company.Market.EntriesIn("").Should().Equal(drawn, "day 1, the restock of today at the new interval, is before the one the stock was drawn at");
         company.Upcoming(Upkeep).OfType<MarketRestock>().Single().Date.Should().Be(new CalendarDate(8));
     }
 
@@ -197,14 +197,14 @@ public class MarketStockTests
     {
         var company = Founded();
         Market.Restock(company, 2);
-        var entry = company.Market.Entries[0];
-        company.Market.Take(entry, 1);
+        var entry = company.Market.EntriesIn("")[0];
+        company.Market.Take("", entry, 1);
 
         var read = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(company)), BaseFixtures.Catalog).Company!;
         var undrawn = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(Founded())), BaseFixtures.Catalog).Company!;
 
         read.Market.Should().BeEquivalentTo(company.Market);
-        read.Market.Find(StockEntry.Offers, entry.Key)!.Count.Should().Be(entry.Count - 1);
+        read.Market.Find("", StockEntry.Offers, entry.Key)!.Count.Should().Be(entry.Count - 1);
         undrawn.Market.RestockDay.Should().Be(0);
     }
 

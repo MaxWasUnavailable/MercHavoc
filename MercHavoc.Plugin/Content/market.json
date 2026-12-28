@@ -18,6 +18,13 @@
 // in "weights" (by the same keys as "basics"). A piece of a chassis the outfit holds plain pieces of weighs
 // "heldPieceFactor" times as much. "factionStock" sets the entries each faction in favour sells, their discount and the
 // weight of the builds sold only there.
+//
+// The offers are drawn for the sector the outfit stands in, and a faction's stock is sold in the sectors it holds. "sectors"
+// has what differs there: offers of what the holder's catalogue fields or carries weigh "holderWeight" times as much and
+// cost "holderDiscount" less, which the entries of its own stock don't on top of theirs. In a contested sector weapons
+// cost and sell for "contestedWeapons" times as much, and repairs cost "contestedRepairs" times as much. Basics cost the
+// same everywhere. No discount may go below what a contested sector pays. What a sector has more of by itself is "market"
+// in world.json.
 {
   "schemaVersion": 2,
   "resourceValues": {
@@ -39,6 +46,7 @@
     "529558b6-2c4f-4ec2-871d-7acf85dc2453": 24000 // Shield Generator
   },
   "pieceSetFactor": 0.7,
+  "sectors": { "holderWeight": 3, "holderDiscount": 0.1, "contestedWeapons": 1.15, "contestedRepairs": 1.15 },
   "stock": {
     "slots": { "units": 5, "weapons": 7, "modules": 4, "pieces": 2 },
     "grades": {

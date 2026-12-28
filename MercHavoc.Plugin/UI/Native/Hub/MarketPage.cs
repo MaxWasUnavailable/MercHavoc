@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Economy;
+using MercHavoc.Core.Factions;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Scenarios;
@@ -14,6 +15,7 @@ using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
+using MercHavoc.Plugin.Worlds;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -23,7 +25,7 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 /// <summary>
 ///     The Hub tab's market. Views: the outfit's offers (<see cref="Market.OffersShelf" />), the basics, the factions'
 ///     stocks its standing shows (<see cref="Market.FactionShelves" />, a view only while there is one: a section per
-///     faction under its name), its units and its stock (gear and chassis pieces). Entries come in sections by kind, each
+///     faction under its name, with the sectors it is sold in if this isn't one), its units and its stock (gear and chassis pieces). Entries come in sections by kind, each
 ///     under a header with its count. Under the view tabs (<see cref="TextTab" />) a <see cref="MarketFilterRow" /> searches the view's entries,
 ///     filters them by kind and the kind's facets (<see cref="MarketFacets" />) and, for sale, by what the funds cover.
 ///     A tile per entry with its name (<see cref="ListingNames" />), its price (a sale price in the outfit's stock), the
@@ -163,6 +165,8 @@ internal sealed class MarketPage : IHubPage
                     NativeWidgets.Header(panel.Body, group.Title);
                     group.Header = panel.Body.GetChild(panel.Body.childCount - 1).gameObject;
                 }
+                if (group.Note != null)
+                    NativeWidgets.Label(panel.Body, group.Note, NativeWidgets.MutedColor);
                 foreach (var section in group.Sections)
                 {
                     section.Column = NativeWidgets.Column(panel.Body, SectionSpacing);
@@ -292,11 +296,18 @@ internal sealed class MarketPage : IHubPage
         {
             View.Offers => [ByKind(null, market.OffersShelf(company).Select(entry => ForSale(context, market, entry, reputation)))],
             View.Basics => [ByKind(null, market.BasicsShelf().Select(entry => ForSale(context, market, entry, reputation)))],
-            View.Factions => shelves.Select(shelf => ByKind(shelf.Faction.Name, shelf.Entries.Select(entry => ForSale(context, market, entry, reputation)))).ToList(),
+            View.Factions => shelves.Select(shelf => shelf.SoldHere
+                ? ByKind(shelf.Faction.Name, shelf.Entries.Select(entry => ForSale(context, market, entry, reputation)))
+                : new Group(shelf.Faction.Name, [], $"Sold in {SectorsOf(shelf.Faction)}")).ToList(),
             View.Units => [new Group(null, [new Section(null, company.Units.Select(unit => OwnedUnit(context, market, unit)).ToList())])],
             _ => [ByKind(null, StockEntries(context, market))]
         };
     }
+
+    // The names of the sectors faction holds.
+    private static string SectorsOf(Faction faction) =>
+        string.Join(", ", OutfitWar.Current?.Sectors.Where(state => state.IsHeldBy(faction.Id)).Select(state => state.Sector.Name)
+                          ?? OutfitWorld.World.Sectors.Where(sector => sector.Holder.Includes(faction.Id)).Select(sector => sector.Name));
 
     private static Group ByKind(string? title, IEnumerable<Entry> entries) =>
         new(title, entries.GroupBy(entry => entry.Kind).OrderBy(kinds => kinds.Key)
@@ -394,7 +405,7 @@ internal sealed class MarketPage : IHubPage
         var piece = ListingKeys.Piece(shelf.Key) is { } chassis ? new ChassisPiece(chassis) : null;
         NativeWidgets.Header(column, names.Full);
         var table = StatTable.Create(column);
-        NativeWidgets.PropertyRow(table, "Price", MercText.Scrip(shelf.Price) + (shelf.DiscountPercent > 0 ? $" (-{shelf.DiscountPercent}%)" : ""));
+        NativeWidgets.PropertyRow(table, "Price", MercText.Scrip(shelf.Price) + (shelf.PercentOver != 0 ? $" ({MercText.Signed(shelf.PercentOver)}%)" : ""));
         if (shelf.Count is { } left)
             NativeWidgets.PropertyRow(table, "In Offer", left.ToString(CultureInfo.InvariantCulture));
         if (shelf is { State: ShelfState.Locked, FactionId: { } factionId })
@@ -569,10 +580,10 @@ internal sealed class MarketPage : IHubPage
                 }
 
                 if (group.Header != null)
-                    group.Header.SetActive(groupShown);
+                    group.Header.SetActive(groupShown || group.Note != null);
             }
 
-            Empty.gameObject.SetActive(_shown.Count == 0);
+            Empty.gameObject.SetActive(_shown.Count == 0 && Groups.All(group => group.Note == null));
             Bar.Count(_shown.Count, Entries.Count, Filter.IsActive(_listings));
         }
 
@@ -584,11 +595,12 @@ internal sealed class MarketPage : IHubPage
         }
     }
 
-    // A faction's sections under its name, or a view's sections without one.
-    private sealed class Group(string? title, List<Section> sections)
+    // A faction's sections under its name, or a view's sections without one. A note is a line of its own in place of sections.
+    private sealed class Group(string? title, List<Section> sections, string? note = null)
     {
         public string? Title { get; } = title;
         public List<Section> Sections { get; } = sections;
+        public string? Note { get; } = note;
         public GameObject? Header { get; set; }
     }
 

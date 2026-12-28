@@ -204,7 +204,7 @@ internal static class ActiveOutfit
     public static RepairOutcome Repair(int unitId)
     {
         var company = RunningCompany();
-        var repair = EconomyRates.Repair ?? throw new InvalidOperationException(RatesUnavailable);
+        var repair = UnitRepairs.Rates ?? throw new InvalidOperationException(RatesUnavailable);
         RepairOutcome outcome;
         try
         {

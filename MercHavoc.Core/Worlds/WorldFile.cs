@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Economy;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Maps;
 using MercHavoc.Core.Pilots;
@@ -14,7 +15,8 @@ namespace MercHavoc.Core.Worlds;
 ///     <c>war</c> (<see cref="WarRules" />), the <c>sectors</c> and the <c>legs</c> between them. A sector has an <c>id</c>,
 ///     <c>name</c>, <c>biome</c>, <c>holder</c> (what factions have as <c>holds</c>), <c>home</c> (true for its holder's),
 ///     <c>contest</c> (<c>by</c> whom, and the <c>front</c>), a point in each of its <c>areas</c>, its <c>label</c> and
-///     <c>stand</c>, and <c>places</c>, each a <c>map</c> or a <c>layout</c> and where it lies (<c>at</c>). A leg has the two
+///     <c>stand</c>, and <c>places</c>, each a <c>map</c> or a <c>layout</c> and where it lies (<c>at</c>); its
+///     <c>market</c> (<see cref="SectorMarket" />) can have <c>slots</c> by kind and <c>weights</c> by listing. A leg has the two
 ///     sectors it is <c>between</c>, its <c>days</c> and its <c>way</c>. Points are <c>[x, y]</c>. Comments are allowed and
 ///     unknown fields are errors.
 /// </summary>
@@ -22,6 +24,10 @@ public sealed class WorldFile
 {
     /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
     public const int CurrentSchemaVersion = 1;
+
+    // The kinds of offers as market.json names their slots.
+    private static readonly IReadOnlyDictionary<string, ListingKind> SlotKinds = new Dictionary<string, ListingKind>
+        { ["units"] = ListingKind.Unit, ["weapons"] = ListingKind.Weapon, ["modules"] = ListingKind.Module, ["pieces"] = ListingKind.Piece };
 
     private WorldFile(World? world, IReadOnlyList<string> errors)
     {
@@ -98,7 +104,25 @@ public sealed class WorldFile
         lines.Require(dto.Areas is { Count: > 0 }, $"{path}.areas", "must have a point in each area of the sector");
         return new Sector(dto.Id ?? "", dto.Name ?? "", dto.Biome ?? "", holder, dto.Home, contest, ToPoints(dto.Areas, $"{path}.areas", lines),
             ToPoint(dto.Label, $"{path}.label", lines), ToPoint(dto.Stand, $"{path}.stand", lines),
-            (dto.Places ?? []).Select((place, i) => ToPlace(place ?? new PlaceDto(), $"{path}.places[{i}]", layouts, lines, left)).OfType<SectorPlace>().ToList());
+            (dto.Places ?? []).Select((place, i) => ToPlace(place ?? new PlaceDto(), $"{path}.places[{i}]", layouts, lines, left)).OfType<SectorPlace>().ToList())
+        {
+            Market = dto.Market == null ? SectorMarket.Plain : ToMarket(dto.Market, $"{path}.market", lines)
+        };
+    }
+
+    private static SectorMarket ToMarket(MarketDto dto, string path, ContentLines lines)
+    {
+        var slots = new Dictionary<ListingKind, int>();
+        foreach (var slot in dto.Slots ?? [])
+        {
+            lines.Require(SlotKinds.TryGetValue(slot.Key, out var kind), $"{path}.slots", $"must be of {string.Join(", ", SlotKinds.Keys)}, not '{slot.Key}'");
+            lines.Require(slot.Value >= 0, $"{path}.slots.{slot.Key}", "can't be negative");
+            slots[kind] = slot.Value;
+        }
+
+        foreach (var weight in dto.Weights ?? [])
+            lines.Require(weight.Value >= 0, $"{path}.weights", $"has a weight below 0 for '{weight.Key}'");
+        return new SectorMarket(slots, new Dictionary<string, double>(dto.Weights ?? [], StringComparer.OrdinalIgnoreCase));
     }
 
     private static Holder ToHolder(string? id, string path, IReadOnlyList<Holder> holders, ContentLines lines)
@@ -195,6 +219,13 @@ public sealed class WorldFile
         public double[]? Label { get; set; }
         public double[]? Stand { get; set; }
         public List<PlaceDto?>? Places { get; set; }
+        public MarketDto? Market { get; set; }
+    }
+
+    private sealed class MarketDto
+    {
+        public Dictionary<string, int>? Slots { get; set; }
+        public Dictionary<string, double>? Weights { get; set; }
     }
 
     private sealed class ContestDto
