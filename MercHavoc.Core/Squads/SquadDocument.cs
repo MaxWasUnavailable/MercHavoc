@@ -28,7 +28,7 @@ public enum SquadReadFailure
 /// <param name="Detail">What went wrong, for the log; empty on success.</param>
 public sealed record SquadRead(Squad? Squad, SquadReadFailure Failure, string Detail);
 
-/// <summary>The squad an outfit last deployed (<see cref="Squad" />), as stored in <see cref="FileName" /> in the slot's folder.</summary>
+/// <summary>The squad an outfit remembers (<see cref="Squad" />), as stored in <see cref="FileName" /> in the slot's folder.</summary>
 public sealed class SquadDocument
 {
     /// <summary>The document's file name in a slot.</summary>
@@ -43,8 +43,8 @@ public sealed class SquadDocument
     /// <summary>The id of the main unit, or null.</summary>
     public int? Main { get; set; }
 
-    /// <summary>The ids of the squadmates, in slot order.</summary>
-    public List<int> Squadmates { get; set; } = [];
+    /// <summary>The unit id in each squadmate's slot, null for an empty one.</summary>
+    public List<int?> Squadmates { get; set; } = [];
 
     /// <summary>The ids of the squadmates' pilots by unit id, or null for a squad without pilots; left out of the JSON when null.</summary>
     [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
@@ -54,7 +54,7 @@ public sealed class SquadDocument
     public static SquadDocument From(Squad squad) => new()
     {
         Main = squad.Main,
-        Squadmates = squad.Squadmates.ToList(),
+        Squadmates = squad.Slots.ToList(),
         Pilots = squad.Pilots.Count == 0 ? null : squad.Pilots.ToDictionary(seat => seat.Key, seat => seat.Value)
     };
 

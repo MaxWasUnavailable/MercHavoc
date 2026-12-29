@@ -23,19 +23,22 @@ public enum DeployRefusal
 
 /// <summary>
 ///     A squad of the outfit's units: the main unit the player controls and the squadmates beside it, in slot order. The
-///     outfit keeps the last one it deployed, which the next squad selection starts from. A squadmate without a pilot is
-///     flown by the base crew; the main unit has no pilot.
+///     outfit remembers one, which the next squad selection starts from and each deployment changes
+///     (<see cref="AfterDeploying" />). A squadmate without a pilot is flown by the base crew; the main unit has no pilot.
 /// </summary>
 public sealed class Squad
 {
     /// <summary>
-    ///     A squad of <paramref name="main" /> (null for none) and <paramref name="squadmates" />, each unit once, flown by
-    ///     <paramref name="pilots" /> (pilot ids by unit id), each in the first squadmate that has them.
+    ///     A squad of <paramref name="main" /> (null for none) and <paramref name="slots" />, the squadmates' slots (null for
+    ///     an empty one), each unit once, flown by <paramref name="pilots" /> (pilot ids by unit id), each in the first
+    ///     squadmate that has them.
     /// </summary>
-    public Squad(int? main, IEnumerable<int> squadmates, IReadOnlyDictionary<int, int>? pilots = null)
+    public Squad(int? main, IEnumerable<int?> slots, IReadOnlyDictionary<int, int>? pilots = null)
     {
         Main = main;
-        Squadmates = squadmates.Distinct().Where(id => id != main).ToList();
+        var seen = new HashSet<int>();
+        Slots = slots.Where(slot => slot is not { } id || (id != main && seen.Add(id))).ToList();
+        Squadmates = Slots.OfType<int>().ToList();
         Pilots = Squadmates.Where(unit => pilots?.ContainsKey(unit) == true)
             .GroupBy(unit => pilots![unit])
             .ToDictionary(units => units.First(), units => units.Key);
@@ -46,6 +49,9 @@ public sealed class Squad
 
     /// <summary>The id of the unit the player controls, or null.</summary>
     public int? Main { get; }
+
+    /// <summary>The unit id in each squadmate's slot, null for an empty one.</summary>
+    public IReadOnlyList<int?> Slots { get; }
 
     /// <summary>The ids of the squadmates, in slot order.</summary>
     public IReadOnlyList<int> Squadmates { get; }
@@ -78,7 +84,55 @@ public sealed class Squad
     public Squad OnRoster(Company company)
     {
         bool OnRoster(int id) => company.Units.Any(u => u.Id == id);
-        return new Squad(Main is { } main && OnRoster(main) ? main : null, Squadmates.Where(OnRoster),
+        return new Squad(Main is { } main && OnRoster(main) ? main : null, Slots.Where(slot => slot is not { } id || OnRoster(id)),
             Pilots.Where(seat => company.Pilots.Find(seat.Value) != null).ToDictionary(seat => seat.Key, seat => seat.Value));
     }
+
+    /// <summary>
+    ///     The squad to remember in place of this one once <paramref name="deployed" /> went on a contract with
+    ///     <paramref name="count" /> slots, the main unit's included. The deployed squad takes those slots, empty ones too;
+    ///     the units and pilots of the slots the contract doesn't have stay. A unit or pilot deployed from one of those slots
+    ///     swaps places with the one it replaces.
+    /// </summary>
+    public Squad AfterDeploying(Squad deployed, int count)
+    {
+        var units = Slots.Prepend(Main).ToList();
+        while (units.Count < count)
+            units.Add(null);
+        var seats = units.Select((unit, slot) => slot == 0 ? null : PilotOf(unit)).ToList();
+
+        var placed = deployed.Slots.Prepend(deployed.Main).ToList();
+        for (var slot = 0; slot < count; slot++)
+        {
+            var unit = slot < placed.Count ? placed[slot] : null;
+            var from = unit == null ? -1 : units.IndexOf(unit);
+            var replaced = units[slot];
+            units[slot] = unit;
+            if (from < 0 || from == slot)
+                continue;
+            units[from] = replaced;
+            if (slot != 0)
+                (seats[slot], seats[from]) = (seats[from], seats[slot]);
+            // A kept slot that swapped with an empty one closes up.
+            if (replaced == null && from >= count)
+            {
+                units.RemoveAt(from);
+                seats.RemoveAt(from);
+            }
+        }
+
+        for (var slot = 1; slot < count; slot++)
+        {
+            var pilot = deployed.PilotOf(units[slot]);
+            var from = pilot == null ? -1 : seats.IndexOf(pilot);
+            if (from >= 0)
+                seats[from] = seats[slot];
+            seats[slot] = pilot;
+        }
+
+        return new Squad(units[0], units.Skip(1), Enumerable.Range(1, units.Count - 1).Where(slot => units[slot] != null && seats[slot] != null)
+            .ToDictionary(slot => units[slot]!.Value, slot => seats[slot]!.Value));
+    }
+
+    private int? PilotOf(int? unitId) => unitId is { } id && Pilots.TryGetValue(id, out var pilot) ? pilot : null;
 }

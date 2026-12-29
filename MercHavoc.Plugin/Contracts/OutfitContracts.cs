@@ -262,7 +262,7 @@ internal static class OutfitContracts
     /// <summary>
     ///     Accepts the board's contract <paramref name="contractId" /> and loads its mission with the squad in
     ///     <paramref name="slots" />: the main unit is swapped into the active loadout, its squadmates deploy beside it,
-    ///     and the squad is kept as the last deployed one. Everything is checked before anything changes: the contract,
+    ///     and the squad is remembered (<see cref="OutfitSquad" />). Everything is checked before anything changes: the contract,
     ///     the slots (<see cref="SquadSlots.Check" />: their number, the main unit, every unit able to deploy) and the
     ///     active loadout, which must hold no pending refit (<see cref="UnitBay.PendingRefusal" />). A refusal after the
     ///     swap (a backstop) swaps the previous unit back in.
@@ -311,7 +311,7 @@ internal static class OutfitContracts
 
         try
         {
-            OutfitSquad.Record(squad);
+            OutfitSquad.Remember(OutfitSquad.Remembered.AfterDeploying(squad, slots.Count));
         }
         catch (Exception e)
         {

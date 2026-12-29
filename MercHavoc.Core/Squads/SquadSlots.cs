@@ -103,23 +103,24 @@ public sealed class SquadSlots
         Math.Max(1, contractSquadmates is { } cap ? Math.Min(squadLimit, cap + 1) : squadLimit);
 
     /// <summary>
-    ///     <paramref name="count" /> slots filled from <paramref name="last" />, the squad deployed last: its main unit in
-    ///     the first slot and its squadmates in order, with their pilots, in the next ones, as far as they can deploy now
-    ///     and there are slots. A main unit that can't deploy leaves the first slot empty.
+    ///     <paramref name="count" /> slots filled from <paramref name="remembered" />: its main unit in the first slot and its
+    ///     squadmates in order, with their pilots, in the next ones, as far as they can deploy now and there are slots. Its
+    ///     empty slots stay empty; the squadmates after one that can't deploy move up. A main unit that can't deploy leaves
+    ///     the first slot empty.
     /// </summary>
-    public static SquadSlots Prefill(Company company, int count, Squad last)
+    public static SquadSlots Prefill(Company company, int count, Squad remembered)
     {
         var slots = new SquadSlots(company, count);
-        foreach (var seat in last.Pilots)
+        foreach (var seat in remembered.Pilots)
             slots._lastPilots[seat.Key] = seat.Value;
-        if (last.Main is { } main && slots.Refusal(main) == DeployRefusal.None)
+        if (remembered.Main is { } main && slots.Refusal(main) == DeployRefusal.None)
             slots._slots[0] = main;
         var next = 1;
-        foreach (var squadmate in last.Squadmates.Where(id => slots.Refusal(id) == DeployRefusal.None))
+        foreach (var slot in remembered.Slots.Where(slot => slot is not { } id || slots.Refusal(id) == DeployRefusal.None).Take(count - 1))
         {
-            if (next >= count)
-                break;
-            slots.PutIn(squadmate, next++);
+            if (slot is { } squadmate)
+                slots.PutIn(squadmate, next);
+            next++;
         }
 
         return slots;
@@ -251,7 +252,7 @@ public sealed class SquadSlots
         _slots.OfType<int>().Select(id => (id, Refusal(id))).Where(r => r.Item2 != DeployRefusal.None).ToList();
 
     /// <summary>The squad the slots hold: the first slot's unit as the main unit, the others as squadmates in slot order with their pilots.</summary>
-    public Squad ToSquad() => new(_slots[0], _slots.Skip(1).OfType<int>(),
+    public Squad ToSquad() => new(_slots[0], _slots.Skip(1).Where(unit => unit != null),
         Enumerable.Range(1, Count - 1).Where(slot => PilotAt(slot) != null).ToDictionary(slot => _slots[slot]!.Value, slot => _seats[slot]!.Value));
 
     // Puts a unit that is in no slot into one, whose pilot stays.

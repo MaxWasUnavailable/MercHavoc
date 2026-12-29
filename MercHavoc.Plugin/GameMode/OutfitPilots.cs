@@ -18,10 +18,10 @@ internal static class OutfitPilots
 {
     private static PilotBook Book => PilotContent.Book ?? throw new InvalidOperationException("Pilots unavailable; see the log.");
 
-    /// <summary>The unit the pilot <paramref name="pilotId" /> flew in the squad last deployed, or null for none.</summary>
+    /// <summary>The unit the pilot <paramref name="pilotId" /> flies in the remembered squad, or null for none.</summary>
     public static UnitInstance? UnitOf(int pilotId)
     {
-        var seats = OutfitSquad.Last.Pilots;
+        var seats = OutfitSquad.Remembered.Pilots;
         return ActiveOutfit.Company?.Units.FirstOrDefault(unit => seats.TryGetValue(unit.Id, out var pilot) && pilot == pilotId);
     }
 
@@ -94,15 +94,15 @@ internal static class OutfitPilots
         Saved($"lost {lost.Pilot} in {lost.Unit}");
     }
 
-    /// <summary>Seats the pilot <paramref name="pilotId" /> in the unit <paramref name="unitId" />, as a squadmate of the squad last deployed; a development aid.</summary>
+    /// <summary>Seats the pilot <paramref name="pilotId" /> in the unit <paramref name="unitId" />, as a squadmate of the remembered squad; a development aid.</summary>
     public static void Seat(int pilotId, int unitId)
     {
         var company = ActiveOutfit.RunningCompany();
         Checked(() => (company.Pilots.Get(pilotId), company.Unit(unitId)));
-        var last = OutfitSquad.Last;
-        var seats = last.Pilots.Where(seat => seat.Value != pilotId && seat.Key != unitId).ToDictionary(seat => seat.Key, seat => seat.Value);
+        var squad = OutfitSquad.Remembered;
+        var seats = squad.Pilots.Where(seat => seat.Value != pilotId && seat.Key != unitId).ToDictionary(seat => seat.Key, seat => seat.Value);
         seats[unitId] = pilotId;
-        OutfitSquad.Record(new Squad(last.Main == unitId ? null : last.Main, last.Squadmates.Append(unitId), seats));
+        OutfitSquad.Remember(new Squad(squad.Main == unitId ? null : squad.Main, squad.Squadmates.Append(unitId).Cast<int?>(), seats));
     }
 
     private static T Checked<T>(Func<T> action)

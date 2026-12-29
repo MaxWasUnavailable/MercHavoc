@@ -80,8 +80,8 @@ internal sealed class DragSource
 
 /// <summary>
 ///     The squad being chosen for a contract between accepting it and its mission: the contract, the slots
-///     (<see cref="SquadSlots" />, as many as the contract takes within the outfit's squad limit, prefilled with the last
-///     deployed squad), and the roster's filter and order. It begins when a contract is accepted from the board's popup
+///     (<see cref="SquadSlots" />, as many as the contract takes within the outfit's squad limit, prefilled with the
+///     remembered squad), and the roster's filter and order. It begins when a contract is accepted from the board's popup
 ///     or <c>merc contract accept</c> and shows as the <see cref="SquadSelectionScreen" />; Deploy accepts the contract
 ///     with the squad (<see cref="OutfitContracts.Deploy" />) and Cancel leaves it on the board. Actions throw
 ///     <see cref="InvalidOperationException" /> with a player-facing message when refused. It ends on every scene load.
@@ -132,7 +132,7 @@ internal sealed class SquadSelection
         var company = ActiveOutfit.Company!;
         Current?.Cancel();
         var selection = new SquadSelection(contract,
-            SquadSlots.Prefill(company, SquadSlots.CountFor(contract.MaxSquadmates, company.SquadLimit), OutfitSquad.Last));
+            SquadSlots.Prefill(company, SquadSlots.CountFor(contract.MaxSquadmates, company.SquadLimit), OutfitSquad.Remembered));
         Current = selection;
         _logger.Info($"Choosing the squad for contract '{contract.Name}': {selection.Describe()}");
         if (SquadSelectionScreen.Show(selection) is { } failure)

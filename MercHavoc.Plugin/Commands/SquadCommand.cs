@@ -15,7 +15,7 @@ using UnityEngine;
 namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
-///     The <c>merc squad</c> subcommand: the squad deployed on the running contract, or the one last deployed, with the
+///     The <c>merc squad</c> subcommand: the squad deployed on the running contract, or else the remembered one, with the
 ///     squadmates in the field; <c>order</c> gives the squadmates or the escorted units an order and <c>stance</c> the
 ///     squadmates a stance. <c>wheel</c> works the order wheel (<see cref="OrderWheel" />) without a mouse.
 /// </summary>
@@ -42,11 +42,11 @@ internal static class SquadCommand
             throw new CommandException($"Usage: merc {Usage}");
 
         var deployed = ContractRun.Deployed;
-        var squad = deployed ?? OutfitSquad.Last;
+        var squad = deployed ?? OutfitSquad.Remembered;
         string Name(int id) => company.Units.FirstOrDefault(u => u.Id == id)?.ToString() ?? $"#{id}";
         var lines = new List<string>
         {
-            deployed != null ? "Deployed on the running contract:" : "Last deployed:",
+            deployed != null ? "Deployed on the running contract:" : "Remembered:",
             $"Main unit: {(squad.Main is { } main ? Name(main) : "none")}",
             squad.Squadmates.Count == 0 ? "No squadmates" : $"Squadmates: {string.Join(", ", squad.Squadmates.Select(Name))}",
             $"Active unit: {UnitBay.ActiveUnit?.ToString() ?? "none"}"
