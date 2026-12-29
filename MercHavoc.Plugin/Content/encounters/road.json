@@ -9,7 +9,7 @@
     {
       "id": "trucks-on-the-road", "title": "Trucks on the Road", "with": "haulers",
       "at": "travel", "weight": 3,
-      "when": { "biome": ["forest", "desert"], "standing": { "haulers": { "min": -19 } } },
+      "when": { "biome": ["forest", "desert"], "water": "no", "standing": { "haulers": { "min": -19 } } },
       "text": [
         "Four hauler trucks stand on the road with their hoods up. Raiders came by last night and shot the radiators. The next stop is a day away and nobody wants to walk it with the load left behind.",
         { "when": { "contested": "yes" }, "text": "Four hauler trucks stand on the road with their hoods up. They drove into the shelling over {sector} and got this far on what was left of the radiators." }
@@ -29,7 +29,7 @@
     {
       "id": "hauler-yard", "title": "Hauler Yard", "with": "haulers",
       "at": ["travel", "arrival"], "weight": 6,
-      "when": { "flags": "helped-haulers", "notFlags": "robbed-haulers" },
+      "when": { "flags": "helped-haulers", "notFlags": "robbed-haulers", "water": "no" },
       "text": [
         "There is a hauler yard at the side of the road, with a crane and a welding shop. The drivers from the tow got here first, and the gate is already open."
       ],
@@ -46,7 +46,7 @@
     {
       "id": "raider-toll", "title": "Road Block", "with": "raiders",
       "at": "travel", "weight": 3,
-      "when": { "biome": "desert" },
+      "when": { "biome": "desert", "water": "no" },
       "text": [
         "Two armed cars are parked across the road and a third is up on the rocks. The raiders want 1,500 Scrip to move them.",
         { "when": { "flags": "crossed-raiders" }, "text": "Two armed cars are parked across the road. These raiders have heard about the walker that drove through the last road block. There are guns up on the rocks this time, and the price is 1,500 Scrip." }

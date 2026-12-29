@@ -10,7 +10,7 @@ Every `*.json` file in this folder is read. An encounter is a short text and two
     {
       "id": "raider-toll", "title": "Road Block", "with": "raiders",
       "at": ["travel", "arrival", "waiting"], "weight": 3,
-      "when": { "biome": "desert" },
+      "when": { "biome": "desert", "water": "no" },
       "text": [ "Two armed cars are parked across the road." ],
       "choices": [
         { "text": "Drive through them", "outcomes": [
@@ -37,6 +37,7 @@ Every `*.json` file in this folder is read. An encounter is a short text and two
 |---|---|
 | `sector`, `biome`, `holder` | ids as in `../world.json`, one or a list of which one must match |
 | `contested`, `home`, `damaged` | `yes` or `no`: the sector is attacked, is a home, a unit that can deploy is below full hull |
+| `water` | `yes` or `no`: the outfit is on a leg over water (`"water": true` in `../world.json`). On the shore at either end it isn't, nor while it waits or on the day it arrives |
 | `employer`, `target`, `type`, `difficulty` | of the accepted contract; none of them holds without one |
 | `day`, `scrip`, `ceiling`, `difficulty` | `{ "min": n, "max": n }`, either one optional |
 | `standing` | such a range for each faction: `{ "haulers": { "min": -19 } }` |
@@ -70,5 +71,5 @@ The rules for briefings in `../contracts/_format.md` count here as well, and the
 - What an outcome says is true whatever the outfit has: a damaged unit may not be there, so the text speaks of the walker.
 - An encounter is worth about nothing, and at most about 2,000 Scrip or two days either way: the mean of what the four outfits below get, each picking the choice that suits it, over its outcomes. `EncounterBalanceTests` works it out: a day is 1,000 Scrip, a full hull 9,000, a point of standing 200, an offer 500, a segment of a front 300, and an item what the market pays for it (one it doesn't list needs its price there).
 - No choice is the best one for every outfit: one short of Scrip, one with damaged units, one in a hurry and one that looks after its standing don't all pick the same.
-- On a leg over water the outfit is still in the sector it left. An encounter on a road names the sectors it can be in: all but Militia HQ, the Outskirts, the Frozen Wastes, the White Shelf, Copper Flats and the Grand Harbour have only legs over land or the bridge.
+- On a leg over water the outfit is still in the sector it left. A `travel` encounter that needs land (a road, a settlement, a hill) has `water: no`, one that needs the sea `water: yes`, and one on board neither.
 - It is an event on the road and not a story. A follow-up reads a flag and works for somebody who forgot the first one.

@@ -18,8 +18,8 @@ namespace MercHavoc.Core.Worlds;
 ///     <c>contest</c> (<c>by</c> whom, and the <c>front</c>), a point in each of its <c>areas</c>, its <c>label</c> and
 ///     <c>stand</c>, and <c>places</c>, each a <c>map</c> or a <c>layout</c> and where it lies (<c>at</c>); its
 ///     <c>market</c> (<see cref="SectorMarket" />) can have <c>slots</c> by kind and <c>weights</c> by listing. A leg has the two
-///     sectors it is <c>between</c>, its <c>days</c> and its <c>way</c>. Points are <c>[x, y]</c>. Comments are allowed and
-///     unknown fields are errors.
+///     sectors it is <c>between</c>, its <c>days</c>, its <c>way</c> and <c>water</c> (true for one over water). Points are
+///     <c>[x, y]</c>. Comments are allowed and unknown fields are errors.
 /// </summary>
 public sealed class WorldFile
 {
@@ -170,7 +170,7 @@ public sealed class WorldFile
         var points = ToPoints(dto.Way, $"{path}.way", lines);
         var ends = (dto.Between ?? []).Select(id => sectors.FirstOrDefault(s => s.Id == id)).ToList();
         if (ends.Count == 2 && ends[0] is { } from && ends[1] is { } to && from != to)
-            return new WorldLeg(from, to, dto.Days, points);
+            return new WorldLeg(from, to, dto.Days, points) { Water = dto.Water };
         lines.Report($"{path}.between", $"must be the ids of two sectors, not {string.Join(", ", (dto.Between ?? []).Select(id => $"'{id}'").DefaultIfEmpty("none"))}");
         return null;
     }
@@ -266,6 +266,7 @@ public sealed class WorldFile
     {
         public List<string>? Between { get; set; }
         public int Days { get; set; }
+        public bool Water { get; set; }
         public List<double[]?>? Way { get; set; }
     }
 }

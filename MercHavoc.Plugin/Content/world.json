@@ -19,6 +19,7 @@
 // as in market.json's "weights", where a chassis's counts for its variants and pieces too and goes before its type's.
 //
 // A leg joins two sectors: "days" on the way, and "way", the points between the two stands, from the first to the second.
+// "water": true is one over water, which encounters look at (encounters/_format.md).
 //
 // "war" is how the fronts move, once a week:
 // "moves" are the weights of a front's move, from 2 segments for the attacker over 0 to 2 for the holder. For each sector
@@ -165,11 +166,10 @@
     { "between": ["southern-district", "copper-flats"], "days": 1, "way": [[985, 165], [1030, 160], [1080, 110]] },
     // Over a bridge.
     { "between": ["far-shore", "grand-harbour"], "days": 1, "way": [[940, 350], [985, 345], [1040, 395]] },
-    // Over water.
-    { "between": ["militia-hq", "frozen-wastes"], "days": 2, "way": [[130, 690], [230, 735], [340, 755]] },
-    { "between": ["outskirts", "frozen-wastes"], "days": 2, "way": [[470, 510], [520, 600], [600, 680]] },
-    { "between": ["copper-flats", "grand-harbour"], "days": 2, "way": [[1130, 130], [1145, 230], [1130, 310]] },
-    { "between": ["frozen-wastes", "white-shelf"], "days": 2, "way": [[640, 760], [780, 775], [880, 778], [1000, 765]] },
-    { "between": ["grand-harbour", "white-shelf"], "days": 2, "way": [[1080, 480], [1060, 560], [1090, 680], [1130, 730]] }
+    { "between": ["militia-hq", "frozen-wastes"], "days": 2, "water": true, "way": [[130, 690], [230, 735], [340, 755]] },
+    { "between": ["outskirts", "frozen-wastes"], "days": 2, "water": true, "way": [[470, 510], [520, 600], [600, 680]] },
+    { "between": ["copper-flats", "grand-harbour"], "days": 2, "water": true, "way": [[1130, 130], [1145, 230], [1130, 310]] },
+    { "between": ["frozen-wastes", "white-shelf"], "days": 2, "water": true, "way": [[640, 760], [780, 775], [880, 778], [1000, 765]] },
+    { "between": ["grand-harbour", "white-shelf"], "days": 2, "water": true, "way": [[1080, 480], [1060, 560], [1090, 680], [1130, 730]] }
   ]
 }

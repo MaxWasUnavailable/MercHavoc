@@ -34,7 +34,7 @@ internal static class WorldFixtures
           "legs": [
             { "between": ["canyons", "open-dunes"], "days": 1, "way": [[50, 0]] },
             { "between": ["fortress-pass", "open-dunes"], "days": 1 },
-            { "between": ["fortress-pass", "frozen-wastes"], "days": 2, "way": [[300, 0]] },
+            { "between": ["fortress-pass", "frozen-wastes"], "days": 2, "water": true, "way": [[300, 0]] },
             { "between": ["canyons", "frozen-wastes"], "days": 5 }
           ]
         }

@@ -4,7 +4,7 @@
     {
       "id": "six-guns", "title": "Six Guns", "with": "militia",
       "at": ["travel", "arrival", "waiting"], "weight": 3,
-      "when": { "holder": "militia", "contested": "yes" },
+      "when": { "holder": "militia", "contested": "yes", "water": "no" },
       "text": [
         "Six militia guns have sunk to the axles next to the road. The crews have been digging since yesterday, and they think the other side will be here in an hour.",
         { "when": { "employer": "militia" }, "text": "Six militia guns have sunk to the axles next to the road. The crews heard that the Militia had hired a walker and think we've been sent to get them out. The other side will be here in an hour." }
@@ -24,7 +24,7 @@
     {
       "id": "shells", "title": "Shells",
       "at": ["travel", "arrival", "waiting"], "weight": 3,
-      "when": { "holder": ["militia", "coalition", "uee"], "contested": "yes" },
+      "when": { "holder": ["militia", "coalition", "uee"], "contested": "yes", "water": "no" },
       "text": [
         "Shells are coming down round the walker, a bit closer each time. Both sides in the {sector} area say on the radio that it isn't them."
       ],
@@ -42,7 +42,7 @@
     {
       "id": "militia-company", "title": "Militia Company", "with": "militia",
       "at": ["travel", "arrival", "waiting"], "weight": 6,
-      "when": { "flags": "played-enemy", "holder": "militia", "contested": "yes" },
+      "when": { "flags": "played-enemy", "holder": "militia", "contested": "yes", "water": "no" },
       "text": [
         "The militia company dug in along the road once had this walker as the enemy in an exercise. Today they're waiting for a real attack, and they've kept a gap in the line that's about as wide as we are."
       ],

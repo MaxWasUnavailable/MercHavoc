@@ -227,6 +227,26 @@ public class EncounterTests
     }
 
     [Test]
+    public void Water_HoldsOnlyOnALegOverIt()
+    {
+        var atSea = new Outfit("Crossing");
+        atSea.Place = new Whereabouts(World.Sector("frozen-wastes")!).Following(atSea.Book, World, new CalendarDate(9));
+
+        IsOnWater(atSea).Should().BeTrue();
+        IsOnWater(new Outfit("Crossing")).Should().BeFalse("it is on the road");
+        IsOnWater(new Outfit { Place = new Whereabouts(World.Sector("frozen-wastes")!) }).Should().BeFalse("it waits in a port");
+
+        static bool IsOnWater(Outfit outfit)
+        {
+            var facts = outfit.Situation.Facts([]);
+            Asks("yes").Matches(facts).Should().Be(!Asks("no").Matches(facts));
+            return Asks("yes").Matches(facts);
+        }
+
+        static FactCondition Asks(string water) => FactCondition.None with { Values = new Dictionary<string, IReadOnlyList<string>> { ["water"] = [water] } };
+    }
+
+    [Test]
     public void Flags_LapseAfterTheirDays()
     {
         var content = Content(Always);

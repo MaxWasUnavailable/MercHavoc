@@ -62,6 +62,22 @@ public sealed class Way
     }
 
     /// <summary>
+    ///     True when it is on a leg over water after <paramref name="days" /> whole days. At either end of the leg it is on the
+    ///     shore.
+    /// </summary>
+    public bool IsOnWater(int days)
+    {
+        foreach (var stretch in _stretches)
+        {
+            if (days < stretch.Days)
+                return stretch.Water && days > 0;
+            days -= stretch.Days;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     ///     The line behind and the line ahead after <paramref name="days" />, a part of a day included; both have the point
     ///     <see cref="At" /> it.
     /// </summary>
@@ -102,7 +118,8 @@ public sealed class Way
     /// <summary>A part of a way travelled evenly.</summary>
     /// <param name="Points">Its line, both ends included.</param>
     /// <param name="Days">The days it takes.</param>
-    internal sealed record Stretch(IReadOnlyList<MapPoint> Points, int Days)
+    /// <param name="Water">True when it leads over water.</param>
+    internal sealed record Stretch(IReadOnlyList<MapPoint> Points, int Days, bool Water = false)
     {
         /// <summary>The stretch to <paramref name="place" /> in place of its end: it leaves its line at the point nearest to it.</summary>
         public Stretch LeavingFor(MapPoint place)

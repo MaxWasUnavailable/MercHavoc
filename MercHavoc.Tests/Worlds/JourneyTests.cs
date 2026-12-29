@@ -65,6 +65,21 @@ public class JourneyTests
         World.Way(Sector("fortress-pass"), Sector("frozen-wastes")).SectorAt(1).Id.Should().Be("fortress-pass");
 
     [Test]
+    public void Trip_IsOnTheWater_OnlyBetweenTheShores()
+    {
+        // Two days over water to the pass, then one over land to the dunes, where the contract is.
+        var wastes = Sector("frozen-wastes");
+        var trip = Core.Worlds.Journey.To(World, wastes, AtCrossing with { Map = "Dune Gateway" }, Today)!;
+
+        OnWater(new Whereabouts(wastes, trip)).Should().Equal(false, true, false, false, false);
+        OnWater(new Whereabouts(wastes, trip.DelayedBy(1, Today))).Should().Equal(false, false, true, false, false);
+        OnWater(new Whereabouts(wastes, trip.DelayedBy(1, new CalendarDate(5)))).Should().Equal(false, true, true, false, false);
+        OnWater(new Whereabouts(wastes)).Should().NotContain(true);
+
+        IEnumerable<bool> OnWater(Whereabouts place) => Enumerable.Range(Today.Day, 5).Select(day => place.IsOnWater(new CalendarDate(day)));
+    }
+
+    [Test]
     public void Trip_WithinTheSector_HasArrivedAtOnce() =>
         Core.Worlds.Journey.To(World, Sector("fortress-pass"), AtCrossing, Today)!.HasArrived(Today).Should().BeTrue();
 

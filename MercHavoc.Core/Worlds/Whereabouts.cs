@@ -13,6 +13,9 @@ public sealed record Whereabouts(Sector Base, Journey? Journey = null)
     /// <summary>The sector it is in on <paramref name="today" />.</summary>
     public Sector SectorOn(CalendarDate today) => Journey?.SectorOn(today) ?? Base;
 
+    /// <summary>True when it is on a leg over water on <paramref name="today" />, away from both shores (<see cref="Way.IsOnWater" />).</summary>
+    public bool IsOnWater(CalendarDate today) => Journey is { } journey && journey.Way.IsOnWater(journey.Travelled(today));
+
     /// <summary>What it does on <paramref name="today" />, as encounters see it.</summary>
     public EncounterMoment MomentOn(CalendarDate today) =>
         Journey is not { } journey || today.Day > journey.Arrives.Day || journey.Way.Days == 0 ? EncounterMoment.Waiting

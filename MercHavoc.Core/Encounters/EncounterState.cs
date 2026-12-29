@@ -136,6 +136,7 @@ public sealed record EncounterSituation(
             ["holder"] = [State.Holder.Id],
             ["contested"] = [YesNo(State.Contest != null)],
             ["home"] = [YesNo(Sector.Home)],
+            ["water"] = [YesNo(Place.IsOnWater(Today))],
             ["damaged"] = [YesNo(FitUnits.Any(unit => unit.Condition < 1))]
         };
         var numbers = new Dictionary<string, int> { ["day"] = Today.Day, ["scrip"] = Company.Funds, ["ceiling"] = Book.Reputation.Ceiling };
@@ -173,7 +174,7 @@ public sealed record EncounterSituation(
             ["sector"] = world.Sectors.Select(s => s.Id).ToHashSet(),
             ["biome"] = world.Sectors.Select(s => s.Biome).ToHashSet(),
             ["holder"] = world.Holders.Select(h => h.Id).ToHashSet(),
-            ["contested"] = yesNo, ["home"] = yesNo, ["damaged"] = yesNo,
+            ["contested"] = yesNo, ["home"] = yesNo, ["water"] = yesNo, ["damaged"] = yesNo,
             ["employer"] = ofContracts["employer"], ["target"] = ofContracts["target"], ["type"] = ofContracts["type"]
         })
         {

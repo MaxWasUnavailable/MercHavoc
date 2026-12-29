@@ -9,6 +9,7 @@
     {
       "id": "loaded-catapult", "title": "Loaded Catapult",
       "at": ["travel", "arrival", "waiting"], "weight": 2,
+      "when": { "water": "no" },
       "text": [
         "One of the catapults has wound itself up during the night, all the way to the stop. The brake is holding for now. Breakfast has been moved to the other side of the walker."
       ],
@@ -101,7 +102,7 @@
     {
       "id": "army-boots", "title": "Army Boots", "with": "uee",
       "at": ["travel", "arrival", "waiting"], "weight": 6,
-      "when": { "flags": "took-boots", "holder": "uee" },
+      "when": { "flags": "took-boots", "holder": "uee", "water": "no" },
       "text": [
         "A UEE patrol wants to look round the walker. The sergeant hasn't got further than the ladder, where the crew's boots are drying. They're UEE army boots, all in a row, and all new."
       ],

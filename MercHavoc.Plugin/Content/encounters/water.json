@@ -4,7 +4,7 @@
     {
       "id": "red-lamp", "title": "Red Lamp", "with": "holdouts",
       "at": "travel", "weight": 3,
-      "when": { "sector": ["frozen-wastes", "white-shelf", "grand-harbour"] },
+      "when": { "water": "yes" },
       "text": [
         "Out on the water a red lamp is going on and off. It's a fishing boat, and its engine gave up four days ago. The five people on board have had raw fish since then."
       ],
@@ -23,7 +23,7 @@
     {
       "id": "grounded-ferry", "title": "Low Tide", "with": "haulers",
       "at": "travel", "weight": 3,
-      "when": { "sector": ["militia-hq", "copper-flats", "grand-harbour"] },
+      "when": { "biome": ["forest", "desert", "city"], "water": "yes" },
       "text": [
         "The hauler ferry is stuck on a sandbank with eighteen trucks on deck, and the tide is still going out. Its crew has been waving at the walker since it came into view."
       ],
@@ -44,7 +44,7 @@
     {
       "id": "ice-poles", "title": "Poles in the Ice",
       "at": "travel", "weight": 3,
-      "when": { "biome": "snow" },
+      "when": { "biome": "snow", "water": "yes" },
       "text": [
         "Somebody has marked a way over the ice with poles. It goes round in a wide curve, and from up here there's nothing to see in the middle except snow."
       ],

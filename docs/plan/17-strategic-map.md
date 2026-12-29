@@ -74,7 +74,7 @@ Two can be made side by side. Tollgate is built and has six contracts, none of t
 - **`areas`** names a point inside each area; the outline is read from the map's lines as it loads (`MapAreas` in Core, tested on made-up lines). So the fills follow the game's outlines exactly and no asset data is in the repository. A point in no area leaves that area dark, with a line in the log.
 - **`war`** has the numbers of the rules below (`WarRules` in Core). `holder` and `contest` of a sector are the state on the founding day.
 - **`holder`** is a side that holds sectors: what factions have as `holds` in their files. The two HIVE factions share `hive`, the others have a side of their own (`Holder` in Core).
-- **`stand`** is where the walker stands in the sector, and where its legs begin and end. A leg's `way` has the points between the two stands. `World.Way` joins the legs to one line that ends at the stand or at a map's place, with a mark where each day ends; `Way.At` gives the point after any part of a day.
+- **`stand`** is where the walker stands in the sector, and where its legs begin and end. A leg's `way` has the points between the two stands. `World.Way` joins the legs to one line that ends at the stand or at a map's place, with a mark where each day ends; `Way.At` gives the point after any part of a day. A leg with `"water": true` leads over water: the walker is on the water between its two ends (`Way.IsOnWater`), and at each end it is on the shore.
 - **`places`** puts each map where its pin stands, by its name in contracts (`map`) or the id of a hand-made one (`layout`). The game's own `MapLocation`s lie within 45 units of each other in the Open Dunes, and a pin with employer, difficulty and pay is about 150 wide.
 - **A template's region is its map's sector** (`World.SectorOf`). Briefings, comms and twists test the sector's name as `region`, and `{region}` is that name. A posted contract keeps the name it was posted with; its sector is looked up by its map.
 - Checks: no map in two places, every sector is reached by legs, one home for each holder, contests only between hostile holders and never of a home, nobody over the war's limit on the founding day. A problem in the file means no contracts; a template whose map has no place is left out, as is the place of a layout there isn't.
@@ -208,7 +208,7 @@ Every file in `Content/encounters/` is read, `_format.md` there is the guide for
     {
       "id": "trucks-on-the-road", "title": "Trucks on the road", "with": "haulers",
       "at": "travel", "weight": 3,
-      "when": { "biome": ["forest", "desert"], "standing": { "haulers": { "min": -19 } } },
+      "when": { "biome": ["forest", "desert"], "water": "no", "standing": { "haulers": { "min": -19 } } },
       "text": [
         "Four hauler trucks stand on the road with their hoods up. Raiders came by last night and shot the radiators. The next stop is a day away and nobody wants to walk it with the load left behind.",
         { "when": { "contested": "yes" }, "text": "Four hauler trucks stand on the road with their hoods up. They drove into the shelling over {sector} and got this far on what was left of the radiators." }
@@ -227,7 +227,7 @@ Every file in `Content/encounters/` is read, `_format.md` there is the guide for
     {
       "id": "hauler-yard", "title": "Hauler yard", "with": "haulers",
       "at": ["travel", "arrival"], "weight": 6,
-      "when": { "flags": ["helped-haulers"], "notFlags": ["robbed-haulers"] },
+      "when": { "flags": ["helped-haulers"], "notFlags": ["robbed-haulers"], "water": "no" },
       "text": [ "There is a hauler yard at the side of the road, with a crane and a welding shop. Word about the tow got here first, and the gate is already open." ],
       "choices": [
         { "text": "Let their welders at the worst unit", "when": { "damaged": "yes" }, "outcomes": [
@@ -240,7 +240,7 @@ Every file in `Content/encounters/` is read, `_format.md` there is the guide for
     {
       "id": "raider-toll", "title": "Road block", "with": "raiders",
       "at": "travel", "weight": 3,
-      "when": { "biome": "desert" },
+      "when": { "biome": "desert", "water": "no" },
       "text": [
         "Two armed cars are parked across the road and a third is up on the rocks. The raiders want 1,500 Scrip to move them.",
         { "when": { "flags": ["crossed-raiders"] }, "text": "Two armed cars are parked across the road. These raiders have heard about the walker that doesn't pay, and there are guns up on the rocks this time." }
@@ -262,13 +262,13 @@ Every file in `Content/encounters/` is read, `_format.md` there is the guide for
 
 The three above are in `Content/encounters/road.json`, whose wording counts. `EncounterFile` reads the folder, and `EncounterContent` rolls, shows and answers an encounter by an `EncounterSituation`. `OutfitEncounters` joins them to the outfit: `ActiveOutfit.Pass` rolls after each day, and while one waits no day passes and the accepted contract stays as it is. They come up only with `OutfitEncounters.RollsInPlay`, which the window switches on as the game starts (`EncounterScreen`), and only on days the player lets pass: `merc company wait`, `merc company next` and `merc contract day` pass theirs without any. `merc encounter` lists, forces and answers them, whatever the switch says.
 
-- **Conditions** are those of briefing lines (`FactCondition`) with the facts given from outside: `sector`, `biome`, `holder`, `contested`, `home`, and for the contract under way `employer`, `target`, `type` and `difficulty`; `damaged` (a unit below full hull); the ranges `day`, `scrip`, `ceiling` and `standing` by faction; `flags` and `notFlags`. A condition on the contract doesn't hold without one.
+- **Conditions** are those of briefing lines (`FactCondition`) with the facts given from outside: `sector`, `biome`, `holder`, `contested`, `home`, `water` (on a leg over water, where the sector is still the one it left), and for the contract under way `employer`, `target`, `type` and `difficulty`; `damaged` (a unit below full hull); the ranges `day`, `scrip`, `ceiling` and `standing` by faction; `flags` and `notFlags`. A condition on the contract doesn't hold without one.
 - **Placeholders** are those of briefings that have a value, and `{sector}`.
 - **Effects** are a fixed catalog, as with the base (D101): `days` (1 or 2 more on the trip, or passed at once), `scrip` (never below 0), `standing`, `repair` and `damage` (hull of the worst or of a random fit unit, never below 40%), `stock` (an item or a chassis piece), `offer` (one more on the board, within a day; on the next board while a contract is accepted, since settling it clears this one), `front` (one segment here, with a line in the news), `flag`. Each but a flag has a one-line text for the player made in Core.
 - **Flags** are declared with a sentence, kept with the day they were set, and an undeclared one is an error, so none is set that nothing can read. A flag can have `days` after which it lapses.
 - **Checks:** at least one choice without a condition, texts of at most 45 words (choices 40 letters), a chance of every outcome, known ids. The writing rules are those of `contracts/_format.md`, and three more: nobody has a name, a choice says what the outfit does and not what it gets, and an outcome is one or two sentences.
 - **Balance:** over all choices and outcomes an encounter is worth about nothing, and at most about 2,000 Scrip or two days either way.
-- **Size of the first set:** 25, eight of them read a flag: `road.json` and `country.json` (on the road), `water.json` (crossings), `front.json` (contested sectors) and `stops.json` (on board and at stops). In every sector at least three can come up at each of the three moments without a flag. With a rest of 60 days an outfit sees few of them twice in its first half year.
+- **Size of the first set:** 25, eight of them read a flag: `road.json` and `country.json` (on the road), `water.json` (crossings), `front.json` (contested sectors) and `stops.json` (on board and at stops). In every sector at least three can come up at each of the three moments without a flag, and on the water after leaving it. The crossings come up only there, and what needs land never does. With a rest of 60 days an outfit sees few of them twice in its first half year.
 
 ## Frontline contracts
 In a contested sector the outfit helps one side's own troops against the other. The type `frontline` is a ninth mission type, with a chip of its own on pin and row.

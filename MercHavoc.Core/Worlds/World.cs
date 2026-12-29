@@ -100,7 +100,7 @@ public sealed class World
             legs.Reverse();
         }
 
-        var stretches = legs.Select((leg, i) => new Way.Stretch([sectors[i].Stand, .. leg.PointsFrom(sectors[i]), sectors[i + 1].Stand], leg.Days)).ToList();
+        var stretches = legs.Select((leg, i) => new Way.Stretch([sectors[i].Stand, .. leg.PointsFrom(sectors[i]), sectors[i + 1].Stand], leg.Days, leg.Water)).ToList();
         if (stretches.Count == 0)
             stretches.Add(new Way.Stretch([from.Stand, end ?? to.Stand], 0));
         else if (end is { } place)

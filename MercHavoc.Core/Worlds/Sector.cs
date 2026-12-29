@@ -82,6 +82,9 @@ public sealed record Sector(
 /// <param name="Points">Its points between the two stands (<see cref="Sector.Stand" />), from the first to the second.</param>
 public sealed record WorldLeg(Sector From, Sector To, int Days, IReadOnlyList<MapPoint> Points)
 {
+    /// <summary>True when it leads over water, from shore to shore; a bridge is land.</summary>
+    public bool Water { get; init; }
+
     /// <summary>True when it starts or ends in <paramref name="sector" />.</summary>
     public bool Joins(Sector sector) => From.Id == sector.Id || To.Id == sector.Id;
 

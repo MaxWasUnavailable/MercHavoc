@@ -110,20 +110,34 @@ public class EncounterBalanceTests
     }
 
     [Test]
-    public void Shipped_ComeUpInEverySector_AtEveryMoment_WithoutAFlag()
+    public void Shipped_ComeUpInEverySector_AtEveryMoment_AndOnTheWater_WithoutAFlag()
     {
         var world = WorldFixtures.Shipped();
         var numbers = ContractFixtures.Shipped().Content!.Factions.ToDictionary(f => KnownFacts.Standing(f.Id), _ => 0);
         var counts =
-            from sector in world.Sectors
+            (from sector in world.Sectors
             let state = world.Founding[sector.Id]
             from moment in new[] { EncounterMoment.Travel, EncounterMoment.Arrival, EncounterMoment.Waiting }
+            from water in new[] { false, true }
+            where !water || moment == EncounterMoment.Travel && world.Legs.Any(leg => leg.Water && leg.Joins(sector))
             let facts = new Facts(new Dictionary<string, IReadOnlyList<string>>
             {
-                ["sector"] = [sector.Id], ["biome"] = [sector.Biome], ["holder"] = [state.Holder.Id], ["contested"] = [state.Contest != null ? "yes" : "no"]
+                ["sector"] = [sector.Id], ["biome"] = [sector.Biome], ["holder"] = [state.Holder.Id], ["contested"] = [state.Contest != null ? "yes" : "no"],
+                ["water"] = [water ? "yes" : "no"]
             }, numbers, [])
-            select (Where: $"{sector.Id}, {moment}", Count: Shipped().Count(e => e.At.Contains(moment) && e.When.Matches(facts)));
+            select (Where: $"{sector.Id}, {moment}{(water ? " on the water" : "")}", Count: Shipped().Count(e => e.At.Contains(moment) && e.When.Matches(facts)))).ToList();
+        foreach (var (where, count) in counts)
+            TestContext.Out.WriteLine($"{where}: {count}");
 
         counts.Where(c => c.Count < 3).Select(c => c.Where).Should().BeEmpty();
+    }
+
+    [Test]
+    public void Shipped_OnTheWater_AreTheCrossingsAndWhatHappensOnBoard()
+    {
+        var onTheRoad = Shipped().Where(e => e.At.Contains(EncounterMoment.Travel)).ToLookup(e => e.When.Values.TryGetValue("water", out var water) ? water.Single() : "both", e => e.Id);
+
+        onTheRoad["yes"].Should().BeEquivalentTo("red-lamp", "grounded-ferry", "ice-poles");
+        onTheRoad["both"].Should().BeEquivalentTo("frozen-crawler", "warm-crate", "three-drones");
     }
 }

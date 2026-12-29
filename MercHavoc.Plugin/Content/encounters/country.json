@@ -8,7 +8,7 @@
     {
       "id": "marked-bridge", "title": "Sixty Tonnes",
       "at": "travel", "weight": 3,
-      "when": { "sector": ["canyons", "foundry-belt", "far-shore"] },
+      "when": { "biome": "forest", "water": "no" },
       "text": [
         "The sign on the bridge says sixty tonnes, and the walker is a good deal over that. A farmer on this side says ore trucks have been crossing it for years. The ford is half a day upstream."
       ],
@@ -27,7 +27,7 @@
     {
       "id": "dry-well", "title": "Dry Well", "with": "holdouts",
       "at": "travel", "weight": 3,
-      "when": { "sector": ["open-dunes", "fortress-pass"] },
+      "when": { "biome": "desert", "water": "no" },
       "text": [
         "Some forty people and their goats are sitting round a well that ran dry this morning. The walker has full tanks, for the crew and for cooling the engines.",
         { "when": { "contested": "yes" }, "text": "Some forty people and their goats are sitting round a well that ran dry this morning. The road to the next one is being shelled. The walker has full tanks, for the crew and for cooling the engines." }
@@ -46,7 +46,7 @@
     {
       "id": "settlement-supper", "title": "Supper", "with": "holdouts",
       "at": ["travel", "arrival"], "weight": 6,
-      "when": { "flags": "helped-holdouts", "biome": ["forest", "desert", "city"] },
+      "when": { "flags": "helped-holdouts", "biome": ["forest", "desert", "city"], "water": "no" },
       "text": [
         "The next settlement has heard that the walker helped some of its people. There are tables out in the yard, and a boy on a bicycle has come to tell us that supper is at six."
       ],
@@ -64,7 +64,7 @@
     {
       "id": "raider-jack", "title": "Flat Tyre", "with": "raiders",
       "at": "travel", "weight": 3,
-      "when": { "sector": ["canyons", "foundry-belt", "open-dunes", "fortress-pass"], "holder": ["militia", "coalition", "uee"] },
+      "when": { "sector": ["militia-hq", "canyons", "outskirts", "foundry-belt", "open-dunes", "fortress-pass", "copper-flats"], "holder": ["militia", "coalition", "uee"], "water": "no" },
       "text": [
         "A raider car is standing on the road on three wheels. The five raiders round it have a spare but no jack, and they've put their guns on the bonnet where we can see them."
       ],
@@ -83,7 +83,7 @@
     {
       "id": "raider-mines", "title": "Mines on the Road", "with": "raiders",
       "at": "travel", "weight": 6,
-      "when": { "flags": "helped-raiders", "sector": ["canyons", "foundry-belt", "open-dunes", "fortress-pass"] },
+      "when": { "flags": "helped-raiders", "sector": ["militia-hq", "canyons", "outskirts", "foundry-belt", "open-dunes", "fortress-pass", "copper-flats"], "water": "no" },
       "text": [
         "A raider is standing on the roof of a car, waving a shirt at us. The road is mined from here to the next bend. They offer to lead us round, because our crane once lifted a car for them."
       ],
@@ -104,7 +104,7 @@
     {
       "id": "hauler-barrier", "title": "Name on the Barrier", "with": "haulers",
       "at": ["travel", "arrival"], "weight": 6,
-      "when": { "flags": "robbed-haulers", "biome": ["forest", "desert", "city"] },
+      "when": { "flags": "robbed-haulers", "biome": ["forest", "desert", "city"], "water": "no" },
       "text": [
         "A barrier comes down in front of the walker at a hauler yard. The name on our hull is painted across it in red letters, with the load we took off their trucks listed underneath."
       ],
@@ -123,7 +123,7 @@
     {
       "id": "tram-wires", "title": "Tram Wires", "with": "uee",
       "at": ["travel", "arrival"], "weight": 6,
-      "when": { "sector": "southern-district", "holder": "uee" },
+      "when": { "biome": "city", "holder": "uee", "water": "no" },
       "text": [
         "The tram wires over the avenue hang a little lower than the top of the walker. They're live, and the UEE officer at the corner would like them to stay up. There's a tram due in four minutes."
       ],
@@ -143,7 +143,7 @@
     {
       "id": "fresh-road", "title": "Fresh Road", "with": "hive-industrial",
       "at": ["travel", "arrival"], "weight": 5,
-      "when": { "sector": ["canyons", "foundry-belt", "far-shore", "open-dunes", "fortress-pass", "southern-district"], "holder": "hive" },
+      "when": { "biome": ["forest", "desert", "city"], "holder": "hive", "water": "no" },
       "text": [
         "HIVE machines are laying a new road, and they've done two kilometres since yesterday. None of them looks up at the walker. The only way on is over the part that's still wet."
       ],
