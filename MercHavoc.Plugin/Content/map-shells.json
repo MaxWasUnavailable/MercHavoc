@@ -7,6 +7,7 @@
     "Marauder": { "size": [7.5, 3.9], "parts": ["Torso", "Turret", "LegTarget_1", "LegTarget_2", "LegTarget_3", "LegTarget_4", "Limb1", "Limb2", "Limb3", "Limb4"] },
     "Mathilde": { "size": [8.1, 4.3], "parts": ["TrackLeft", "TrackRight", "Turret", "Cupola", "DozerBlade", "DozerObject"] },
     "Mathilde-H": { "size": [8, 4.3], "parts": ["TrackLeft", "TrackRight", "RocketTurret", "Turret", "DozerBlade", "DozerObject"] },
+    "Photon": { "size": [6.1, 2.9], "parts": ["Body", "LowerBody", "Torso", "ChassisSprite", "TurretMount 0", "TurretMount"] },
     "Raider LT": { "size": [6.3, 3.4], "parts": ["TrackLeft", "TrackRight", "Turret", "Turret-Cupola"] },
     "Tortoise-C1b": { "size": [11.6, 5.8], "parts": ["Torso", "TurretMount 0", "TurretMount 2", "TurretMount 3", "AblativeArmor_Left", "AblativeArmor_Right", "Limb1", "Limb2", "Limb3", "Limb4"] }
   },
@@ -233,6 +234,43 @@
         "Tile_Industrial_FactoryFloor",
         "Tile_Industrial_HazardStripe_Large2",
         "Tile_Industrial_Road"
+      ]
+    },
+    "M_MegaCity_Grid": {
+      "pieces": {
+        "Destructible_MegaCity_10x10_House_A": [20.3, 20.8],
+        "Destructible_MegaCity_10x10_House_L_A": [20.7, 20],
+        "Destructible_MegaCity_10x10_House_L_B": [20, 20.2],
+        "Destructible_MegaCity_10x10_House_L_C": [20.3, 21.4],
+        "Destructible_MegaCity_10x15_Apartments_A": [21.2, 31.3],
+        "Destructible_MegaCity_10x5_House_A": [10.5, 20.5],
+        "Destructible_MegaCity_10x5_Store_A": [10.9, 20.2],
+        "Destructible_MegaCity_4x4_Kiosk": [7.6, 8],
+        "Destructible_MegaCity_4x4_Kiosk 1 A": [7.9, 7.7],
+        "Destructible_MegaCity_4x4_Kiosk_A": [6, 7.2],
+        "Destructible_MegaCity_4x4_Kiosk_B": [7.5, 8],
+        "Destructible_MegaCity_5x10_LineHouse_A": [10.6, 21.1],
+        "Destructible_MegaCity_5x10_LineHouse_C": [10.3, 20],
+        "Destructible_MegaCity_5x5_CornerStore_A": [10.7, 10],
+        "Destructible_MegaCity_Wall_Big_Corner_5x5": [9.8, 9.7],
+        "Destructible_MegaCity_Wall_Big_End_5x5": [9.8, 8],
+        "Destructible_MegaCity_Wall_Big_Straight_10x5": [20, 8],
+        "Destructible_MegaCity_Wall_Big_Straight_5x5": [10, 8],
+        "Destructible_MegaCity_Wall_Small_Straight_5x1": [10, 1.5],
+        "Megacity_Vehicles_Taxi": [],
+        "O_Town_AdvertisingSign_Medium": [],
+        "O_Town_AdvertisingSign_Rotating": [],
+        "Sign_Megacity_4x2_ALERT_Evacuation": [],
+        "Sign_Megacity_4x2_ALERT_Quarantine": [],
+        "Sign_Megacity_4x2_MechBurgers": [],
+        "Sign_Megacity_4x2_TaxiPoint": []
+      },
+      "lines": [
+        "Line Shape#FCEA10"
+      ],
+      "tiles": [
+        "BuildingTileSheet_1",
+        "GrayScaleBuilding_0"
       ]
     }
   }

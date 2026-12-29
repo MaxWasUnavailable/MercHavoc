@@ -145,6 +145,7 @@
     {
       "id": "grand-harbour", "name": "Grand Harbour", "biome": "city", "holder": "uee", "home": true,
       "areas": [[1029, 465], [1197, 480], [991, 510]], "label": [1197, 490], "stand": [1080, 395],
+      "places": [{ "layout": "ropewalk", "at": [1080, 470] }],
       "market": { "slots": { "units": 7, "weapons": 6, "pieces": 1 }, "weights": { "Experimental": 2, "Hover": 2, "Power": 3 } }
     },
     {
