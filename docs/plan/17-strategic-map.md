@@ -292,10 +292,11 @@ A bonus objective is to keep at least half of the allies. Their loss fails nothi
 - **They push on their own** (`AllyPush` in Core): their leader is an object that goes from point to point along the pathfinding grid. It moves while half of them are within 25 of it and none is fighting, or once a fight has lasted 40 seconds. It leaves the first point after 20 seconds or once the player's unit has gone 15, and any other only once the stage of the next has begun and the player's unit is within 90. So they wait at the gate for the outfit.
 - **Orders:** `Engage` while it drives, `Follow` while it stands, so they fire at what they see and don't chase it past a point. They engage only what they see (60), and go back to the leader when a fight draws them more than 45 from it (`AlliedBehaviour`).
 - They deal the share of damage their faction's vehicles deal as enemies (D52, `AiVehicle.ScaleDamage`), so they aren't better than what they fight, and the enemy's budget is 60% larger than the difficulty's (`budgetFactor` of the recipe).
+- **The enemy's force size (D40) counts as well**, for HIVE as for anyone, so that a frontline contract keeps D52's relation between HIVE and human enemies. The threat HIVE fields, start and reinforcements together, as a multiple of what the Militia, the UEE and the Coalition field on average (300 forces each, difficulty 3 to 8): 1.41 to 1.60 for Industrial and 1.54 to 1.77 for Haven in `front-attack` and `front-defence`, 1.36 to 1.82 and 1.61 to 1.97 in `garrison`, `picketed`, `dug-in`, `counterattack`, `waves`, `hunters`, `marks`, `cut-off` and `assassination`.
 - They are no squadmates: no order row, no repair, no loss for the outfit. They have a mark on the tac map and the radar and are left out of squad orders. A notice names one that is lost.
 - With more units on the map than any contract today, the living cap (`LivingCap`) counts allies too, and a frontline contract has to pass the profile (D90).
 
-**Tried** *[game]*: on Dune Compound, Militia against HIVE Industrial, the player's unit idle, assembly (306, 46), gate (318, 226), yard (318, 300). In all ten runs the allies stood at the gate after 80 to 240 seconds and none drove into the yard. What was left of the enemy's start then:
+**Tried** *[game]* at a force size of 1 and the game's damage for HIVE's weapons: on Dune Compound, Militia against HIVE Industrial, the player's unit idle, assembly (306, 46), gate (318, 226), yard (318, 300). In all ten runs the allies stood at the gate after 80 to 240 seconds and none drove into the yard. What was left of the enemy's start then:
 
 | Allies | Enemy | Difficulty 2 | 5 | 8 |
 |---|---|---|---|---|
@@ -306,9 +307,9 @@ A bonus objective is to keep at least half of the allies. Their loss fails nothi
 
 So the damage factor alone isn't enough: a start placed at the objectives comes out to meet the allies and loses. One spread over the sectors keeps some of the yard's units there, and what comes with the second stage has to make up the rest. At a share of 0.25 there were only two allies.
 
-With the shipped recipes and an idle player's unit *[game]*: in the attack at difficulty 6 the allies stood at the gate after 99 seconds, and the last of three was lost after 243. In the defence at difficulty 6, with the stacks still beside the tanks, the allies alone lost the second stack to HIVE after 145 seconds.
+With the shipped content and an idle player's unit *[game]*, the allies don't reach the gate: in the attack at difficulty 5 all three were lost on the way within 75 seconds, against HIVE Industrial (17 units, 5 of them destroyed) as against the Coalition (4 units, 1 destroyed).
 
-With a squad that fights *[game]*: the defence against HIVE held at difficulty 3 (two units) and 7 (four), with at most 238 damage to the stacks and no ally lost. The attack was won against the Coalition at 6 (three units) in 111 seconds with one of three allies lost.
+With a squad that fights *[game]*, both against HIVE Industrial: the attack at difficulty 5 (a Conqueror HBT, a Lancer and a Badger, with pilots) had the gate after about 55 seconds and was won after 129, with the allies in the yard and none lost. The defence at 4 (three Badgers) held with one of the three stacks lost. The squad met the enemy outside the yard, so the allies at its far end fired two shots.
 
 **Maps:** the two front line maps are made for it. Dune Compound (Open Dunes), Forest Factory (Foundry Belt), PMO OS-4 (Outskirts), Canyon Checkpoint (Canyons), Barbican and Zwinger (Fortress Pass), Grid Gates (Southern District), Frozen Wastes (its sector) and Holloway (Far Shore) carry one as they are. So every sector that can be contested has one, as made and turned.
 
