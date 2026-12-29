@@ -241,8 +241,8 @@
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 2, "basePay": 5000,
       "briefing": [
-        "{target.short} {target:has|have} sent a buyer to the market in {map}, with enough guards to keep everybody else out. The last guns sold there were used on {employer.short}. Kill the buyer and the guards.",
-        "The stallholders in {map} were told to stay at home today, because {target.short} {target:is|are} buying guns in the market. {employer.short} {employer:wants|want} the buyer dead, and the guards too. The market has five ways in."
+        "{target.short} {target:has|have} sent buyers to the market in {map}, with enough guards to keep everybody else out. The last guns sold there were used on {employer.short}. Kill the buyers and the guards.",
+        "The stallholders in {map} were told to stay at home today, because {target.short} {target:is|are} buying guns in the market. {employer.short} {employer:wants|want} the buyers dead, and the guards too. The market has five ways in."
       ]
     }
   ]
