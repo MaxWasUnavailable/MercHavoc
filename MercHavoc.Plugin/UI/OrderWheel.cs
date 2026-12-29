@@ -12,7 +12,6 @@ using MercHavoc.Core.Squads;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.UI.Native;
-using UI.TacMap;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;

@@ -33,7 +33,7 @@ internal static class TacMapWindow
     private static TacMapHandler? _map;
     private static RectTransform? _legend;
     private static float? _scale;
-    private static (int Width, int Height) _screen;
+    private static (int Width, int Height, float Canvas) _screen;
     private static MapView? _view;
     private static int _viewFrame = -1;
 
@@ -77,17 +77,20 @@ internal static class TacMapWindow
     {
         if (map._mapImage == null || map._mapImage.sprite == null || _legend == null)
             return null;
-        if (_screen != (Screen.width, Screen.height))
+        if (_screen != ScreenNow(_legend))
             Fit(map);
         return new MapView(HudPanels.BoxOf(map._mapImage.rectTransform), map._mapImage.sprite.textureRect.width, HudPanels.BoxOf(_legend));
     }
+
+    // The canvas follows a new resolution a moment later, so its own scale counts too.
+    private static (int, int, float) ScreenNow(Transform part) => (Screen.width, Screen.height, part.lossyScale.x);
 
     private static void Fit(TacMapHandler map)
     {
         var window = map._resizeTransform;
         if (window == null || map._mapImage == null || map._mapImage.sprite == null || _legend == null)
             return;
-        _screen = (Screen.width, Screen.height);
+        _screen = ScreenNow(_legend);
         var size = map._mapImage.sprite.textureRect.size;
         var (box, legend) = (HudPanels.BoxOf(window), HudPanels.BoxOf(_legend));
         var fit = TacMapLayout.Fit(size.x, size.y, box.X - legend.X, Screen.width * MenuStyle.ReferenceHeight / Screen.height);

@@ -24,7 +24,7 @@ public class TacMapLayoutTests
     [Test]
     public void Fit_DrawsASmallMapNoLargerThanTheMostAndInTheMiddle()
     {
-        var fit = TacMapLayout.Fit(350, 250, Legend, 1920);
+        var fit = TacMapLayout.Fit(350, 200, Legend, 1920);
 
         fit.Scale.Should().Be(TacMapLayout.MostScale);
         var left = fit.X - (SquadStripLayout.Margin + SquadStripLayout.Width);
@@ -36,7 +36,18 @@ public class TacMapLayoutTests
     public void Fit_GoesAboveTheUsualTopOnlyForAMapTooTallForIt()
     {
         TacMapLayout.Fit(550, 200, Legend, 1920).Y.Should().Be(TacMapLayout.UsualTop);
+        TacMapLayout.Fit(400, 400, Legend, 1920).Y.Should().BeApproximately(TacMapLayout.UsualTop, 0.01);
         TacMapLayout.Fit(700, 700, Legend, 1920).Y.Should().BeLessThan(TacMapLayout.UsualTop).And.BeGreaterThan(40, "the contract tab hangs from the top");
+    }
+
+    [Test]
+    public void Fit_KeepsATallMapClearOfTheCommsBoxWhereTheStripLetsIt()
+    {
+        var narrow = TacMapLayout.Fit(400, 700, Legend, 1920);
+        var wide = TacMapLayout.Fit(700, 700, Legend, 1920);
+
+        (narrow.X + Legend + 400 * narrow.Scale).Should().BeLessThanOrEqualTo(1920 - TacMapLayout.CommsSide);
+        wide.X.Should().Be(SquadStripLayout.Margin + SquadStripLayout.Width + TacMapLayout.StripGap);
     }
 
     [Test]

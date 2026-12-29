@@ -94,9 +94,6 @@ internal abstract class OrderMarkers(MarkerSizes sizes)
     /// <summary>Draws a stretch of a way straight from <paramref name="from" /> to <paramref name="to" />.</summary>
     protected static void Dashes(HudShapes.Batch shapes, Vector2 from, Vector2 to) => shapes.Dashes(from, to, Dash, Gap, Thin, Route);
 
-    /// <summary>Draws a dash of a way.</summary>
-    protected static void DashOf(HudShapes.Batch shapes, Vector2 from, Vector2 to) => shapes.Line(from, to, Thin, Route);
-
     private void Order(HudShapes.Batch shapes, IOrderView view, int unitId, AiVehicle ally)
     {
         var order = ally.Given;

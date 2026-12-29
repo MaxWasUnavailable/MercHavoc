@@ -22,6 +22,8 @@ internal sealed class MapMarkers() : OrderMarkers(new MarkerSizes(6f, 9f, 28f, 9
     private const float NumberHeight = 16f;
     private const float Dash = 6f;
     private const float Gap = 5f;
+    private const float DashWidth = 1.5f;
+    private const float DashEdge = 3.5f;
 
     private readonly UnitRoutes _routes = new();
     private readonly List<ScreenBox> _taken = [];
@@ -72,7 +74,9 @@ internal sealed class MapMarkers() : OrderMarkers(new MarkerSizes(6f, 9f, 28f, 9
         _dashes.Clear();
         RouteLine.Dashes(_way, Dash, Gap, Dot, Sizes.Radius, _dashes);
         foreach (var (from, to) in _dashes)
-            DashOf(shapes, new Vector2(from.X, from.Y), new Vector2(to.X, to.Y));
+            shapes.Line(new Vector2(from.X, from.Y), new Vector2(to.X, to.Y), DashEdge, HudPaint.Outline);
+        foreach (var (from, to) in _dashes)
+            shapes.Line(new Vector2(from.X, from.Y), new Vector2(to.X, to.Y), DashWidth, Color.white);
     }
 
     /// <inheritdoc />
