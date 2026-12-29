@@ -110,7 +110,7 @@ public sealed class Squad
     /// </summary>
     /// <remarks>
     ///     <para>
-    ///         The deployed squadmates take the slots the contract has, empty ones too; the units and pilots of the slots it
+    ///         The deployed squadmates take the slots the contract has; a full one closes the gaps between them. The units and pilots of the slots it
     ///         doesn't have stay. A unit or pilot deployed from one of those slots swaps places with the one it replaces.
     ///     </para>
     ///     <para>
