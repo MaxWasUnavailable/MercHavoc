@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using Combat;
 using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Gunnery;
@@ -35,8 +34,7 @@ internal sealed record TacticsRun(IReadOnlyList<Variant> Squad, IReadOnlyList<st
 ///     destroyed or the time is up, the time to the first kill (all the time a fight may take without one), the kills, the damage dealt and lost, the changes of target per member and minute,
 ///     the mean distance from the target, the part of the time a member fires from outside 60 degrees of the way its target
 ///     faces, the parts it fires on the player's target and on the toughest foe, the shots without a foe in sight, the furthest a member gets
-///     from the place it holds (from the player on other orders), the time to the first shot and the part of the time before the foes come that a member's
-///     first weapon points away from them. It reports each pilot's means with their errors.
+///     from the place it holds (from the player's place on other orders) and the time to the first shot. It reports each pilot's means with their errors.
 /// </summary>
 internal sealed class TacticsBench : MonoBehaviour
 {
@@ -50,10 +48,13 @@ internal sealed class TacticsBench : MonoBehaviour
     private const float Lead = 4f;
     private const float Hidden = 4f;
 
+    // How far the player walks before the foes come.
+    private const float Walk = 20f;
+
     private static readonly string[] Measures =
     [
         "fight s", "first kill s", "kills", "dealt", "lost", "members lost", "switches/min", "distance", "off its front",
-        "on player's target", "on toughest", "shots unseen", "furthest", "first shot s", "aims back"
+        "on player's target", "on toughest", "shots unseen", "furthest", "first shot s"
     ];
 
     private static TacticsBench? _instance;
@@ -80,8 +81,6 @@ internal sealed class TacticsBench : MonoBehaviour
     private int _shots;
     private float _furthest;
     private float? _firstShot;
-    private float _idle;
-    private float _back;
 
     private bool Done => _fight >= _run.Passes * _run.Pilots.Count;
 
@@ -109,7 +108,9 @@ internal sealed class TacticsBench : MonoBehaviour
     {
         if (Done || PlayerUnit.Body() is not { } player)
             return;
-        player.position = _run.At;
+        // The player comes toward the foes' side at first, so that the squad's front is that way.
+        var walk = _squad.Count == 0 || _foesCame ? 0f : Mathf.Clamp01((_startedAt - Lead / 2f - Time.time) / (Lead / 2f));
+        player.position = _run.At - new Vector2(0f, Walk * walk);
         player.linearVelocity = Vector2.zero;
         if (Time.time < _nextAt)
             return;
@@ -122,7 +123,6 @@ internal sealed class TacticsBench : MonoBehaviour
 
         if (!_foesCame)
         {
-            WatchIdle();
             if (Time.time >= _startedAt)
                 SpawnFoes();
             return;
@@ -138,8 +138,7 @@ internal sealed class TacticsBench : MonoBehaviour
         if (!_fights.TryGetValue(Pilot.Name, out var fights))
             _fights[Pilot.Name] = fights = [];
         fights.Add([time, _firstKill ?? _run.Seconds, _foes.Count(foe => foe.IsDown), _foes.Sum(foe => foe.Lost), _squad.Sum(Lost), _squad.Count(member => member.IsDestroyed),
-            _switches * 60f / most, _distance / most, _offFront / most, _onPlayers / most, _onToughest / most, _unseen, _furthest, _firstShot ?? _run.Seconds,
-            _back / Mathf.Max(_idle, 0.01f)]);
+            _switches * 60f / most, _distance / most, _offFront / most, _onPlayers / most, _onToughest / most, _unseen, _furthest, _firstShot ?? _run.Seconds]);
         Clear();
         _nextAt = Time.time + Pause;
     }
@@ -166,7 +165,7 @@ internal sealed class TacticsBench : MonoBehaviour
         _startedAt = Time.time + Lead;
         _foesCame = false;
         _firstKill = _firstShot = null;
-        _engaged = _distance = _offFront = _onPlayers = _onToughest = _furthest = _idle = _back = 0f;
+        _engaged = _distance = _offFront = _onPlayers = _onToughest = _furthest = 0f;
         _switches = _unseen = 0;
     }
 
@@ -176,19 +175,6 @@ internal sealed class TacticsBench : MonoBehaviour
         for (var i = 0; i < _run.Count; i++)
             _foes.AddRange(Foe.Spawn(_run.Foes[i % _run.Foes.Count], _run.At + new Vector2(Beside(i, _run.Count), _run.Distance)));
         _shots = _squad.Sum(member => member.Shots);
-    }
-
-    private void WatchIdle()
-    {
-        foreach (var member in _squad)
-        {
-            var weapon = member.GetComponentInChildren<PlayerWeaponHandler>();
-            if (weapon == null || Time.time < _startedAt - Lead / 2f)
-                continue;
-            _idle += Time.deltaTime;
-            if (weapon.transform.right.y < 0f)
-                _back += Time.deltaTime;
-        }
     }
 
     private void WatchHabits()

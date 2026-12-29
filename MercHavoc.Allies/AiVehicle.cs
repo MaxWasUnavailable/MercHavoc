@@ -443,6 +443,9 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>True when the vehicle is a member of a squad: of the player's side, following a vehicle, and not in its rear block.</summary>
     public bool InSquad => !Rear && AiSquads.Of(this) != null;
 
+    /// <summary>The way the formation of the vehicle's squad faces; null outside a squad.</summary>
+    public Vector2? SquadFacing => AiSquads.Of(this) is { } squad ? AiSquads.Unity(squad.Front.Facing) : null;
+
     /// <summary>Where the vehicle drives to; null while it stands.</summary>
     public Vector2? Goal => _goal;
 

@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A squadmate shoots as well as its pilot's Gunnery.
 - In a fight a squadmate moves as well as its pilot's Piloting: sidestepping under fire, shielding a damaged arm or rolling, and dodging slow shots.
 - A squadmate picks its fights by its pilot's Tactics: finishing a target, keeping to its weapons' best range, and aiming at weak spots.
+- Each pilot has a habit you can see in the field: shooting at your target, picking the toughest enemy, firing on at one that ducked out of sight, watching the rear, or bailing out more often.
 - The squad strip shows each squadmate's pilot.
 - A pilot whose unit is destroyed bails out or is killed: a 20% chance in a completed contract, 40% in any other, half that for a pilot with Gets Out.
 - The mission's end screen and the after-action report show what became of each pilot. Skill points can be spent in the report.

@@ -251,7 +251,7 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 - **Weak spot** (level 4): it aims at what brings the target down: an essential component of a HIVE unit's `CoreComponent`, or a vehicle's hull rather than an arm.
 - **What it leaves alone:** the target of a Focus Fire or Flank order and the places those give, every place of Follow, Hold, Take Position and Guard, and where the Defensive and Evasive stances stand (`Footing.Line`, `Footing.StandOff`). On Aggressive it goes no further off than without tactics. A place is only used when the vehicle reaches it, sees the target from it and keeps its room from its squad's vehicles, and never in or across the player's fire lane.
 
-`merc-tactics fight <variant>[,<variant>...] <foes> <count> <x> <y> <distance> <seconds> <passes> <level> ...` measures it, after `pathing bench clear`: a squad on Engage beside the player's unit, which doesn't fire, against foes that attack it, a variant or `hive:<unit group>`. The levels take turns.
+`merc-tactics fight <variant>[,<variant>...] <foes>[,<foes>...] <count> <x> <y> <distance> <seconds> <passes> <level>[:<habit>] ... [order:<engage|follow|hold|guard>] [hides]` measures it, after `pathing bench clear`: a squad on Engage, or another order, beside the player's unit, which doesn't fire but counts as firing at the foe furthest off, against foes that come 4 s later and attack it, a variant or `hive:<unit group>`, or several in turn. With `hides` foe vehicles are out of sight, and can't be hurt, 4 s of every 8. The levels take turns, each with a habit if named.
 
 *(In game, Practise Area, `merc-tactics fight badger-e4,ht-c32-p2,badger-r3 <foes> <count> 40 60 70 60 <passes> <level> ...`, gunnery 3, mean per fight with its error; a fight without a kill counts as 60 s to the first. The level 4 row against Wardens was measured with level 4 also choosing the side of a HIVE unit it attacked from; its members were off the target's front (more than 60°) 3% of the time, against 2% at level 3:)*
 
@@ -321,8 +321,41 @@ A pilot has one. `HabitBook` holds them; content names a habit and picks an effe
 
 | Habit | Kind | Effect |
 |---|---|---|
-| Follows Your Fire | `followFire` | The pilot shoots at what the player shoots at |
+| Follows Your Fire | `followFire` | The next target is the opponent the player fires at, or fired at in the last 3 s (`PlayerFire`: the one nearest the point aimed at, within 6) |
+| Picks the Big Ones | `pickToughest` | The next target is the opponent in sight that can take the most when whole, none when all are within a tenth of each other (`Toughest`) |
+| Keeps Shooting | `fireOn` | Fires for `seconds` (3) at where its target went out of sight, unless that was destroyed (`LostTarget`) |
+| Watches the Rear | `watchRear` | Aims away from the squad's front while it knows of no opponent |
 | Gets Out | `bailOut` | The chance of being killed is multiplied by `killed`, 0.5 |
+
+The driver's part is `AiVehicle.Habit`, a `DrivingHabit` (Common, `Tactics/`) that `Habitual` carries out; `PilotDriving.Driving` makes it from the content's effect. A pilot whose habit content no longer has drives without one.
+
+- **No habit moves a vehicle.** They change only what it aims and fires at.
+- **Orders first:** the target of a Focus Fire or Flank order stays the target, and a vehicle at its place in a position or by a ward faces as that has it.
+- **Tactics next:** a pilot at level 2 or above finishes the target they have, and the habit picks the one after it, in place of the most worn. At level 1 they turn to the habit's pick at once.
+- **Something dangerous:** a pick is passed over for an opponent that has come within 20 and is less than half as far as the pick, by the rule for finishing a target (`TargetKept`), at every level.
+
+*(In game, Practise Area, `merc-tactics fight badger-e4,ht-c32-p2,badger-r3 scout-car-s1,scout-car-s1,scout-car-s1,conqueror-hbt-t1 4 40 60 60 40 5 ...` on Engage, 3 or 4 fights each, all four foes destroyed in every one; the tank is also the player's target until it is destroyed:)*
+
+| Tactics, habit | On the player's target | On the toughest foe | First kill, s | Fight, s | Squad's loss |
+|---|---|---|---|---|---|
+| 1 | 67% | 67% | 2.9 ±0.2 | 10.5 ±0.1 | 310 ±12 |
+| 1, Follows Your Fire | 88% | 74% | 6.7 ±0.3 | 10.0 ±0.1 | 486 ±57 |
+| 1, Picks the Big Ones | 71% | 71% | 6.7 ±0.1 | 10.1 ±0.2 | 432 ±46 |
+| 2 | 60% | 61% | 2.8 ±0.1 | 10.2 ±0.5 | 465 ±30 |
+| 2, Follows Your Fire | 79% | 79% | 1.6 ±0.1 | 11.4 ±0.2 | 326 ±40 |
+| 2, Picks the Big Ones | 74% | 74% | 3.4 ±0.2 | 9.2 ±0.1 | 415 ±38 |
+
+*(The same foes at 45 with `hides`, at Tactics 1, one or two fights each, so only the first four columns tell anything: with Follows Your Fire the part on the player's target, with Picks the Big Ones the part on the toughest foe and the first kill, with Keeps Shooting the shots without a foe in sight.)*
+
+| Order | On the player's target, without and with | On the toughest, without and with | First kill, without and with Picks the Big Ones, s | Shots without a foe in sight, without and with |
+|---|---|---|---|---|
+| Hold | 52%, 90% | 52%, 78% | 2.3, 10.5 | 0, 53 |
+| Follow | 53%, 91% | 54%, 92% | 5.4, 9.9 | 0, 41 |
+| Guard | 49%, 95% | 52%, 91% | 2.8, 10.0 | 0, 22 |
+
+- **Going for the tough one first costs the squad** at Tactics 1, where three cars go on firing at it meanwhile: a loss of 432 to 486 against 310. At Tactics 2 neither habit costs anything that stands out from the spread.
+- Watches the Rear shows on Follow once the player has stopped: all three members aim back past the player, where those without it aim ahead or to the side. The first shot at a foe came no later with it (0.5 s).
+- Keeps Shooting is not measured for what an emptied magazine costs when the foe comes back.
 
 ### Rules
 - **Skill points** (`Pilot.RecordContract`): each contract flown counts, and a completed one is a step to the next point, which takes `contractsPerPoint` (1) contracts per point the pilot has, unspent ones included. `Company.Improve` spends one on a skill; it is refused without a point and at level 4.

@@ -47,7 +47,7 @@ internal sealed class Habitual(AiVehicle vehicle, DrivingHabit habit)
     public Vector2? FiresAt => habit is FiresOn { Seconds: var seconds } && _lost.At(Time.time, seconds) is { } at ? AiSquads.Unity(at) : null;
 
     /// <summary>The way the pilot aims while there is no opponent, away from the front of their squad; null for as it is.</summary>
-    public Vector2? IdleWay => habit is WatchesRear && AiSquads.Of(vehicle) is { } squad ? -AiSquads.Unity(squad.Front.Facing) : null;
+    public Vector2? IdleWay => habit is WatchesRear ? -vehicle.SquadFacing : null;
 
     private Collider2D? ToughestOf(IReadOnlyList<Collider2D> seen)
     {
