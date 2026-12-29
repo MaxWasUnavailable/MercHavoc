@@ -13,7 +13,7 @@ Run a company of mech pilots: take contracts, keep your units patched up between
 - Permadeath for totaled units, and salvage whose chassis pieces you assemble into new units.
 - Named chassis variants and weapon variants with traits, jams and heat.
 - Factions with their own units, fighting ranges and grudges.
-- AI squadmates with orders, and pilots to hire who get better with every completed contract and can be killed.
+- AI squadmates with orders, and pilots to hire who get better by completing contracts and can be killed.
 - Comms from your base and your employers.
 
 Planned: regional markets, world events and a campaign layer.
