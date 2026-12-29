@@ -187,6 +187,12 @@ internal static class ContractFixtures
         return file;
     }
 
+    /// <summary>The templates of the array <paramref name="templates" />, with the shipped settings, factions, maps and world.</summary>
+    public static ContractFile OnShippedMaps(string templates) =>
+        ContractFile.Parse(("contracts.json", File.ReadAllText(ContentPath("contracts.json"))),
+            [("templates.json", $"{{ \"schemaVersion\": {ContractFile.TemplatesSchemaVersion}, \"templates\": {templates} }}")],
+            FactionFixtures.ShippedFactions(), Words, MapFixtures.Shipped().Layouts, WorldFixtures.Shipped());
+
     private static string ContentPath(string name) => Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", name);
 
     public static Company Company(int funds = 10000) =>

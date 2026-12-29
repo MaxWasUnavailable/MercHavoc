@@ -119,11 +119,13 @@ public sealed class ContractFile
         var board = new BoardRules(file.Board.Rings.Select(r => new BoardRing(r.Offers, r.Days)).ToList(), file.Board.RenewDays);
         if (file.Board.Weights is { } weights)
             board = board with { Weights = new BoardWeights(weights.Holder, weights.Attacker, weights.Target) };
+        if (file.Board.Frontline is { } frontline)
+            board = board with { Frontline = new BoardFrontline(frontline.Offers, frontline.Days) };
         errors.AddRange(board.Problems());
         var pay = new PayScale(file.Pay.PerDifficulty, file.Pay.BonusPerObjective, file.Pay.RoundTo, Range(file.Pay.SalvageSharePercent))
-            { ShareFactor = file.Pay.ShareFactor, RestFactor = file.Pay.RestFactor, ContestedFactor = file.Pay.ContestedFactor };
-        if (pay.ContestedFactor <= 0)
-            errors.Add("pay.contestedFactor must be above 0");
+            { ShareFactor = file.Pay.ShareFactor, RestFactor = file.Pay.RestFactor, ContestedFactor = file.Pay.ContestedFactor, FrontlineFactor = file.Pay.FrontlineFactor };
+        if (pay.ContestedFactor <= 0 || pay.FrontlineFactor <= 0)
+            errors.Add("pay.contestedFactor and pay.frontlineFactor must be above 0");
         if (pay.ShareFactor is <= 0 or > 1 || pay.RestFactor < 0)
             errors.Add("pay.shareFactor must be above 0 and at most 1, and pay.restFactor can't be negative");
         if (pay.PerDifficulty < 0 || pay.BonusPerObjective < 0 || pay.RoundTo < 1)
@@ -353,6 +355,8 @@ public sealed class ContractFile
             yield return $"needs a type: {string.Join(", ", ContractTemplate.MissionTypes)}";
         else if (!ContractTemplate.MissionTypes.Contains(template.Type))
             yield return $"unknown type '{template.Type}'; expected {string.Join(", ", ContractTemplate.MissionTypes)}";
+        foreach (var problem in CheckAllies(template, factions))
+            yield return problem;
         if (template.Recipe == "")
             yield return "recipe can't be empty; leave it out for the type's";
         if (template.AsMade != null && string.IsNullOrWhiteSpace(template.AsMade))
@@ -414,6 +418,36 @@ public sealed class ContractFile
             yield return "timeLimitMinutes must be a range from at least 1";
         if (template.BasePay < 0)
             yield return "basePay can't be negative";
+    }
+
+    // A frontline template has allies, from employers with vehicles of their own, and a way of points no longer than its stages.
+    private static IEnumerable<string> CheckAllies(ContractTemplate template, IReadOnlyList<Faction> factions)
+    {
+        var counting = template.Objectives.Where(o => o.Spec?.Kind == ObjectiveKind.Allies).ToList();
+        if (template.Allies is not { } allies)
+        {
+            if (template.Type == ContractTemplate.FrontlineType)
+                yield return "a frontline contract needs allies";
+            foreach (var objective in counting)
+                yield return $"objective '{objective.Id}': the template has no allies to bring through";
+            yield break;
+        }
+
+        if (template.Type != ContractTemplate.FrontlineType)
+            yield return "only a frontline contract has allies";
+        if (allies.Share is <= 0 or > 1)
+            yield return "allies: share must be above 0 and at most 1";
+        if (allies.Count.Min < 1 || allies.Count.Max > AllyTerms.MaxCount || allies.Count.Min > allies.Count.Max)
+            yield return $"allies: count must be the fewest and the most, [min, max] within 1 to {AllyTerms.MaxCount}";
+        var stages = template.Objectives.Select(o => o.Stage).DefaultIfEmpty(1).Max();
+        if (allies.Way.Count < 1 || allies.Way.Count > stages + 1)
+            yield return $"allies: way must be 1 to {stages + 1} points, where they start and one for each stage";
+        foreach (var name in allies.Way.Where(name => template.Points.All(p => p.Name != name)).Distinct())
+            yield return $"allies: there is no point '{name}'";
+        foreach (var employer in template.Employers.Where(id => factions.Any(f => f.Id == id && !f.FieldsVariants)))
+            yield return $"allies: employer '{employer}' has no vehicles of its own to send";
+        if (counting.Count > 1)
+            yield return "has more than one allies objective";
     }
 
     // Each point has a name of its own and a place.
@@ -500,7 +534,7 @@ public sealed class ContractFile
             yield return $"objective '{objective.Id}': structures can be protected only in stage 1";
         // The mission is completed as soon as such a stage starts, which completes a protect or spare objective.
         if (!template.Objectives.Any(o => o.Stage == last && o.Required))
-            foreach (var objective in template.Objectives.Where(o => o.Stage == last && o.Spec is { Kind: ObjectiveKind.Protect or ObjectiveKind.Spare }))
+            foreach (var objective in template.Objectives.Where(o => o.Stage == last && o.Spec is { Kind: ObjectiveKind.Protect or ObjectiveKind.Spare or ObjectiveKind.Allies }))
                 yield return $"objective '{objective.Id}': a last stage without a required objective takes no {template.KindName(objective.Id)}";
     }
 
@@ -523,7 +557,8 @@ public sealed class ContractFile
             AsMade = t.AsMade,
             Site = t.Site == null ? null : new ContractSite(t.Site.X, t.Site.Y),
             Points = (t.Points ?? []).OfType<PointDto>().Select(p => new ContractPoint(p.Name ?? "", new ContractSite(p.X, p.Y))).ToList(),
-            Layout = t.Layout
+            Layout = t.Layout,
+            Allies = t.Allies is { } a ? new AllyTerms(a.Share, a.Count is { Count: 2 } c ? new IntRange(c[0], c[1]) : Range(null), a.Way ?? []) : null
         };
     }
 
@@ -682,6 +717,13 @@ public sealed class ContractFile
                     problems.Add($"lose must be a number of at least 1, not '{o.Lose}'");
                 spec = ObjectiveSpec.Spare(o.Tag ?? "", losses);
                 break;
+            case "allies":
+                if (o.Seconds != null || o.Place != null || o.Radius != null || o.Tag != null || o.Lose != null || o.DeliverTo != null || o.DeliverLabel != null)
+                    problems.Add("allies takes no seconds, place, radius, tag, lose, deliverTo or deliverLabel");
+                if (o.Required)
+                    problems.Add("allies can only be a bonus objective");
+                spec = ObjectiveSpec.BringAllies(1);
+                break;
             case "protect":
                 spec = Protect(o, ids, problems);
                 break;
@@ -698,7 +740,7 @@ public sealed class ContractFile
                 spec = ObjectiveSpec.Beyond(new RestTerms(o.Of ?? "", new ObjectiveShare(0, 0)));
                 break;
             default:
-                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach, destroy, recover, protect, work, spare, escort or rest");
+                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach, destroy, recover, protect, work, spare, escort, rest or allies");
                 break;
         }
 
@@ -909,6 +951,13 @@ public sealed class ContractFile
         public List<RingDto>? Rings { get; set; }
         public int RenewDays { get; set; }
         public WeightsDto? Weights { get; set; }
+        public FrontlineDto? Frontline { get; set; }
+    }
+
+    private sealed class FrontlineDto
+    {
+        public int Offers { get; set; }
+        public int Days { get; set; }
     }
 
     private sealed class WeightsDto
@@ -955,6 +1004,7 @@ public sealed class ContractFile
         public double ShareFactor { get; set; } = 1;
         public double RestFactor { get; set; }
         public double ContestedFactor { get; set; } = 1;
+        public double FrontlineFactor { get; set; } = 1;
         public RangeDto? SalvageSharePercent { get; set; }
     }
 
@@ -1004,6 +1054,14 @@ public sealed class ContractFile
         public SiteDto? Site { get; set; }
         public List<PointDto?>? Points { get; set; }
         public string? Layout { get; set; }
+        public AlliesDto? Allies { get; set; }
+    }
+
+    private sealed class AlliesDto
+    {
+        public double Share { get; set; }
+        public List<int>? Count { get; set; }
+        public List<string>? Way { get; set; }
     }
 
     internal sealed class SiteDto

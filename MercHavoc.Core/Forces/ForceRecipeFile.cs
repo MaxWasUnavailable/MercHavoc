@@ -115,14 +115,14 @@ public sealed class ForceRecipeFile
         return new ForceRecipeFile(errors.Count > 0 ? null : content, errors, problems);
     }
 
-    // The points neither an objective nor a recipe of the template places anything at.
+    // The points neither an objective nor a recipe of the template places anything at and its allies don't take.
     private static IEnumerable<ContractPoint> UnusedPoints(ContractTemplate template, ForceRecipes recipes)
     {
         var places = template.Objectives.SelectMany(o => new[] { o.Spec?.Place, o.Spec?.DeliverTo })
             .Concat(recipes.For(template).SelectMany(r => r.Placements)).OfType<ForcePlacement>().ToList();
         return places.Any(p => p.Kind == ForcePlacementKind.Points)
             ? []
-            : template.Points.Where(point => !places.Any(p => p.Kind == ForcePlacementKind.Point && p.Target == point.Name));
+            : template.Points.Where(point => template.Allies?.Way.Contains(point.Name) != true && !places.Any(p => p.Kind == ForcePlacementKind.Point && p.Target == point.Name));
     }
 
     // Every force of a recipe the template can field has as many units its objectives count as they need, at every difficulty
@@ -255,6 +255,8 @@ public sealed class ForceRecipeFile
             problems.Add("weight must be at least 1");
         if (dto.PayMultiplier <= 0)
             problems.Add("payMultiplier must be positive");
+        if (dto.BudgetFactor <= 0)
+            problems.Add("budgetFactor must be positive");
 
         var start = (dto.Start ?? []).Select((s, i) => ToSpawn(s, $"start {i + 1}", true, patterns, problems)).ToList();
         var reinforcements = (dto.Reinforcements ?? []).Select((r, i) => ToReinforcement(r, $"reinforcement {i + 1}", patterns, problems)).ToList();
@@ -280,7 +282,7 @@ public sealed class ForceRecipeFile
         }
 
         errors.AddRange(problems.Select(p => $"recipe '{dto.Id}': {p}"));
-        return new ForceRecipe(dto.Id, dto.Label, types, dto.Weight, dto.PayMultiplier, dto.Ambient, start, reinforcements, dto.StartUnits);
+        return new ForceRecipe(dto.Id, dto.Label, types, dto.Weight, dto.PayMultiplier, dto.Ambient, start, reinforcements, dto.StartUnits) { BudgetFactor = dto.BudgetFactor };
     }
 
     private static RecipeSpawn ToSpawn(SpawnDto dto, string entry, bool start, IReadOnlyList<SquadPattern> patterns, List<string> problems)
@@ -484,6 +486,7 @@ public sealed class ForceRecipeFile
         public List<string>? MissionTypes { get; set; }
         public int Weight { get; set; } = 1;
         public double PayMultiplier { get; set; } = 1;
+        public double BudgetFactor { get; set; } = 1;
         public bool Ambient { get; set; }
         public int? StartUnits { get; set; }
         public List<SpawnDto>? Start { get; set; }

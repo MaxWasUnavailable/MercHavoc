@@ -32,6 +32,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     private const int ProbeSeeds = 8;
 
     private readonly Dictionary<(ForceRecipe, Faction, int, bool), bool> _fieldable = new();
+    private readonly Dictionary<(AllyTerms, Faction, int), bool> _sendable = new();
 
     /// <summary>The recipe content it generates from.</summary>
     public ForceRecipes Recipes { get; } = recipes;
@@ -43,7 +44,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     /// </summary>
         public ContractForce? Generate(ForceRecipe recipe, Faction faction, int difficulty, SeededRandom random, bool named = false)
     {
-        var context = new Context(faction, Recipes.Band(difficulty), difficulty, random, named);
+        var context = new Context(faction, Recipes.Band(difficulty), difficulty, random, named, Recipes.Budget.At(difficulty) * recipe.BudgetFactor);
         var start = recipe.Start.Where(s => Applies(s, difficulty, random)).ToList();
         var reinforcements = recipe.Reinforcements.Where(r => Applies(r.Spawn, difficulty, random)).ToList();
         var uncapped = new Uncapped();
@@ -79,8 +80,39 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     /// </summary>
     public ForceReinforcement? Reinforcement(RecipeReinforcement reinforcement, Faction faction, int difficulty, SeededRandom random) =>
         Applies(reinforcement.Spawn, difficulty, random)
-            ? Reinforcement(reinforcement, new Context(faction, Recipes.Band(difficulty), difficulty, random, false))
+            ? Reinforcement(reinforcement, new Context(faction, Recipes.Band(difficulty), difficulty, random, false, Recipes.Budget.At(difficulty)))
             : null;
+
+    /// <summary>
+    ///     The variants of the vehicles <paramref name="faction" /> sends to fight beside the outfit by <paramref name="terms" />
+    ///     at <paramref name="difficulty" />, drawn from <paramref name="random" />: as many as drawn while their share of the
+    ///     budget pays for them, down to the fewest; null when its catalogue can't field that many.
+    /// </summary>
+    public IReadOnlyList<string>? Allies(AllyTerms terms, Faction faction, int difficulty, SeededRandom random) =>
+        Enumerable.Range(0, Attempts).Select(_ => DrawAllies(terms, faction, difficulty, random)).FirstOrDefault(a => a != null);
+
+    /// <summary>True when <paramref name="faction" />'s catalogue fields allies by <paramref name="terms" /> at <paramref name="difficulty" />.</summary>
+    public bool CanSend(AllyTerms terms, Faction faction, int difficulty)
+    {
+        var key = (terms, faction, difficulty);
+        if (!_sendable.TryGetValue(key, out var sendable))
+            _sendable[key] = sendable = Allies(terms, faction, difficulty, new SeededRandom(difficulty)) != null;
+        return sendable;
+    }
+
+    private IReadOnlyList<string>? DrawAllies(AllyTerms terms, Faction faction, int difficulty, SeededRandom random)
+    {
+        var budget = Recipes.Budget.At(difficulty);
+        var vehicles = faction with { Units = faction.Units.Where(u => u is { Variant: not null, Units: 1 }).ToList() };
+        var context = new Context(vehicles, Recipes.Band(difficulty), difficulty, random, false, budget);
+        var slots = AllySlots.Take(random.Range(terms.Count.Min, terms.Count.Max))
+            .Select((roles, i) => new SquadSlot(roles, SlotTier.Drawn, i >= terms.Count.Min)).ToList();
+        return FillPattern(new SquadPattern("allies", slots), budget * terms.Share, slots.Count, new Dictionary<string, int>(), context)
+            ?.Units.Select(u => u.Variant!).ToList();
+    }
+
+    // The roles of the vehicles a faction sends as allies, in the order they are taken.
+    private static readonly IReadOnlyList<IReadOnlyList<string>> AllySlots = [["line"], ["line", "assault"], ["fire-support", "line"], ["line", "scout"]];
 
     // One draw of the force with its conditional spawns settled; null when it falls short of the guardrails. Under the
     // band's caps the start is also drawn without them, from a copy of the sequence, until a draw fields one, and the capped
@@ -88,7 +120,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     private ContractForce? Draw(ForceRecipe recipe, IReadOnlyList<RecipeSpawn> spawns, IReadOnlyList<RecipeReinforcement> reinforcements, Context context,
         Uncapped uncapped)
     {
-        var budget = Recipes.Budget.At(context.Difficulty);
+        var budget = context.Budget;
         var limits = Recipes.Guardrails;
         var bandCap = recipe.StartUnits == null ? context.Band.MaxStartUnits : null;
         var maxUnits = Math.Min(recipe.StartUnits ?? bandCap ?? limits.MaxStartUnits, limits.MaxStartUnits);
@@ -123,7 +155,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
     // The reinforcement as its share fills it per firing; null when the faction can't.
     private ForceReinforcement? Reinforcement(RecipeReinforcement reinforcement, Context context)
     {
-        var share = Recipes.Budget.At(context.Difficulty) * reinforcement.Spawn.Share;
+        var share = context.Budget * reinforcement.Spawn.Share;
         var maxUnits = Recipes.Guardrails.MaxFiringUnits;
         var firing = new Dictionary<string, int>();
         var squad = Fill(reinforcement.Spawn, share, maxUnits, firing, context);
@@ -143,7 +175,7 @@ public sealed class ForceGenerator(ForceRecipes recipes)
 
     // The start's squads and copies within maxUnits: each spawn's squad filled first, then copied as its share buys, keeping
     // one copy of every later squad within the caps; null when a spawn that isn't optional can't be fielded.
-    private List<(RecipeSpawn Spawn, Squad Squad, int Copies)>? Start(IReadOnlyList<RecipeSpawn> spawns, int budget, int maxUnits, Context context)
+    private List<(RecipeSpawn Spawn, Squad Squad, int Copies)>? Start(IReadOnlyList<RecipeSpawn> spawns, double budget, int maxUnits, Context context)
     {
         var limits = Recipes.Guardrails;
         var used = new Dictionary<string, int>();
@@ -393,8 +425,8 @@ public sealed class ForceGenerator(ForceRecipes recipes)
         return whole + (scaled > whole && random.Chance(scaled - whole) ? 1 : 0);
     }
 
-    // Named: the contract's template names the recipe.
-    private sealed record Context(Faction Faction, DifficultyBand Band, int Difficulty, SeededRandom Random, bool Named)
+    // Budget: the threat its spawns take their shares of. Named: the contract's template names the recipe.
+    private sealed record Context(Faction Faction, DifficultyBand Band, int Difficulty, SeededRandom Random, bool Named, double Budget)
     {
         // True when the band's variant ceiling holds against the faction.
         public bool VariantCapped => Faction.FieldsVariants && Band.VariantCeiling != null;

@@ -746,7 +746,7 @@ public class ContractGeneratorTests
 
         var board = Enumerable.Range(0, 400).SelectMany(seed => generator.Generate(seed, 5)).ToList();
 
-        board.Select(c => c.Type).Distinct().Should().BeEquivalentTo(ContractTemplate.MissionTypes);
+        board.Select(c => c.Type).Distinct().Should().BeEquivalentTo(ContractTemplate.MissionTypes.Except([ContractTemplate.FrontlineType]), "no shipped template is a frontline one");
         board.Should().OnlyContain(c => c.Type == contracts.Template(c.TemplateId)!.Type);
         board.Where(c => c.Type == "convoy").Should().OnlyContain(c => c.Force!.Start.Any(s => s.Order == ForceOrder.Convoy));
         board.Where(c => c.Type == "defence").Should().OnlyContain(c => c.Force!.Reinforcements.Any(r => r.Spawn.Order == ForceOrder.Assault)

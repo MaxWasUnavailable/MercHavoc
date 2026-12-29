@@ -25,6 +25,11 @@ public sealed record BoardWeights(int Holder, int Attacker, int Target)
         sector != null && (sector.IsHeldBy(factionId) || sector.IsAttackedBy(factionId)) ? Target : 1;
 }
 
+/// <summary>The frontline contracts on a board: one for each contested sector near the outfit, the nearest first.</summary>
+/// <param name="Offers">The most of them.</param>
+/// <param name="Days">The days to the farthest sector that has one.</param>
+public sealed record BoardFrontline(int Offers, int Days);
+
 /// <summary>What a contract board holds and how long it stays up.</summary>
 /// <param name="Rings">Its offers by distance, nearest first; the last ring takes any distance.</param>
 /// <param name="RenewDays">The age in days at which it makes way for a new one while no contract is accepted.</param>
@@ -32,6 +37,9 @@ public sealed record BoardRules(IReadOnlyList<BoardRing> Rings, int RenewDays)
 {
     /// <summary>What holding and attacking a sector counts for; nothing if left out.</summary>
     public BoardWeights Weights { get; init; } = new(1, 1, 1);
+
+    /// <summary>Its frontline contracts, which take places of their ring; none if left out.</summary>
+    public BoardFrontline Frontline { get; init; } = new(0, 0);
 
     /// <summary>The offers on a board.</summary>
     public int Size => Rings.Sum(r => r.Offers);
@@ -51,5 +59,7 @@ public sealed record BoardRules(IReadOnlyList<BoardRing> Rings, int RenewDays)
             yield return "board.renewDays must be at least 1";
         if (Weights.Holder < 1 || Weights.Attacker < 1 || Weights.Target < 1)
             yield return "board.weights must have holder, attacker and target, each at least 1";
+        if (Frontline.Offers < 0 || Frontline.Days < 0)
+            yield return "board.frontline must have offers and days, neither negative";
     }
 }

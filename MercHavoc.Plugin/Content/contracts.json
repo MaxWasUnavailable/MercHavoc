@@ -9,11 +9,13 @@
 // pay.bonusPerObjective x the employer's multiplier per completed bonus objective, both x the pay factor of the standing
 // with the employer (reputation.json), which also decides the difficulties it offers. A contract with a count and need on an
 // objective pays shareFactor of its pay for the need, and restFactor of it spread over the pieces beyond. In a contested sector
-// both pay and bonuses are x pay.contestedFactor. Enemy spawn and point limit modifiers
+// both pay and bonuses are x pay.contestedFactor, on a frontline contract x pay.frontlineFactor instead. board.frontline is
+// the most frontline contracts and the days to the farthest: one for each contested sector that has a template, the nearest
+// first, each in a place of its ring. Enemy spawn and point limit modifiers
 // grow per difficulty level above 1.
 {
   "schemaVersion": 4,
-  "board": { "rings": [ { "days": 1, "offers": 3 }, { "days": 3, "offers": 3 }, { "offers": 1 } ], "renewDays": 7, "weights": { "holder": 3, "attacker": 2, "target": 3 } },
-  "pay": { "perDifficulty": 1500, "bonusPerObjective": 750, "roundTo": 50, "shareFactor": 0.8, "restFactor": 0.25, "contestedFactor": 1.1, "salvageSharePercent": { "min": 10, "max": 40 } },
+  "board": { "rings": [ { "days": 1, "offers": 3 }, { "days": 3, "offers": 3 }, { "offers": 1 } ], "renewDays": 7, "weights": { "holder": 3, "attacker": 2, "target": 3 }, "frontline": { "offers": 2, "days": 5 } },
+  "pay": { "perDifficulty": 1500, "bonusPerObjective": 750, "roundTo": 50, "shareFactor": 0.8, "restFactor": 0.25, "contestedFactor": 1.1, "frontlineFactor": 1.25, "salvageSharePercent": { "min": 10, "max": 40 } },
   "enemies": { "spawnModifierPerDifficulty": 0.05, "pointLimitModifierPerDifficulty": 0.08 }
 }

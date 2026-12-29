@@ -127,6 +127,9 @@ public sealed record ForceRecipe(
     IReadOnlyList<RecipeReinforcement> Reinforcements,
     int? StartUnits = null)
 {
+    /// <summary>The factor on the difficulty's budget its start and reinforcements spend.</summary>
+    public double BudgetFactor { get; init; } = 1;
+
     /// <summary>Where its spawns enter, each place once. One at the contract's site or points is for contracts that have them.</summary>
     public IEnumerable<ForcePlacement> Placements => Start.Concat(Reinforcements.Select(r => r.Spawn)).Select(s => s.At).Distinct();
 }

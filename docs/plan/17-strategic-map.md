@@ -121,7 +121,7 @@ Fills are 60% opaque, stripes 70%, 11 units wide with a gap of 3. The colours be
 ## Board
 - **Seven offers**: three within a day, three at 2 or 3 days, one farther (`board.rings` in `contracts.json`). A ring without a template that keeps to the limits of D63 passes its places on to the next one, and the last ring to the one before, so the limits hold over the whole board and it is never short. From ceiling 4 the easy slot is the last of the first ring. `ContractGenerator.GenerateBoard` takes the days to a template; the draw is in [07](07-reputation.md), Board.
 - **Who posts:** an employer's weight is times 3 in a sector it holds, times 2 in one it attacks. **Against whom:** a target's weight is times 3 where it holds or attacks the sector. Neither leaves anybody out, so Haulers and Holdouts post everywhere and the raiders, who hold nothing, turn up anywhere. The weights are `board.weights` in `contracts.json` (`BoardWeights`) and count for the sector of each template: an employer is drawn by its mean weight over the templates it could post, then its template by the weight in that template's sector, then the target.
-- **Frontline contracts** take a place of their ring: one for each contested sector within 5 days, at most two.
+- **Frontline contracts** take a place of their ring: one for each contested sector within 5 days, at most two, the nearest first (`board.frontline` in `contracts.json`). They leave the easy slot alone, are always between the two sides of the front, and are posted nowhere else.
 - **Nothing expires by distance:** a far offer only takes longer, and the row says so. The board is renewed after a contract, and once it is 7 days old while none is accepted, so it never shows a front from last month. A renewal by waiting costs a week's upkeep. A posted offer stays as posted when a front moves, as with standing (D58).
 - **Comms** (follow-up): an effect `offers` on the array's levels, one more offer at 2 or 3 days each.
 - **Thin places** *(shipped templates within a day / at 2 or 3 days / farther, at ceiling 2)*: Canyons 29 / 9 / 5, Outskirts 31 / 11 / 1, Open Dunes 27 / 15 / 1, Frozen Wastes 2 / 35 / 6, Grand Harbour 1 / 12 / 30, White Shelf 1 / 3 / 39. An outfit with little notoriety that ends up in the north finds one job nearby, so the outer sectors' templates need two each from difficulty 1 or 2. A map is on the board once, so the first ring also needs three maps:
@@ -148,7 +148,7 @@ Fills are 60% opaque, stripes 70%, 11 units wide with a gap of 3. The colours be
 
 | Contract in a contested sector | Won | Failed |
 |---|---|---|
-| Frontline | 2 segments for the employer | 1 against |
+| Frontline | 1 segment for the employer | 1 against |
 | Another one, for or against one of the two sides | 1 for the side it helped | – |
 
 A contract helps the employer's side when that is one of the two, else the one that fights its target (`War.MoveOf`); one for and against neither, such as the Haulers' against raiders, moves nothing. It counts by the war as it stands when the contract ends. The contract's window has what a win moves under If Completed ("Front +1 Militia"). `War.Shift` moves a front apart from contracts, for encounters and testing.
@@ -159,7 +159,7 @@ Fronts are between factions hostile to each other: the Militia and the UEE fight
 
 **Debug:** `merc war` lists the week and who holds and attacks each sector. `merc war push <sector> <holder> <segments>` moves a front, `merc war set <sector> <holder> [<attacker> <front>]` sets a sector, and `merc war weeks <n>` lets weeks pass without the calendar, which the war then waits for. `dump-state` shows `outfit-war`.
 
-**What a holder changes:** who posts and against whom (Board), the market ([Market by sector](#market-by-sector)), and what encounters say. **What a contested sector changes:** 10% more pay and bonuses on its contracts (`pay.contestedFactor` in `contracts.json`, set as the contract is posted), 25% on frontline ones.
+**What a holder changes:** who posts and against whom (Board), the market ([Market by sector](#market-by-sector)), and what encounters say. **What a contested sector changes:** 10% more pay and bonuses on its contracts (`pay.contestedFactor` in `contracts.json`, set as the contract is posted), 25% on frontline ones (`pay.frontlineFactor`).
 
 ## Market by sector
 The market ([09](09-market.md), By sector) sells what the sector the outfit stands in has (D121). The rules are `sectors` in `market.json` and `market` of a sector in `world.json`.
@@ -284,10 +284,10 @@ A bonus objective is to bring at least half of the allies through. Their loss fa
 
 **Who fights:** the employer is one of the two sides, a human one, and the target the other. HIVE hires nobody, so against HIVE the job is always for its opponent.
 
-**Allies** (`AllyGroup`, `Content/contracts`: `"allies": { "share": 0.5, "count": [2, 4], "way": ["assembly", "gate", "yard"] }`, the names being points of the map, D102):
+**Allies** (`AllyGroup`, `Content/contracts`: `"allies": { "share": 0.5, "count": [2, 4], "way": ["assembly", "gate", "yard"] }`, the names being points of the template, D102; in Core `AllyTerms`, and `ContractAllies` with the variants drawn for a contract):
 - They are variants from the employer's own catalogue, bought by the recipe rules (`ForceGenerator`) for half the contract's budget, and spawned as escorted units are (`EscortGroup.SpawnUnit`: `AiVehicles.Spawn` on `UnitSide.Player`, with their weapons).
 - **They push on their own:** their order is `Engage` and their leader is an object that goes from point to point, moves while they are near and none is fighting, and waits for the stage at a point that belongs to one.
-- They deal the share of damage their faction's vehicles deal as enemies (D52, `AiVehicle.ScaleDamage`), so they aren't better than what they fight, and the enemy's budget is 30% larger than the difficulty's.
+- They deal the share of damage their faction's vehicles deal as enemies (D52, `AiVehicle.ScaleDamage`), so they aren't better than what they fight, and the enemy's budget is 30% larger than the difficulty's (`budgetFactor` of the recipe).
 - They are no squadmates: no order row, no repair, no loss for the outfit. They have a marker and a name on the tac map, are left out of squad orders, and their fire and fall raise the comms lines of escorts.
 - With more units on the map than any contract today, the living cap (`LivingCap`) counts allies too, and a frontline contract has to pass the profile (D90).
 

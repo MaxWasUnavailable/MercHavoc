@@ -137,6 +137,9 @@ public sealed record Contract(
     /// </summary>
     public IReadOnlyList<ContractPoint> Points { get; init; } = [];
 
+    /// <summary>The employer's troops that fight beside the outfit, or null for none.</summary>
+    public ContractAllies? Allies { get; init; }
+
     /// <summary>Scrip added per piece beyond the share of its <see cref="Rest" /> objective; 0 without one.</summary>
     public int PayPerPiece { get; init; }
 

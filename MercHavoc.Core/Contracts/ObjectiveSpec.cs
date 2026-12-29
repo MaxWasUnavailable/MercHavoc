@@ -45,7 +45,10 @@ public enum ObjectiveKind
     Escort,
 
     /// <summary>The pieces of one of the mission's own objectives beyond its share, as a bonus (<see cref="ObjectiveSpec.Rest" />).</summary>
-    Rest
+    Rest,
+
+    /// <summary>Bring the contract's allies through: it fails once <see cref="ObjectiveSpec.Losses" /> of them are destroyed.</summary>
+    Allies
 }
 
 /// <summary>An objective the game mode adds to a contract's mission, with its parameters (<see cref="ObjectiveCheck" />).</summary>
@@ -129,7 +132,7 @@ public sealed record ObjectiveSpec(
     [JsonIgnore]
     internal bool MarksEach => Need != null || Reveal != null;
 
-    /// <summary>Spare: how many destroyed units fail it.</summary>
+    /// <summary>Spare and allies: how many destroyed units fail it.</summary>
     public int Losses { get; init; }
 
     /// <summary>True when it counts units of the contract's force.</summary>
@@ -146,6 +149,9 @@ public sealed record ObjectiveSpec(
 
     /// <summary>Leave the units tagged <paramref name="tag" /> alone: <paramref name="losses" /> destroyed fail it.</summary>
     public static ObjectiveSpec Spare(string tag, int losses) => new(ObjectiveKind.Spare, Tag: tag) { Losses = losses };
+
+    /// <summary>Bring the contract's allies through: <paramref name="losses" /> destroyed fail it.</summary>
+    public static ObjectiveSpec BringAllies(int losses) => new(ObjectiveKind.Allies) { Losses = losses };
 
     /// <summary>Protect: what it protects and what decides it; null for the other kinds.</summary>
     public ProtectTerms? Protect { get; init; }
