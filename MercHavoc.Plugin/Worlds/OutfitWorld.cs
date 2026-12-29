@@ -95,9 +95,27 @@ internal static class OutfitWorld
                 throw new InvalidOperationException("The outfit's place on the strategic map can't be read; see the log.");
             }
 
-            // An encounter of another day belongs to a day that was never saved; the calendar can get to that day again.
             _storedCompany = company;
-            return _stored = read with { Encounters = read.Encounters with { Waiting = read.Encounters.WaitingOn(company.Date) } };
+            _stored = read;
+            if (read.Encounters.Waiting != read.Encounters.WaitingOn(company.Date))
+                DropUnsaved(read);
+            return _stored;
+        }
+    }
+
+    // An encounter of another day belongs to a day that was never saved. The calendar can get to that day again, so it is
+    // taken out of the document too.
+    private static void DropUnsaved(WorldRead read)
+    {
+        var encounters = read.Encounters with { Waiting = null };
+        _stored = read with { Encounters = encounters };
+        try
+        {
+            Save(read.Place, encounters);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _logger.Error($"Could not write {WorldDocument.FileName} of outfit '{ActiveOutfit.Name}'", e);
         }
     }
 
