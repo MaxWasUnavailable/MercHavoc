@@ -211,7 +211,7 @@
       "id": "both-banks", "name": "Both Banks", "mission": "CA_TownTurmoil", "layout": "slipway", "type": "defence",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["hive-industrial", "hive-haven", "coalition"],
       "objectives": [
-        { "id": "steel", "kind": "protect", "label": "Hold the Steel", "required": true, "sites": 2, "health": 1000, "lose": "all", "until": 240,
+        { "id": "steel", "kind": "protect", "label": "Hold the Steel", "required": true, "sites": 2, "health": 1200, "lose": "all", "until": 180,
           "place": "sector:Sector_Bridge", "turrets": { "min": 2, "max": 5 } }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
