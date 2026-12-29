@@ -145,16 +145,16 @@ public sealed class WardScreen
     ///     Gives the <paramref name="members" /> their places round the ward at <paramref name="ward" />, facing along
     ///     <paramref name="facing" />, unless the present ones still serve: on the arc out of the <paramref name="lane" /> and where
     ///     <paramref name="beside" /> holds, or in the file where <paramref name="behind" /> does. <paramref name="convoy" /> is
-    ///     null for a ward that stands.
+    ///     null for a site and for a unit that stands with none behind it.
     /// </summary>
     public void Lay(float time, Vector2 ward, Vector2 facing, float radius, float spacing, IReadOnlyList<ScreenMember> members,
         FireLane? lane, Func<Vector2, bool> beside, Func<Vector2, bool> behind, WardConvoy? convoy = null)
     {
-        var again = _placeless.Count > 0 && time >= _nextArc;
-        if (again)
+        if (_placeless.Count > 0 && time >= _nextArc)
         {
             _placeless.Clear();
             _arc.Clear();
+            _file.Clear();
         }
 
         _passed.Clear();
@@ -183,7 +183,7 @@ public sealed class WardScreen
 
         var start = convoy is { } driving ? driving.Tail - ward : Vector2.Zero;
         var heading = Vector2.Normalize(convoy?.Heading ?? facing);
-        if (again || _file.Count == 0 || Vector2.Distance(start, _fileStart) >= SquadPositions.Shift ||
+        if (_file.Count == 0 || Vector2.Distance(start, _fileStart) >= SquadPositions.Shift ||
             Vector2.Dot(heading, _fileFacing) <= MathF.Cos(SquadPositions.Turn * MathF.PI / 180f))
             (_fileStart, _fileFacing) = (start, heading);
         foreach (var (id, _) in _inFile)
