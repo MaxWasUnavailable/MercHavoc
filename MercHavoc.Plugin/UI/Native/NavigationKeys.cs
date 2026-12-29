@@ -24,6 +24,9 @@ internal static class NavigationKeys
             return;
 
         var control = eventSystem.currentSelectedGameObject;
+        // A menu that closed leaves its button selected; a hidden control doesn't hold the focus.
+        if (control != null && !control.activeInHierarchy)
+            control = null;
         var arrow = Arrow(Keyboard.current);
         if (control != null && control.transform.IsChildOf(root))
         {
