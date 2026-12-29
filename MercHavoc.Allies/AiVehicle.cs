@@ -10,6 +10,7 @@ using MercHavoc.Common.Gunnery;
 using MercHavoc.Common.Orders;
 using MercHavoc.Common.Piloting;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Tactics;
 using MercHavoc.Common.Units;
 using UnityEngine;
 using UnityEngine.Events;
@@ -90,6 +91,9 @@ public sealed class AiVehicle : MonoBehaviour
     // How much nearer than its fighting distance an evasive vehicle without a place in the squad's arc lets an opponent come.
     private const float StandOffSlack = 8f;
 
+    // How far within its detection radius a vehicle that attacks from its weapons' best range stays.
+    private const float FightSlack = 12f;
+
     // How far off the way its position faces a standing tank's hull may be, in degrees.
     private const float FacingSlack = 5f;
 
@@ -143,6 +147,7 @@ public sealed class AiVehicle : MonoBehaviour
     private bool _arrived;
     private Footwork? _footwork;
     private ArmShield? _arms;
+    private Tactician? _tactician;
     private bool _steps;
     private bool _held;
     private bool _unnoticed;
@@ -227,6 +232,16 @@ public sealed class AiVehicle : MonoBehaviour
     {
         get => _footwork?.Level;
         set => _footwork = value is { } level ? new Footwork(this) { Level = level } : null;
+    }
+
+    /// <summary>
+    ///     How the vehicle picks its target and where it attacks one from while its order and stance leave that open; null, as
+    ///     spawned, for the nearest target from where its squad has it stand.
+    /// </summary>
+    public TacticsLevel? Tactics
+    {
+        get => _tactician?.Level;
+        set => _tactician = value is { } level ? new Tactician(this) { Level = level } : null;
     }
 
     /// <summary>
@@ -442,7 +457,7 @@ public sealed class AiVehicle : MonoBehaviour
     internal float Damping => _body.linearDamping;
 
     /// <summary>The opponent the vehicle closes on or fires at; null for none.</summary>
-    internal Collider2D? EngageTarget => _target;
+    public Collider2D? EngageTarget => _target;
 
     /// <summary>Where <see cref="EngageTarget" /> is, or was last seen when it <see cref="IsTargetOutOfSight" />.</summary>
     internal Vector2 TargetAt => _targetSeenAt ?? (Vector2)_target!.bounds.center;
@@ -781,11 +796,11 @@ public sealed class AiVehicle : MonoBehaviour
         {
             if (squad == null)
                 _target ??= candidate;
-            if (((Vector2)candidate.bounds.center - position).magnitude > tuning.DetectionRadius || !InSight(position, candidate))
+            if (!Sees(candidate))
                 continue;
-            _target = candidate;
+            _target = Mark?.IsAt(candidate) == true ? candidate : _tactician?.Choose(candidate, candidates, Sees) ?? candidate;
             _targetVisible = true;
-            _gunner?.See(candidate);
+            _gunner?.See(_target);
             return;
         }
 
@@ -793,6 +808,8 @@ public sealed class AiVehicle : MonoBehaviour
             (_target, _targetSeenAt) = squad.Known(position, radius, Mark);
         // A vehicle that sees no one starts afresh on the next firing line.
         _line.Reset();
+
+        bool Sees(Collider2D hitbox) => ((Vector2)hitbox.bounds.center - position).magnitude <= tuning.DetectionRadius && InSight(position, hitbox);
     }
 
     // Terrain blocks sight; the first opponent hitbox on the way counts as seeing the target.
@@ -1319,8 +1336,23 @@ public sealed class AiVehicle : MonoBehaviour
         return _navigator.Snap(_stuck.Strikes >= StrikesBeforeLeader || !_navigator.InSight(leader, point) ? leader : point);
     }
 
-    // The member's spot in its squad's engaging arc (AiSquad.EngageSpot); null outside a squad or without a spot.
-    private Vector2? SquadEngageSpot() => AiSquads.Of(this)?.EngageSpot(this);
+    // The member's spot in its squad's engaging arc (AiSquad.EngageSpot), or the place its Tactics attacks its target in sight
+    // from; null outside a squad or without a spot.
+    private Vector2? SquadEngageSpot()
+    {
+        if (AiSquads.Of(this) is not { } squad || squad.EngageSpot(this) is not { } spot)
+            return null;
+        if (_tactician == null || !_targetVisible || Footing != Footing.Ordered)
+            return spot;
+        var most = Stance == MercHavoc.Common.Orders.Stance.Aggressive ? Tuning.EngageDistance : Tuning.DetectionRadius - FightSlack;
+        var others = squad.Active.Where(other => other != this).ToList();
+        return _tactician.PlaceFor(_target!, TargetAt, spot, most, _weapons.Where(weapon => weapon.IsActive).Select(weapon => weapon.Range).ToList(), Usable);
+
+        bool Usable(Vector2 point) =>
+            squad.Lane is not { } lane || !lane.Holds(AiSquads.Numeric(point)) && !lane.Crosses(AiSquads.Numeric(Position), AiSquads.Numeric(point))
+                ? others.All(other => ((other._goal ?? other.Position) - point).magnitude >= Reach + other.Reach + GiveWay.Margin) && AttackSpot(point, TargetAt)
+                : false;
+    }
 
     /// <summary>
     ///     True when the vehicle can fire on <paramref name="target" /> from <paramref name="point" />: its grid has a node

@@ -7,6 +7,7 @@ using MercHavoc.Allies.Sides;
 using MercHavoc.Common.Driving;
 using MercHavoc.Common.Items;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Tactics;
 using MercHavoc.Common.Weapons;
 using UnityEngine;
 
@@ -43,6 +44,9 @@ namespace MercHavoc.Allies;
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._targetPoint))]
 [RequiresMember(typeof(DynamicWeaponRange), nameof(DynamicWeaponRange._maxRange))]
 [RequiresMember(typeof(HitscanProjectileHandler), nameof(HitscanProjectileHandler._distance))]
+[RequiresMember(typeof(HitscanProjectileHandler), nameof(HitscanProjectileHandler._fallOffStart))]
+[RequiresMember(typeof(HitscanProjectileHandler), nameof(HitscanProjectileHandler._fallOffDistance))]
+[RequiresMember(typeof(HitscanProjectileHandler), nameof(HitscanProjectileHandler._fallOffAmount))]
 [RequiresMember(typeof(BeamProjectileHandler), nameof(BeamProjectileHandler._beamDistance))]
 [RequiresMember(typeof(BasicProjectileHandler), nameof(BasicProjectileHandler._speed))]
 [RequiresMember(typeof(BasicProjectileHandler), nameof(BasicProjectileHandler._maxLifeSpan))]
@@ -92,6 +96,9 @@ internal sealed class MountedWeapon
         Stats = new AiWeapon(
             projectile != null ? Reach(projectile, prefab) : beam != null ? beam._fireDistance : float.PositiveInfinity,
             projectile != null ? Damage(prefab) * Rate(handler, projectile) : beam != null ? Damage(beam.gameObject) * Rate(handler, beam) : 0f);
+        Range = new WeaponRange(Stats.Damage, Stats.Reach, projectile == null ? 0f : projectile.Spread);
+        if (prefab != null && prefab.TryGetComponent<HitscanProjectileHandler>(out var hitscan))
+            Range = Range with { FallOffStart = hitscan._fallOffStart, FallOffLength = hitscan._fallOffDistance, FallOff = hitscan._fallOffAmount };
     }
 
     /// <summary>The weapon's handler.</summary>
@@ -99,6 +106,9 @@ internal sealed class MountedWeapon
 
     /// <summary>How far the weapon reaches and how much damage it deals.</summary>
     public AiWeapon Stats { get; }
+
+    /// <summary>What the weapon does over distance (Common's <see cref="WeaponRange" />).</summary>
+    public WeaponRange Range { get; }
 
     /// <summary>The shots the weapon fired.</summary>
     public int Shots { get; set; }
