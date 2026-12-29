@@ -6,7 +6,7 @@
       "id": "supply-trucks", "name": "Supply Trucks", "mission": "OS_StrandedShips", "map": "Forest Factory", "type": "convoy", "recipe": "convoy",
       "native": "hive-industrial", "employers": ["militia", "coalition", "uee", "haulers"], "targets": ["raiders", "coalition", "militia"],
       "objectives": [
-        { "id": "trucks", "kind": "destroy", "label": "Stop Two Marked Trucks", "tag": "marked", "need": 2, "required": true },
+        { "id": "trucks", "kind": "destroy", "label": "Stop Two Trucks", "tag": "marked", "need": 2, "required": true },
         { "id": "all-trucks", "kind": "destroy", "label": "Stop All Marked Trucks", "tag": "marked", "required": false },
         { "id": "escorts", "kind": "destroy", "label": "Destroy the Escorts", "tag": "escort", "required": false }
       ],
@@ -76,7 +76,7 @@
       "id": "pass-traffic", "name": "Pass Traffic", "mission": "SD_CompoundCombat", "layout": "tollgate", "type": "convoy", "recipe": "convoy",
       "native": "hive-industrial", "employers": ["militia", "coalition", "uee", "haulers"], "targets": ["raiders", "coalition", "militia"],
       "objectives": [
-        { "id": "trucks", "kind": "destroy", "label": "Stop Two Marked Trucks", "tag": "marked", "need": 2, "reveal": { "fromDifficulty": 4, "within": 90 }, "required": true },
+        { "id": "trucks", "kind": "destroy", "label": "Stop Two Trucks", "tag": "marked", "need": 2, "reveal": { "fromDifficulty": 4, "within": 90 }, "required": true },
         { "id": "all-trucks", "kind": "destroy", "label": "Stop All Marked Trucks", "tag": "marked", "reveal": { "fromDifficulty": 4, "within": 90 }, "required": false },
         { "id": "escorts", "kind": "destroy", "label": "Destroy the Escorts", "tag": "escort", "required": false }
       ],
@@ -104,7 +104,7 @@
       "id": "round-the-walls", "name": "Round the Walls", "mission": "MC_SignalJam", "layout": "ropewalk", "type": "convoy", "recipe": "convoy",
       "native": "hive-haven", "employers": ["uee", "militia"], "targets": ["coalition", "raiders"],
       "objectives": [
-        { "id": "trucks", "kind": "destroy", "label": "Stop Two Marked Trucks", "tag": "marked", "need": 2, "reveal": { "fromDifficulty": 4, "within": 90 }, "required": true },
+        { "id": "trucks", "kind": "destroy", "label": "Stop Two Trucks", "tag": "marked", "need": 2, "reveal": { "fromDifficulty": 4, "within": 90 }, "required": true },
         { "id": "all-trucks", "kind": "destroy", "label": "Stop All Marked Trucks", "tag": "marked", "reveal": { "fromDifficulty": 4, "within": 90 }, "required": false },
         { "id": "escorts", "kind": "destroy", "label": "Destroy the Escorts", "tag": "escort", "required": false }
       ],

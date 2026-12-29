@@ -236,7 +236,7 @@
       "native": "hive-haven", "employers": ["uee", "militia"], "targets": ["coalition", "raiders"],
       "points": [ { "name": "market", "x": 91, "y": 300 } ],
       "objectives": [
-        { "id": "buyer", "kind": "destroy", "label": "Destroy the Buyer's Squad", "tag": "command", "required": true },
+        { "id": "buyer", "kind": "destroy", "label": "Destroy the Buyers", "tag": "command", "required": true },
         { "id": "Obj_SignalJam_Collection 1", "label": "Collect Materials", "required": false }
       ],
       "difficulty": { "min": 4, "max": 8 }, "days": 2, "basePay": 5000,
