@@ -279,7 +279,9 @@ In a contested sector the outfit helps one side's own troops against the other. 
 3. **The yard** (stage 2): hold the yard for 60 seconds without an enemy in it. The allies drive in. A counterattack comes 20 seconds after the gate fell, from difficulty 5 with a heavy unit.
 4. The allies stay and the outfit leaves by the extraction.
 
-**The defence** (Compound Garrison, difficulty 2 to 8, recipe `front-defence`): the allies stand at the far end of the yard, the squad lands at the other, and two of three stacks of shells between them have to last 240 seconds. There are no turrets. Squads come from the wave area and, after 75 and 130 seconds, from the sectors.
+**The defence** (Compound Garrison, difficulty 2 to 8, recipe `front-defence`): two of three stacks of shells inside the gate have to last 240 seconds. The squad lands beside them and the allies stand further back in the yard. There are no turrets. Squads come from the wave area and, after 75 and 130 seconds, from the sectors.
+
+The stacks stand clear of the yard's fuel tanks (`O_Industrial_Storage_Fuel_Medium`), as made and turned. A tank has 100 health, takes damage from both sides' shots and explodes for 150 within 10 to layers 0, 6 and 9, which sets off the tanks beside it *[game]*. A built site is hit on a box of 12 by 12 (the whole sprite of its crate), so a tank reaches one whose centre is up to about 18 away. Six tanks beside a stack took 734 of its 900 health within a second.
 
 A bonus objective is to keep at least half of the allies. Their loss fails nothing else.
 
@@ -304,7 +306,9 @@ A bonus objective is to keep at least half of the allies. Their loss fails nothi
 
 So the damage factor alone isn't enough: a start placed at the objectives comes out to meet the allies and loses. One spread over the sectors keeps some of the yard's units there, and what comes with the second stage has to make up the rest. At a share of 0.25 there were only two allies.
 
-With the shipped recipes and an idle player's unit *[game]*: in the attack at difficulty 6 the allies stood at the gate after 99 seconds, and the last of three was lost after 243. In the defence at difficulty 6 the player's unit was destroyed within two minutes, with one of the three stacks gone.
+With the shipped recipes and an idle player's unit *[game]*: in the attack at difficulty 6 the allies stood at the gate after 99 seconds, and the last of three was lost after 243. In the defence at difficulty 6, with the stacks still beside the tanks, the allies alone lost the second stack to HIVE after 145 seconds.
+
+With a squad that fights *[game]*: the defence against HIVE held at difficulty 3 (two units) and 7 (four), with at most 238 damage to the stacks and no ally lost. The attack was won against the Coalition at 6 (three units) in 111 seconds with one of three allies lost.
 
 **Maps:** the two front line maps are made for it. Dune Compound (Open Dunes), Forest Factory (Foundry Belt), PMO OS-4 (Outskirts), Canyon Checkpoint (Canyons), Barbican and Zwinger (Fortress Pass), Grid Gates (Southern District), Frozen Wastes (its sector) and Holloway (Far Shore) carry one as they are. So every sector that can be contested has one, as made and turned.
 
