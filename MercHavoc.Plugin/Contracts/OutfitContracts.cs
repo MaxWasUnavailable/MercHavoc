@@ -311,7 +311,7 @@ internal static class OutfitContracts
 
         try
         {
-            OutfitSquad.Remember(OutfitSquad.Remembered.AfterDeploying(squad, slots.Count));
+            OutfitSquad.Remember(OutfitSquad.Remembered.AfterDeploying(squad, slots.Count, ActiveOutfit.Company!));
         }
         catch (Exception e)
         {

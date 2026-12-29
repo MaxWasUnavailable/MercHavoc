@@ -19,11 +19,8 @@ internal static class OutfitPilots
     private static PilotBook Book => PilotContent.Book ?? throw new InvalidOperationException("Pilots unavailable; see the log.");
 
     /// <summary>The unit the pilot <paramref name="pilotId" /> flies in the remembered squad, or null for none.</summary>
-    public static UnitInstance? UnitOf(int pilotId)
-    {
-        var seats = OutfitSquad.Remembered.Pilots;
-        return ActiveOutfit.Company?.Units.FirstOrDefault(unit => seats.TryGetValue(unit.Id, out var pilot) && pilot == pilotId);
-    }
+    public static UnitInstance? UnitOf(int pilotId) =>
+        ActiveOutfit.Company is { } company && OutfitSquad.Remembered.UnitOf(pilotId, company) is { } unit ? company.Unit(unit) : null;
 
     /// <summary>Hires the candidate at <paramref name="index" /> of the hiring list; throws with the fee if the funds don't cover it.</summary>
     public static Pilot Hire(int index)
@@ -102,7 +99,7 @@ internal static class OutfitPilots
         var squad = OutfitSquad.Remembered;
         var seats = squad.Pilots.Where(seat => seat.Value != pilotId && seat.Key != unitId).ToDictionary(seat => seat.Key, seat => seat.Value);
         seats[unitId] = pilotId;
-        OutfitSquad.Remember(new Squad(squad.Main == unitId ? null : squad.Main, squad.Squadmates.Append(unitId).Cast<int?>(), seats));
+        OutfitSquad.Remember(new Squad(squad.Main == unitId ? null : squad.Main, squad.Squadmates.Append(unitId).Cast<int?>(), seats, squad.StandIn));
     }
 
     private static T Checked<T>(Func<T> action)

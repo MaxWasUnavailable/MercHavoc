@@ -106,17 +106,17 @@ public sealed class SquadSlots
     ///     <paramref name="count" /> slots filled from <paramref name="remembered" />: its main unit in the first slot and its
     ///     squadmates in order, with their pilots, in the next ones, as far as they can deploy now and there are slots. Its
     ///     empty slots stay empty; the squadmates after one that can't deploy move up. A main unit that can't deploy leaves
-    ///     the first slot empty.
+    ///     the first slot to its stand-in, or empty.
     /// </summary>
     public static SquadSlots Prefill(Company company, int count, Squad remembered)
     {
         var slots = new SquadSlots(company, count);
         foreach (var seat in remembered.Pilots)
             slots._lastPilots[seat.Key] = seat.Value;
-        if (remembered.Main is { } main && slots.Refusal(main) == DeployRefusal.None)
-            slots._slots[0] = main;
+        bool CanDeploy(int id) => slots.Refusal(id) == DeployRefusal.None;
+        slots._slots[0] = new[] { remembered.Main, remembered.StandIn }.FirstOrDefault(main => main is { } id && CanDeploy(id));
         var next = 1;
-        foreach (var slot in remembered.Slots.Where(slot => slot is not { } id || slots.Refusal(id) == DeployRefusal.None).Take(count - 1))
+        foreach (var slot in remembered.Slots.Where(slot => slot is not { } id || (id != slots._slots[0] && CanDeploy(id))).Take(count - 1))
         {
             if (slot is { } squadmate)
                 slots.PutIn(squadmate, next);

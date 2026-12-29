@@ -10,9 +10,10 @@ namespace MercHavoc.Plugin.Squads;
 
 /// <summary>
 ///     The squad remembered for the outfit being played, kept in the slot's <see cref="SquadDocument.FileName" /> for the
-///     next squad selection to start from: the squad last deployed, with the units and pilots of the slots its contract
-///     didn't have (<see cref="Squad.AfterDeploying" />). Units that left the roster (sold or lost) are left out when it is
-///     read. A squad document that can't be read counts as no squad and is replaced on the next deployment.
+///     next squad selection to start from: the squad last deployed, with the usual main unit, the units and pilots of the
+///     slots its contract didn't have, and those that can't deploy (<see cref="Squad.AfterDeploying" />). Units that left
+///     the roster (sold or lost) are left out when it is read. A squad document that can't be read counts as no squad and is
+///     replaced on the next deployment.
 /// </summary>
 internal static class OutfitSquad
 {
@@ -74,6 +75,6 @@ internal static class OutfitSquad
     {
         var squad = Remembered;
         return ActiveOutfit.Company == null ? "none"
-            : $"main {(squad.Main is { } main ? $"#{main}" : "none")}, squadmates [{string.Join(", ", squad.Slots.Select(slot => slot is { } id ? $"#{id}" : "-"))}]";
+            : $"main {(squad.Main is { } main ? $"#{main}" : "none")}{(squad.StandIn is { } standIn ? $" (stand-in #{standIn})" : "")}, squadmates [{string.Join(", ", squad.Slots.Select(slot => slot is { } id ? $"#{id}" : "-"))}]";
     }
 }

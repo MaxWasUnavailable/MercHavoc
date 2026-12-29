@@ -47,7 +47,7 @@ internal static class SquadCommand
         var lines = new List<string>
         {
             deployed != null ? "Deployed on the running contract:" : "Remembered:",
-            $"Main unit: {(squad.Main is { } main ? Name(main) : "none")}",
+            $"Main unit: {(squad.Main is { } main ? Name(main) : "none")}{(squad.StandIn is { } standIn ? $", stand-in {Name(standIn)}" : "")}",
             squad.Squadmates.Count == 0 ? "No squadmates" : $"Squadmates: {string.Join(", ", squad.Squadmates.Select(Name))}",
             $"Active unit: {UnitBay.ActiveUnit?.ToString() ?? "none"}"
         };
