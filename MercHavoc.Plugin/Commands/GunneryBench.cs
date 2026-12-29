@@ -80,6 +80,8 @@ internal sealed class GunneryBench : MonoBehaviour
     private int _pass;
     private float _slowest = 1f;
     private float _fastest = 1f;
+    private float _framesTook;
+    private int _frames;
 
     /// <summary>Starts <paramref name="run" /> in place of the running bench.</summary>
     /// <exception cref="CommandException">There isn't clear ground for every lane.</exception>
@@ -192,6 +194,8 @@ internal sealed class GunneryBench : MonoBehaviour
             return;
         _slowest = Mathf.Min(_slowest, Time.timeScale);
         _fastest = Mathf.Max(_fastest, Time.timeScale);
+        _framesTook += Time.unscaledDeltaTime;
+        _frames++;
         if (_lanes.Count == 0)
         {
             if (Elapsed > _run.Seconds + Landing + Clearing)
@@ -242,7 +246,7 @@ internal sealed class GunneryBench : MonoBehaviour
     private string Describe()
     {
         var report = new StringBuilder(FormattableString.Invariant(
-            $"{_run.Shooter.Name} on {_run.Target.Id} at {_run.Distance:0}, sway {_run.Sway:0.#}, {_run.Seconds:0} s, game speed x{_slowest:0.##} to x{_fastest:0.##}, pass {Math.Min(_pass + 1, _run.Passes)} of {_run.Passes}, done {IsDone}"));
+            $"{_run.Shooter.Name} on {_run.Target.Id} at {_run.Distance:0}, sway {_run.Sway:0.#}, {_run.Seconds:0} s, game speed x{_slowest:0.##} to x{_fastest:0.##}, {_framesTook / Math.Max(1, _frames) * 1000f:0.0} ms a frame, pass {Math.Min(_pass + 1, _run.Passes)} of {_run.Passes}, done {IsDone}"));
         var without = _results.Where(result => result.Gunnery.IsBase).Select(result => result.Damage).DefaultIfEmpty(0f).Average();
         foreach (var gunnery in _results.GroupBy(result => result.Gunnery).OrderBy(group => !group.Key.IsBase).ThenBy(group => group.Key.Name))
         {
