@@ -66,7 +66,7 @@ internal static class UnitWrecks
     }
 
     /// <summary>Builds <paramref name="wreck" /> under <paramref name="parent" />.</summary>
-    public static void Build(MapWreck wreck, Transform parent)
+    public static Transform Build(MapWreck wreck, Transform parent)
     {
         var unit = Find(wreck.Unit)!;
         var body = new GameObject(wreck.Id).transform;
@@ -105,6 +105,19 @@ internal static class UnitWrecks
         }
 
         body.SetPositionAndRotation(new Vector3(wreck.X, wreck.Y), Quaternion.Euler(0, 0, wreck.Rotation));
+        return body;
+    }
+
+    /// <summary>
+    ///     Switches off the bulbs of <paramref name="pieces" /> that lie under a hull of <paramref name="wrecks" />, where they would
+    ///     show through its openings; their light stays.
+    /// </summary>
+    public static void CoverBulbs(IReadOnlyList<Transform> wrecks, IEnumerable<GameObject> pieces)
+    {
+        var hulls = wrecks.SelectMany(w => w.GetComponentsInChildren<PolygonCollider2D>()).Select(c => c.GetComponent<SpriteRenderer>()).ToList();
+        foreach (var bulb in pieces.SelectMany(p => p.GetComponentsInChildren<SpriteRenderer>(true)).Where(s => Unlit.IsMatch(s.name)))
+            if (hulls.Any(h => h.sprite.bounds.Contains((Vector2)h.transform.InverseTransformPoint(bulb.transform.position))))
+                bulb.enabled = false;
     }
 
     // Stops shots, sight, units and light in the shape of the sprite.

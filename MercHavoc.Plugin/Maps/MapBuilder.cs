@@ -72,14 +72,12 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
 
         foreach (var line in layout.Lines)
             Draw(shell.Line(line.Name)!, line.Id, line.Points, line.Closed ? 0 : 1, line.Closed, line.Width);
-        foreach (var piece in layout.Pieces)
-            Place(shell.Find(piece.Name)!, piece);
+        var pieces = layout.Pieces.Select(p => Place(shell.Find(p.Name)!, p)).ToList();
         foreach (var building in layout.Buildings)
             Paint(shell.Find(building.Template)!, building);
         foreach (var gun in layout.Guns.Where(g => !guns.Any(w => Numerics.Vector2.Distance(g.At(), new Numerics.Vector2((float)w.X, (float)w.Y)) < MapPicture.GunSize)))
             Stand(PieceImports.Find(gun.Name)!, gun);
-        foreach (var wreck in layout.Wrecks)
-            UnitWrecks.Build(wreck, _root);
+        UnitWrecks.CoverBulbs(layout.Wrecks.Select(w => UnitWrecks.Build(w, _root)).ToList(), pieces);
 
         // The game rebuilds destructible tilemaps' composites only after damage.
         foreach (var composite in _root.GetComponentsInChildren<CompositeCollider2D>())
@@ -242,7 +240,7 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         return shape;
     }
 
-    private void Place(ShellPieces.Piece template, MapPiece piece)
+    private GameObject Place(ShellPieces.Piece template, MapPiece piece)
     {
         var rotation = Quaternion.Euler(0, 0, piece.Rotation);
         var at = new Vector3(piece.X, piece.Y) - rotation * template.Centre * piece.Scale;
@@ -250,6 +248,7 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         copy.name = piece.Id.Length > 0 ? piece.Id : piece.Name;
         copy.transform.localScale = template.Source.transform.lossyScale * piece.Scale;
         copy.SetActive(true);
+        return copy;
     }
 
     // A copy of the template with its tilemaps painted anew.
