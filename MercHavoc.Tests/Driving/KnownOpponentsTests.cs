@@ -37,6 +37,7 @@ public class KnownOpponentsTests
         Observe(0f, true, ("tank", Gate));
         _known.Sees("tank").Should().BeTrue();
         Observe(60f, false);
+        Observe(60f + LastSeen.LostAfter, false);
 
         _known.Sees("tank").Should().BeFalse();
         _known.Nearest(Vector2.Zero, 150f).Should().Be("tank");
