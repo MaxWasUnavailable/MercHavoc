@@ -79,6 +79,8 @@ public class MapLayoutFileTests
     [TestCase("\"part\": \"Crane\"", "\"part\": \"Mast\"", "line 16: wreck 'wreck': the Hauler has no part 'Mast'")]
     [TestCase("\"burn\": 0.5", "\"burn\": 2", "needs a burn from 0 to 1")]
     [TestCase("\"tint\": \"#C0B0A0\"", "\"tint\": \"rust\"", "needs a tint")]
+    // Field names match whatever their case.
+    [TestCase("\"burn\": 0.5", "\"Burn\": 2", "line 16: wreck 'wreck' needs a burn")]
     [TestCase("\"x\": 60, \"y\": 60", "\"x\": 600, \"y\": 60", "wreck 'wreck' (600, 60) is off the map")]
     public void Parse_RefusesALayoutWithAProblem(string from, string to, string problem)
     {

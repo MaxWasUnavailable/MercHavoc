@@ -58,7 +58,14 @@ internal static class MapJson
     }
 
     /// <summary>The line of <paramref name="json" />, which was read without a problem, that what is at <paramref name="path" /> starts on.</summary>
-    public static int LineOf(string json, string path) => ((IJsonLineInfo)JObject.Parse(json, Loading).SelectToken(path)!).LineNumber;
+    public static int LineOf(string json, string path)
+    {
+        JToken token = JObject.Parse(json, Loading);
+        // Field by field, as names are read whatever their case.
+        foreach (var step in path.Split(new[] { '.', '[', ']' }, StringSplitOptions.RemoveEmptyEntries))
+            token = token is JArray array ? array[int.Parse(step)] : ((JObject)token).GetValue(step, StringComparison.OrdinalIgnoreCase)!;
+        return ((IJsonLineInfo)token).LineNumber;
+    }
 
     private sealed class PointConverter : JsonConverter<Vector2>
     {
