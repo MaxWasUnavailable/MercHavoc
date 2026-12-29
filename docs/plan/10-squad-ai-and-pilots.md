@@ -193,7 +193,7 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 
 - **Under fire** (`UnderFire`): a vehicle steps about only within 4 s of a hit or of a shot coming at it, one that would pass within 1 of its hull in the next 1.2 s. `IncomingShots` looks for shots every 0.1 s, once for all vehicles; missiles that steer and rounds that are there at once are left out and count once they hit. Otherwise it stands where it is.
 - **Sidestep** (from level 2): with an opponent in sight, steps of 2.4 to either side of its place, across the line to the opponent, with 0.6 to 1.6 s of rest between them. Vehicles side by side don't step together. While it keeps to its place, being pushed up to 5 off it by hits doesn't send it on its way there; past 3 it steps back without a rest.
-- **The better arm in front** (from level 3, a walker with an arm on either side; `GoodSide`, `ArmShield`): once one arm has 15% more of its structure left than the other, the turrets that carry both, body and torso, turn 30° off the opponent, so that the better arm takes shots meant for the other one and the hull. The weapons turn back to the opponent on the mounts between, and the body turns no further than all of them can. It changes over when the other arm is 15% better, and faces its opponent once the arm in front is below 65% or with an arm gone. The game mode tells the driver of the arms: the weapon sections with a hitbox of their own (`PilotDriving.KnowArms`).
+- **The better arm in front** (from level 3, a walker with an arm on either side; `GoodSide`, `ArmShield`): once one arm has 15% more of its structure left than the other, the turrets that carry both, body and torso, turn 30° off the opponent, so that the better arm takes shots meant for the other one and the hull. The weapons turn back to the opponent on the mounts between, and the body turns no further than all of them can. It changes over when the other arm is 15% better, and faces its opponent once the arm in front is below 80% or with an arm gone. The game mode tells the driver of the arms: the weapon sections with a hitbox of their own (`PilotDriving.KnowArms`).
 - **Rolling** (from level 3, any other vehicle; `Sidestep.Rolls`): the steps follow each other without a rest, and go straight ahead and back along the hull once it stands within 45° of across the line to the opponent, so that it doesn't turn under the guns.
 - **Dodge** (level 4): out of the way of shots at up to 100 a second (`Dodge.Fastest`) that come at it, to the side of the shot's way it is on.
 - **Where it doesn't go** (`AiVehicle.StepAbout`): where its hull doesn't fit, its target is out of sight, it would come within the room of another vehicle of its side, or the leader's line of fire (`AiSquad.LineOfFire`) is. It stands while it gives way, stands short of its place, keeps to cover, falls back or belongs to the rear block. Others don't give way to a vehicle that steps about, and take its place as held.
@@ -222,14 +222,23 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 
 | Shooter | Hull damage at 2 | 3 | Arms at 2 | 3 |
 |---|---|---|---|---|
-| Lasers (6 lanes a level) | 209 ±1 | 181 ±1 | 0.54, 0.90 | 0.55, 0.59 |
-| Bolts (9 lanes a level) | 229 ±7 | 183 ±6 | 0.00, 0.43; lost 9 and 0 | 0.03, 0.07; lost 6 and 5 |
+| Lasers (6 lanes a level) | 187 ±1 | 170 ±1 | 0.51, 0.91 | 0.52, 0.74 |
+| Bolts (64 and 48 lanes) | 226 ±3 | 194 ±3 | 0.00, 0.41; lost 57 and 1 of 64 | 0.01, 0.12; lost 40 and 13 of 48 |
+
+*(The grenades of a HIVE Rivet at 30, damage taken; the walker, with whole arms, 24 lanes a level, the others 45, at level 2 21:)*
+
+| Target | 2 | 3 | 4 |
+|---|---|---|---|
+| Badger E-4 | – | 74 ±5 | 45 ±4 |
+| Scout Car S-1 | 143 ±12 | 117 ±6 | 112 ±5 |
+| T.U.V. R-1 | 132 ±10 | 125 ±8 | 92 ±6 |
 
 - Stepping aside is worth most in a walker, about a quarter in a car and a fifth in a tank, and nothing against lasers. It costs none of them fire that stands out from the spread between lanes.
-- Rolling saves a car another quarter to an eighth of the damage; a tank gains no more than the spread. A car is pushed further off its place by hits than a tank or a walker: 2.8 on average without piloting, 3.9 at level 2, 4.8 at level 3, and for moments more than 10.
-- With the better arm in front the hull takes 13 to 20% less and the damaged arm lasts longer, at the good arm's cost, which against 20 s of bolts is lost as well in half of the lanes.
-- Level 4 is no better than level 2 against vehicles' shots. Against the grenades of a HIVE Rivet at 30, a Badger takes 132 ±16 without, 79 ±17 at 2 and 56 ±12 at 4 (6 lanes a level).
-- In walks near foes (`foes.txt`'s routes with 8 s stops, three runs each) members at level 2 and 4 drive 53 a minute with one foe and 120 to 203 with three while the player stands, against 7 and 16 at level 1. The foes there hit them most of that time; without a hit in the last 4 s it is 1 to 4 with one foe and 7 to 16 with three, against 2 and 4.
+- Rolling saves a car another quarter to an eighth of the damage from bolts. A tank takes 6 ±2% less from them (463 ±8 against 434 ±8, 64 lanes a level) and no less from grenades. A car is pushed further off its place by hits than a tank or a walker: 2.8 on average without piloting, 3.9 at level 2, 4.8 at level 3, and for moments more than 10.
+- With the better arm in front the hull takes 14 ±2% less from bolts and 9% less from lasers, at the good arm's cost: 20 s of bolts destroy it in a quarter of the lanes, against 1 of 64 at level 2. Most of that is the opening salvo, which hits a walker that still stands and takes the arm from whole to about two thirds before the body has turned back. So a higher limit for the arm in front changes little there: at 90% the hull gain is 9 to 10% with bolts and 2% with lasers, and the good arm is still lost in 14 of 64 lanes.
+- Dodging takes 39 ±7% off the damage of a HIVE Rivet's grenades for a walker and 26 ±7% for a tank. A car gains nothing by it (4 ±7%): it already rolls faster than it dodges. Dodging straight along the hull is no better for either. Against vehicles' shots, which are faster, level 4 is no better than level 2.
+- **Frame time counts.** With 27 ms a frame, bolts hit a quarter less often than with 9. In a run with as few hits, turning the better arm forward saved the hull nothing (175 to 178 ±8 against 174 ±7, 12 lanes a level). The report gives the frame time; compare only runs that are alike.
+- In walks near foes (`foes.txt`'s routes with 8 s stops, three runs each) members at level 2 and 4 drive 53 a minute with one foe and 120 to 203 with three while the player stands, against 7 and 16 at level 1. The foes there hit them most of that time; without a hit in the last 4 s it is 1 to 4 with one foe and 7 to 16 with three, against 2 and 4. At level 3 near three foes it is 187 a minute, and 7 without a hit. The walker of these walks has no weapon sections, so it rolls there as a car does.
 
 ### Death
 On `HealthHandler.OnDeath` the vehicle invokes its own `OnPlayerDeath.OnPlayerDeathEvent` (vanilla death effects; the guards refuse that component's own subscription to `PlayerHealthManager.OnPlayerDeath`), stops, disables its weapons and the colliders on its side's layer so the other side stops targeting the wreck, and raises `Destroyed`. The detached avoidance objects go with the vehicle, and an enemy-side vehicle's projectile templates when the wreck is destroyed. `PlayerHealthManager.OnPlayerDeath` is raised only by `PlayerHealthManager.UpdateHealth` at 0 health, fed only by `PlayerHealthHandler.OnHealthUpdate`, which only a `PlayerHealthHandler` raises from its own `HealthHandler`; an AI vehicle has none, so its death can't reach the player's death flow. *(In game, Depot contract: six enemy-side Badgers and Buster H-1s destroyed while the player lived, five by direct damage and one by squadmate fire, raised `OnPlayerDeath` no times; it was raised once, by the player's own vehicle at 0 health. The wrecks' layer-9 colliders were off, and removing the vehicles removed their templates.)*
@@ -266,8 +275,8 @@ Every level adds to the ones below it.
 | Level | Gunnery | Piloting | Tactics |
 |---|---|---|---|
 | 1 | Shaky aim, slow to react | Stands still in a fight | Shoots what is nearest |
-| 2 | Steadier aim | Sidesteps | Finishes a target before switching |
-| 3 | Aims ahead of moving targets | Turns its undamaged side to the enemy | Fights at its weapons' best range |
+| 2 | Steadier aim | Sidesteps when shot at | Finishes a target before switching |
+| 3 | Aims ahead of moving targets | Shields a damaged arm, or keeps rolling | Fights at its weapons' best range |
 | 4 | Precise and quick | Dodges slow shots | Goes for the enemy's weak side, avoids being surrounded |
 
 Gunnery's numbers are in `pilots.json` (`PilotRules.GunneryOf`): how far the aim wanders (3.6°, 1.8°, 1.2°, 0), the reaction before the first shot at a new target (1.0, 0.7, 0.4, 0.2 s) and the share of the lead taken with shots that fly (0, 30%, 65%, all). Piloting and Tactics decide only what an order and a stance leave open.
