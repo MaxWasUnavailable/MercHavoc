@@ -46,6 +46,7 @@ public class MapLayoutFileTests
     [TestCase("\"width\": 400", "\"width\": 900", "width and height")]
     [TestCase("[[100, 100], [120, 100], [120, 120], [110, 110], [100, 120]]", "[[100, 100], [120, 100], [120, 100]]", "rock 'rock'")]
     [TestCase("[[300, 10], [340, 10], [340, 30], [300, 30]]", "[[300, 10], [340, 10], [340, 10]]", "water 'dock' (line 16) needs three points or more")]
+    [TestCase("[[300, 10], [340, 10], [340, 30], [300, 30]]", "[]", "water 'dock' (line 16) needs three points or more")]
     [TestCase("[340, 10], [340, 30]", "[440, 10], [440, 30]", "water 'dock' (line 16) (440, 10) is off the map")]
     [TestCase("\"spawns\": [[30, 40]]", "\"spawns\": [[320, 20]]", "spawn (320, 20) is on water 'dock' (line 16)")]
     [TestCase("\"spawn\": [[350, 300]]", "\"spawn\": [[320, 45]]", "spawn of sector 'Sector_Pit' (320, 45) must be 20 or more from water 'dock' (line 16)")]

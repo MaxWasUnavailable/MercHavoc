@@ -57,7 +57,7 @@ internal static class MapJson
         return found is IJsonLineInfo line && line.HasLineInfo() ? $" (line {line.LineNumber})" : "";
     }
 
-    private sealed class PointConverter: JsonConverter<Vector2>
+    private sealed class PointConverter : JsonConverter<Vector2>
     {
         public override Vector2 ReadJson(JsonReader reader, Type objectType, Vector2 existingValue, bool hasExistingValue, JsonSerializer serializer) =>
             JToken.Load(reader) is JArray { Count: 2 } point && point.All(c => c.Type is JTokenType.Integer or JTokenType.Float)
