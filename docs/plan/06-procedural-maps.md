@@ -106,9 +106,9 @@ Each layout serves the missions of its shell: *Weighbridge* (Sandy Road, 440×36
 | Holloway | 0.86–1.02 s | 40 of 40 | 9.4 ms, 9.3 | 20.8 ms, 27.8 |
 | Tollgate | 1.08–1.66 s; 1.14–2.56 s the first time in a session | 75 of 75 | 7.5 ms, 7.0 | 12.6 ms, 13.5 |
 | Sawpit | 1.41–2.52 s; 1.58–2.81 s the first time in a session | 96 of 96 | 7.3 ms, 7.1 | 13.2 ms, 12.5 |
-| Ropewalk | 6.2–7.8 s; turned 10.2 s | 61 of 61 | 7.7–8.5 ms, turned 13.9 ms; shell not measured | 12.3–12.5 ms, turned 20.4 ms; shell not measured |
+| Ropewalk | 4.0–4.6 s the first time in a session, 3.1–4.6 s after | 61 of 61 | 9.5 ms, turned 8.9 ms; shell not measured | 13.9 ms, turned 13.7 ms; shell not measured |
 
-- Ropewalk's build, by parts: 150 houses and the other pieces 1.6 to 2.2 s, 7,900 floor tiles and four halls 1.3 to 2.1 s, the scan 1 to 1.2 s, switching off the shell 0.6 s, wrecks 0.7 s on the first build of a session.
+- Ropewalk's build, by parts, in a build of 4.6 s: the scan 0.9 s, switching off the shell and moving 174 of its houses and walls 0.7 s, rocks, water and lines 0.6 s, the other 100 pieces 0.5 s, wrecks 0.4 s, colliders and places 0.3 s, four halls 0.3 s, paving 0.15 s.
 - Tollgate burns the sprites of its twelve wrecks on its first build of a session. In the session of its 1.08 s build, Holloway took 1.25 s.
 - Sawpit burns thirteen wrecks on its first build and imports the Pylon for its two gate guns, as Holloway does; the import is not in the build times. A gallery of 60 pieces on the same shell took 1.42 s, and Sawpit without its lamps, plants and sleepers 1.97 s, so most of the time is the shell's and the walls'.
 - Of Holloway's 0.9 s, a third is the scan, a quarter the copies of its 645 pieces and a tenth the painted floors. Turning adds 0.02 to 0.1 s.
