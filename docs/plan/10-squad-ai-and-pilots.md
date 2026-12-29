@@ -403,6 +403,17 @@ The driver's part is `AiVehicle.Habit`, a `DrivingHabit` (Common, `Tactics/`) th
 - **Fees** are 1,000, 2,500, 5,000 and 9,000 for 1 to 4 points: about 1,400 for each completed contract of experience a candidate has over one with 1 point, who has 4 after six. Half the outfits have 13,000 to spare on day 30 and 8,400 on day 60, so a dead founding pilot can be replaced by one as good.
 - **Experience:** with a unit destroyed in 10% of contracts and 80% of them completed, 70% of founding pilots live to have 6 points, after 14 contracts, and 28% to have all 10, after 51. At 20% these are 48% and 8%.
 
+### A whole contract
+*(In game, `merc contract template 0 rearguard seed=1`: Rearguard at difficulty 4 against the Dune Raiders. A Badger E-4, an HT C32 P-2 and a Badger R-3 on Engage; the player's unit stands idle in the yard and takes no hull damage (`invulnerable player`). Three contracts a side, a new outfit each; hull lost in run order.)*
+
+| Crew | Wage a month | Completed | Kills | Hull lost, Badger E-4 | Hull lost, Badger R-3 | Armor left, HT C32 |
+|---|---|---|---|---|---|---|
+| Base crew, 1/1/1 | 0 | 3 of 3 | 11, 11, 11 | 42, 52, 66% | 23, 14, 0% | 82, 32, 41% |
+| Pilots, 3/3/3 | 8,400 | 3 of 3 | 11, 11, 11 | destroyed, 55, 73% | 0, 20, 0% | 84, 95, 95% |
+
+- **Skills don't show in the outcome here.** Both crews destroy every enemy, about as fast, and the pilots' squad loses no less hull: its Badger E-4 was destroyed once.
+- **Three units of this size hold the yard without the player's guns,** whoever flies them. That comes from the units: the base crews do it too. The player's unit can't be destroyed in these runs and draws fire that would otherwise count.
+
 ### Pilots page and commands
 The Hub's Pilots page ([11](11-ui.md), Hub tab) hires, dismisses, renames and improves pilots through `OutfitPilots`, which saves the company after each.
 
