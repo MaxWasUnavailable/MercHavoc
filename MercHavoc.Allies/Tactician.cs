@@ -6,14 +6,12 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Tactics;
 using Units.ComponentSystem;
 using UnityEngine;
-using Numerics = System.Numerics;
 
 namespace MercHavoc.Allies;
 
 /// <summary>
 ///     Chooses an AI vehicle's target among the opponents it sees and where it attacks one from, as its
-///     <see cref="TacticsLevel" /> has it (Common's <see cref="TargetKept" />, <see cref="BestRange" /> and
-///     <see cref="AttackAngle" />).
+///     <see cref="TacticsLevel" /> has it (Common's <see cref="TargetKept" /> and <see cref="BestRange" />).
 /// </summary>
 [Feature(AiVehicles.FeatureName)]
 [RequiresMember(typeof(HitHandler), nameof(HitHandler._unitComponent))]
@@ -27,7 +25,6 @@ public sealed class Tactician(AiVehicle vehicle)
     // How often the vehicle looks for a place to attack from, in seconds.
     private const float PlaceInterval = 0.5f;
 
-    private readonly AttackAngle _angle = new();
     private Collider2D? _target;
     private Component? _opponent;
     private Component? _attacked;
@@ -55,7 +52,7 @@ public sealed class Tactician(AiVehicle vehicle)
         }
 
         _opponent = OpponentOf(chosen);
-        if (Level >= TacticsLevel.GoesForWeakSide)
+        if (Level >= TacticsLevel.AimsAtWeakSpot)
             chosen = within.FirstOrDefault(hitbox => OpponentOf(hitbox) == _opponent && IsVital(hitbox) && sees(hitbox)) ?? chosen;
         else if (Level >= TacticsLevel.FinishesTarget && last != null && OpponentOf(last) == _opponent && within.Contains(last) && sees(last))
             chosen = last;
@@ -75,7 +72,6 @@ public sealed class Tactician(AiVehicle vehicle)
         if (opponent != _attacked)
         {
             _attacked = opponent;
-            _angle.Forget();
             _nextPlace = 0f;
         }
 
@@ -85,15 +81,10 @@ public sealed class Tactician(AiVehicle vehicle)
         _place = null;
         if (BestRange.Of(weapons, most) is not { } range)
             return given;
-        // Only a unit built from components has sides that differ; a vehicle's health is one pool.
-        if (Level >= TacticsLevel.GoesForWeakSide && target.GetComponentInParent<CoreComponent>() != null)
-        {
-            var attack = new Attack(AiSquads.Numeric(vehicle.Position), AiSquads.Numeric(given), AiSquads.Numeric(at), AiSquads.Numeric(FacingOf(target)), range, Others(opponent));
-            _place = _angle.Next(attack, point => usable(AiSquads.Unity(point))) is { } place ? AiSquads.Unity(place) : null;
-        }
 
         var straight = at + (given - at).normalized * range;
-        return (_place ??= usable(straight) ? straight : null) ?? given;
+        _place = usable(straight) ? straight : null;
+        return _place ?? given;
     }
 
     /// <summary>The unit <paramref name="hitbox" /> belongs to.</summary>
@@ -134,17 +125,6 @@ public sealed class Tactician(AiVehicle vehicle)
             return handler != null;
         var core = hitbox.GetComponentInParent<CoreComponent>();
         return core != null && core._essentialComponents.Contains(handler._unitComponent);
-    }
-
-    // Where the other opponents the vehicle's squad knows of are, each unit once.
-    private List<Numerics.Vector2> Others(Component opponent)
-    {
-        var others = new List<Numerics.Vector2>();
-        var units = new HashSet<Component> { opponent };
-        foreach (var (hitbox, seenAt) in AiSquads.Of(vehicle)?.KnownOpponents() ?? [])
-            if (hitbox != null && units.Add(OpponentOf(hitbox)))
-                others.Add(seenAt);
-        return others;
     }
 
     private float From(Collider2D hitbox) => ((Vector2)hitbox.bounds.center - vehicle.Position).magnitude;

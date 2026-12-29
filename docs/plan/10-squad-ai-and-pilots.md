@@ -241,17 +241,15 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 - In walks near foes (`foes.txt`'s routes with 8 s stops, three runs each) members at level 2 and 4 drive 53 a minute with one foe and 120 to 203 with three while the player stands, against 7 and 16 at level 1. The foes there hit them most of that time; without a hit in the last 4 s it is 1 to 4 with one foe and 7 to 16 with three, against 2 and 4. At level 3 near three foes it is 187 a minute, and 7 without a hit. The walker of these walks has no weapon sections, so it rolls there as a car does.
 
 ### Tactics
-`AiVehicle.Tactics` takes a `TacticsLevel` (Common, `Tactics/`): how a vehicle picks its target and where it attacks one from. Without one, as spawned, and at level 1 it fires on the nearest opponent in sight and stands where its squad's arc has it. Each level also does what those below it do. `Tactician` applies them to the opponents the vehicle sees and its squad knows of.
+`AiVehicle.Tactics` takes a `TacticsLevel` (Common, `Tactics/`): how a vehicle picks its target and where it attacks one from. Without one, as spawned, and at level 1 it fires on the nearest opponent in sight and stands where its squad's arc has it. Each level also does what those below it do. `Tactician` applies them to the opponents the vehicle sees.
 
 - **Finishing a target** (from level 2; `TargetKept`): it keeps to its target, and to the part of it that it fires on, while that is in sight within its detection radius. An opponent that has come within 20 and is less than half as far as the target is dealt with first. Its next target is the most worn of the opponents up to a quarter further off than the nearest.
 - **Best range** (from level 3; `BestRange`): the furthest distance, from 14 to 12 short of its detection radius, at which its weapons together deal 95% of the most they can, by their reach, their spread against a hull 2.5 to either side, and the falloff of hitscan rounds.
-- **Weak spot** (level 4): it aims at what brings the target down: an essential component of a HIVE unit's `CoreComponent`, or a vehicle's hull rather than an arm.
-- **Weak side** (level 4, only on units built from components; `AttackAngle`): up to 90° round from its place in the arc, away from the way the target's upper turret (`UnitTurretHandler`) faces, with other opponents within 30 counting against a place and one behind it counting more. It keeps to a place until another is clearly better. A vehicle's health is one pool, so driving round it gains nothing and costs the time of the way.
-- **What it leaves alone:** the target of a Focus Fire or Flank order and the places those give, every place of Follow, Hold, Take Position and Guard, and where the Defensive and Evasive stances stand (`Footing.Line`, `Footing.StandOff`). On Aggressive it goes no further off than without tactics. A place is only used when the vehicle reaches it, sees the target from it and keeps its room from its squad's vehicles, and never in or across the player's fire lane.
+- **Weak spot** (level 4): it aims at what brings the target down: an essential component of a HIVE unit's `CoreComponent`, or a vehicle's hull rather than an arm.- **What it leaves alone:** the target of a Focus Fire or Flank order and the places those give, every place of Follow, Hold, Take Position and Guard, and where the Defensive and Evasive stances stand (`Footing.Line`, `Footing.StandOff`). On Aggressive it goes no further off than without tactics. A place is only used when the vehicle reaches it, sees the target from it and keeps its room from its squad's vehicles, and never in or across the player's fire lane.
 
 `merc-tactics fight <variant>[,<variant>...] <foes> <count> <x> <y> <distance> <seconds> <passes> <level> ...` measures it, after `pathing bench clear`: a squad on Engage beside the player's unit, which doesn't fire, against foes that attack it, a variant or `hive:<unit group>`. The levels take turns.
 
-*(In game, Practise Area, `merc-tactics fight badger-e4,ht-c32-p2,badger-r3 <foes> <count> 40 60 70 60 <passes> <level> ...`, gunnery 3, mean per fight with its error; a fight without a kill counts as 60 s to the first:)*
+*(In game, Practise Area, `merc-tactics fight badger-e4,ht-c32-p2,badger-r3 <foes> <count> 40 60 70 60 <passes> <level> ...`, gunnery 3, mean per fight with its error; a fight without a kill counts as 60 s to the first. The level 4 row against Wardens was measured with level 4 also choosing the side of a HIVE unit it attacked from; its members were off the target's front (more than 60°) 3% of the time, against 2% at level 3:)*
 
 | Foes, fights a level | Level | Fight, s | First kill, s | Kills | Damage dealt | Squad's loss | Members lost | Target changes a minute | Distance |
 |---|---|---|---|---|---|---|---|---|---|
@@ -261,14 +259,12 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 | | 4 | 25.0 ±0.6 | 10.1 ±0.2 | 3.0 ±0 | 6675 ±0 | 881 ±13 | 1.7 ±0.2 | 0.1 ±0.1 | 43.0 |
 | 4 groups `Industrial_Defense_Auger`, 12 | 1 | 21.9 ±2.1 | 7.0 ±0.5 | 4 | 7161 ±151 | 345 ±67 | 0.3 ±0.1 | 7.0 ±1.0 | 39.2 |
 | | 2 | 20.7 ±1.3 | 6.0 ±0.3 | 4 | 7194 ±142 | 298 ±53 | 0.2 ±0.1 | 0.7 ±0.3 | 40.5 |
-| The same, 16 | 3 | 20.8 ±1.3 | 7.7 ±1.3 | 4 | 7259 ±148 | 343 ±47 | 0.1 ±0.1 | 0.2 ±0.1 | 41.8 |
-| | 4 | 20.4 ±1.7 | 6.3 ±0.8 | 4 | 6826 ±219 | 320 ±71 | 0.2 ±0.1 | 0.4 ±0.2 | 39.1 |
-| 3 groups `Haven_Defense_Warden`, 16 | 3 | 6.9 ±0.2 | 3.6 ±0.1 | 3 | 2332 ±74 | 94 ±12 | 0 | 0 | 47.7 |
+| The same, 16 | 3 | 20.8 ±1.3 | 7.7 ±1.3 | 4 | 7259 ±148 | 343 ±47 | 0.1 ±0.1 | 0.2 ±0.1 | 41.8 || 3 groups `Haven_Defense_Warden`, 16 | 3 | 6.9 ±0.2 | 3.6 ±0.1 | 3 | 2332 ±74 | 94 ±12 | 0 | 0 | 47.7 |
 | | 4 | 6.1 ±0.1 | 3.4 ±0.1 | 3 | 2020 ±59 | 98 ±14 | 0 | 0 | 48.3 |
 
 - **Against tanks** levels 1 to 3 differ in kills: 1, 2 and 3 of 3. Level 4 fights as level 3 does.
 - **Against HIVE** level 2 changes its target a tenth as often, but the fights end no differently. Level 3 shows no gain.
-- **Level 4** brings Wardens down 11 ±3% sooner with 13 ±4% less damage. That is the aim at the core: members are off the target's front (more than 60°) no more than at level 3 (3% and 2% of the time). Against Augers they are off it 21 ±3% of the time against 6 ±2%, without a gain that stands out from the spread. Keeping from between opponents is not measured by itself.
+- **Level 4** brings Wardens down 11 ±3% sooner with 13 ±4% less damage, by its aim at the core.
 
 ### Death
 On `HealthHandler.OnDeath` the vehicle invokes its own `OnPlayerDeath.OnPlayerDeathEvent` (vanilla death effects; the guards refuse that component's own subscription to `PlayerHealthManager.OnPlayerDeath`), stops, disables its weapons and the colliders on its side's layer so the other side stops targeting the wreck, and raises `Destroyed`. The detached avoidance objects go with the vehicle, and an enemy-side vehicle's projectile templates when the wreck is destroyed. `PlayerHealthManager.OnPlayerDeath` is raised only by `PlayerHealthManager.UpdateHealth` at 0 health, fed only by `PlayerHealthHandler.OnHealthUpdate`, which only a `PlayerHealthHandler` raises from its own `HealthHandler`; an AI vehicle has none, so its death can't reach the player's death flow. *(In game, Depot contract: six enemy-side Badgers and Buster H-1s destroyed while the player lived, five by direct damage and one by squadmate fire, raised `OnPlayerDeath` no times; it was raised once, by the player's own vehicle at 0 health. The wrecks' layer-9 colliders were off, and removing the vehicles removed their templates.)*
@@ -307,7 +303,7 @@ Every level adds to the ones below it.
 | 1 | Shaky aim, slow to react | Stands still in a fight | Shoots what is nearest |
 | 2 | Steadier aim | Sidesteps when shot at | Finishes a target before switching |
 | 3 | Aims ahead of moving targets | Shields a damaged arm, or keeps rolling | Fights at its weapons' best range |
-| 4 | Precise and quick | Dodges slow shots | Aims at the enemy's weak spot, goes for its weak side, avoids being surrounded |
+| 4 | Precise and quick | Dodges slow shots | Aims at the enemy's weak spot |
 
 Gunnery's numbers are in `pilots.json` (`PilotRules.GunneryOf`): how far the aim wanders (3.6°, 1.8°, 1.2°, 0), the reaction before the first shot at a new target (1.0, 0.7, 0.4, 0.2 s) and the share of the lead taken with shots that fly (0, 30%, 65%, all). Piloting and Tactics decide only what an order and a stance leave open.
 

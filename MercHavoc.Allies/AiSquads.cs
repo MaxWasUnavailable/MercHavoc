@@ -179,9 +179,6 @@ internal sealed class AiSquad
             : (opponent, AiSquads.Unity(at));
     }
 
-    /// <summary>The hitboxes of the opponents the squad knows of and where it last saw them.</summary>
-    public IEnumerable<(Collider2D Opponent, Numerics.Vector2 At)> KnownOpponents() => _known.All;
-
     /// <summary>
     ///     Gathers the members and the rear block, observes the leader and gives the members still in the fight and the
     ///     following vehicles of the rear block their places, once a frame; the places are laid out at the members' mean

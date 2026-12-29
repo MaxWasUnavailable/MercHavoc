@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 
 namespace MercHavoc.Common.Driving;
@@ -49,9 +48,6 @@ public sealed class KnownOpponents<T>(Func<T, bool> fights) where T : class
 
     /// <summary>Where <paramref name="opponent" /> was last seen; null for one the squad doesn't know of.</summary>
     public Vector2? At(T opponent) => _known.TryGetValue(opponent, out var last) && fights(opponent) ? last.At : null;
-
-    /// <summary>The opponents the squad knows of that are still in the fight, and where it last saw them.</summary>
-    public IEnumerable<(T Opponent, Vector2 At)> All => _known.Where(known => fights(known.Key)).Select(known => (known.Key, known.Value.At));
 
     /// <summary>
     ///     The known opponent last seen nearest to <paramref name="point" />, within <paramref name="radius" />, one that is
