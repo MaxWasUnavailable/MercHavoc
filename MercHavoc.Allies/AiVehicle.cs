@@ -823,15 +823,25 @@ public sealed class AiVehicle : MonoBehaviour
 
     private void Fire(Collider2D target)
     {
-        var cone = Tuning.FireConeDegrees;
-        var center = (Vector2)target.bounds.center;
-        foreach (var weapon in _weapons.Where(weapon => weapon.IsActive))
-        {
-            var mount = weapon.Handler.transform;
-            var aim = _gunner?.AimOf(weapon) ?? center;
-            if (Vector2.Angle(mount.right, aim - (Vector2)mount.position) <= cone && weapon.Reaches(target))
+        foreach (var weapon in _weapons)
+            if (weapon.IsActive && Bears(weapon, target) && weapon.Reaches(target) && !weapon.HoldsFor(KeptOff(weapon, target), Time.time))
                 weapon.Handler.Shoot();
-        }
+    }
+
+    private Vector2 AimOf(MountedWeapon weapon, Collider2D target) => _gunner?.AimOf(weapon) ?? (Vector2)target.bounds.center;
+
+    private bool Bears(MountedWeapon weapon, Collider2D target) => Mathf.Abs(weapon.Off(AimOf(weapon, target))) <= Tuning.FireConeDegrees;
+
+    // The damage per second of the weapons in reach of the target that the recoil of this one keeps from bearing on it (Common's KickHold).
+    private float KeptOff(MountedWeapon weapon, Collider2D target)
+    {
+        var kick = weapon.Kick(_body);
+        var damage = 0f;
+        foreach (var other in _weapons)
+            if (other != weapon && other.IsActive && weapon.TurnsWith(other) is { } speed && !Bears(other, target) &&
+                KickHold.KeepsOff(kick, other.Off(AimOf(other, target)), speed) && other.Reaches(target))
+                damage += other.Stats.Damage;
+        return damage;
     }
 
     // Steers along the path to where the order takes the vehicle. A vehicle that makes no progress backs off and paths
@@ -1556,6 +1566,14 @@ public sealed class AiVehicle : MonoBehaviour
         var spot = _spot == PlaceKept.None ? "leader" : _spot == PlaceKept.Slot ? "arc" : "file";
         return $"squad slot {_slot + 1}/{_slots} ({spot}), goal {goal}{(_settled ? " (settled)" : "")}";
     }
+
+    /// <summary>How the weapons the vehicle has left stand to its target; empty without a target.</summary>
+    public IReadOnlyList<WeaponBearing> WeaponBearings() =>
+        _target == null
+            ? []
+            : _weapons.Where(weapon => weapon.IsActive)
+                .Select(weapon => weapon.BearingOn(_target, AimOf(weapon, _target), _body) with { Mount = weapon.Handler.WeaponId % WeaponIdOffset })
+                .ToList();
 
     /// <summary>A line about the vehicle's side, order, position, health, target and shots, for the debug channel.</summary>
     public string Describe()

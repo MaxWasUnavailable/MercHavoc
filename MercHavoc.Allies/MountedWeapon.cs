@@ -5,6 +5,7 @@ using Combat;
 using ManagerData;
 using MercHavoc.Allies.Sides;
 using MercHavoc.Common.Driving;
+using MercHavoc.Common.Gunnery;
 using MercHavoc.Common.Items;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Tactics;
@@ -34,10 +35,14 @@ namespace MercHavoc.Allies;
 [Feature(AiVehicles.FeatureName)]
 [RequiresMember(typeof(TurretHandler), nameof(TurretHandler._angleLimitLeft))]
 [RequiresMember(typeof(TurretHandler), nameof(TurretHandler._angleLimitRight))]
+[RequiresMember(typeof(WeaponRecoilHandler), nameof(WeaponRecoilHandler._recoilForce))]
+[RequiresMember(typeof(WeaponRecoilHandler), nameof(WeaponRecoilHandler._recoilModifierSet))]
+[RequiresMember(typeof(WeaponRecoilHandler), nameof(WeaponRecoilHandler._recoilModifier))]
 [RequiresMember(typeof(BeamWeaponHandler), nameof(BeamWeaponHandler._fireDistance))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._bulletPrefab))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._bulletCount))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._salvoCount))]
+[RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._applyRecoilOnce))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.EnableDynamicRange))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler.DynamicRange))]
 [RequiresMember(typeof(ProjectileWeaponHandler), nameof(ProjectileWeaponHandler._gameData))]
@@ -68,6 +73,9 @@ internal sealed class MountedWeapon
     private readonly float _halfWidth;
     private readonly Flight? _flight;
     private readonly ProjectileWeaponHandler? _ranged;
+    private readonly WeaponRecoilHandler? _recoil;
+    private readonly float _kicksPerSecond;
+    private readonly KickHold _hold = new();
     private GameData? _pointer;
 
     /// <summary>
@@ -91,6 +99,8 @@ internal sealed class MountedWeapon
         var beam = handler.GetComponent<BeamWeaponHandler>();
         var muzzle = projectile != null ? projectile.Firepoint : beam != null ? beam.Firepoint : null;
         _muzzle = muzzle == null ? handler.transform : muzzle;
+        _recoil = handler.GetComponentInChildren<WeaponRecoilHandler>();
+        _kicksPerSecond = projectile != null ? Kicks(projectile) / projectile.ShotIntervalSeconds : beam != null ? 1f / beam.Firerate : 0f;
         var prefab = projectile == null ? null : projectile._bulletPrefab;
         _flight = prefab == null || prefab.GetComponent<MissileGuidance>() != null || prefab.GetComponent<PointerMissileGuidance>() != null ? null : Flight.Of(prefab);
         Stats = new AiWeapon(
@@ -128,6 +138,47 @@ internal sealed class MountedWeapon
         var at = _turrets.IndexOf(turret);
         own = at == 0;
         return at >= 0;
+    }
+
+    /// <summary>How far <paramref name="aim" /> is off the way the weapon points, in degrees counter-clockwise.</summary>
+    public float Off(Vector2 aim) => Vector2.SignedAngle(Handler.transform.right, aim - (Vector2)Handler.transform.position);
+
+    /// <summary>
+    ///     How fast its recoil turns the hull, a <paramref name="body" /> that turns freely, while it fires, in degrees a second
+    ///     counter-clockwise (<see cref="KickHold.TurnRate" />).
+    /// </summary>
+    public float Kick(Rigidbody2D body)
+    {
+        if (_recoil == null || float.IsInfinity(_kicksPerSecond))
+            return 0f;
+        var at = _recoil.transform;
+        var force = _recoil._recoilForce * (_recoil._recoilModifierSet ? _recoil._recoilModifier : 1f);
+        return KickHold.TurnRate(AiSquads.Numeric((Vector2)at.position - body.worldCenterOfMass), AiSquads.Numeric(-(Vector2)at.right * force), _kicksPerSecond, body.inertia,
+            body.angularDamping);
+    }
+
+    /// <summary>
+    ///     How fast the turrets that carry both this weapon and <paramref name="other" /> bring them round, in degrees a second;
+    ///     null when none does, or when they don't turn all the way round.
+    /// </summary>
+    public float? TurnsWith(MountedWeapon other)
+    {
+        float? speed = null;
+        foreach (var turret in _turrets)
+            if (turret != null && turret._angleLimitLeft + turret._angleLimitRight >= 360 && other._turrets.Contains(turret))
+                speed = Mathf.Max(speed ?? 0f, turret.RotationSpeed);
+        return speed;
+    }
+
+    /// <summary>True while the weapon, able to fire at <paramref name="time" />, holds for those its recoil keeps from bearing, which deal <paramref name="waiting" /> together.</summary>
+    public bool HoldsFor(float waiting, float time) => _hold.Holds(waiting, Stats.Damage, time);
+
+    /// <summary>How the weapon stands to <paramref name="target" /> when it is aimed at <paramref name="aim" />, on a vehicle whose body is <paramref name="body" />.</summary>
+    public WeaponBearing BearingOn(Collider2D target, Vector2 aim, Rigidbody2D body)
+    {
+        var turrets = _turrets.Where(turret => turret != null).Select(turret =>
+            $"{turret.name} {Mathf.DeltaAngle(0f, turret.transform.localEulerAngles.z):0} (+{turret._angleLimitLeft}/-{turret._angleLimitRight}, {turret.RotationSpeed:0}/s)");
+        return new WeaponBearing(Handler.name, Shots, Reaches(target), Off(aim), Kick(body), string.Join(" on ", turrets));
     }
 
     /// <summary>
@@ -219,6 +270,9 @@ internal sealed class MountedWeapon
             return null;
         }
     }
+
+    // How often a shot's recoil acts: once for every projectile of a salvo, or once for all of them.
+    private static float Kicks(ProjectileWeaponHandler weapon) => weapon._applyRecoilOnce ? 1f : weapon._salvoCount;
 
     // A plasma bolt's dissipation is damage it loses, not deals.
     private static float Damage(GameObject? fired) =>

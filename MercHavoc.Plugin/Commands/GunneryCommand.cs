@@ -18,17 +18,20 @@ internal sealed class GunneryCommand : ICommand
 {
     private const string HiveOption = "hive:";
     private const string ArmsOption = "arms:";
+    private const string EveryVariant = "all";
 
     public string Name => "merc-gunnery";
 
-    public string Usage => "lanes <shooter> <target variant> <x> <y> <distance> <sway> <seconds> <passes> <level> ... | duels <shooter> <target variant> <x> <y> <distance> <gunnery> <seconds> <passes> <piloting> ... [arms:<left>:<right>] | [report] | stop";
+    public string Usage => "lanes <shooter> <target variant> <x> <y> <distance> <sway> <seconds> <passes> <level> ... | duels <shooter> <target variant> <x> <y> <distance> <gunnery> <seconds> <passes> <piloting> ... [arms:<left>:<right>] | mounts <target variant> <x> <y> <distance> <off> <seconds> [all | <variant> ...] | [report] | stop";
 
     public string Description =>
         "Measures the damage AI vehicles deal in a mission, in lanes side by side from a point on open ground: each has a shooter with a level of " +
         "gunnery (0 for none, or <wander>:<reaction>:<lead>) and a target that stands (sway 0) or drives that far to either side, for a number of passes. The report has " +
         "each level's mean damage with its spread, and its share of the damage dealt without gunnery (with a loaded outfit). In duels the target fires back from where it holds, both with " +
         "one level of gunnery, and the lanes have its levels of piloting, 0 for none; the report adds the damage it deals and how far it gets from its place. A shooter is a variant or hive:<unit group>, which shoots as the game has it. With arms:, a target has " +
-        "weapon sections, its arms with those parts of their structure to start with, and the report adds what is left of them.";
+        "weapon sections, its arms with those parts of their structure to start with, and the report adds what is left of them. " +
+        "With mounts, it checks which weapons of the named variants, or of every shipped one, fire within some seconds at a standing target, with the hull starting that many degrees off it; " +
+        "the report has how far each weapon was off its aim, second by second, and the turrets that carry it, for the weapons that didn't fire, or for every weapon of named variants and with all.";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -38,10 +41,16 @@ internal sealed class GunneryCommand : ICommand
         switch (args.Count > 0 ? args[0].ToLowerInvariant() : "report")
         {
             case "report":
-                return GunneryBench.Report();
+                return MountBench.Report() ?? GunneryBench.Report();
             case "stop":
                 GunneryBench.Stop();
+                MountBench.Stop();
                 return "Gunnery bench stopped";
+            case "mounts" when args.Count > 6:
+                var named = args.Skip(7).Where(arg => arg != EveryVariant).Select(Variant).ToList();
+                MountBench.Begin(new MountRun(named.Count > 0 ? named : UnitVariants.Explicit.All, Variant(args[1]),
+                    new Vector2(Number(args[2]), Number(args[3])), Number(args[4]), Number(args[5]), Number(args[6]), args.Count > 7));
+                return MountBench.Report()!;
             case "lanes" when args.Count > 9:
                 GunneryBench.Begin(new GunneryRun(Shooter(args[1]), Variant(args[2]), new Vector2(Number(args[3]), Number(args[4])), Number(args[5]),
                     Number(args[6]), Number(args[7]), (int)Number(args[8]), args.Skip(9).Select(Lane).ToList()));

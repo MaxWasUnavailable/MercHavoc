@@ -88,7 +88,8 @@ internal sealed class GunneryBench : MonoBehaviour
     public static void Begin(GunneryRun run)
     {
         Stop();
-        var strips = Strips(run);
+        MountBench.Stop();
+        var strips = Strips(run.At, run.Distance, run.Sway, run.Lanes.Count);
         if (strips.Count < run.Lanes.Count)
             throw new CommandException($"Clear ground for {strips.Count} of {run.Lanes.Count} lanes from {run.At.x:0},{run.At.y:0}");
         var host = new GameObject("MercHavoc gunnery bench") { hideFlags = HideFlags.HideAndDontSave };
@@ -98,20 +99,24 @@ internal sealed class GunneryBench : MonoBehaviour
         _instance.Field();
     }
 
-    // Where the shooters stand: the strips clear of terrain, to the right of the first and in rows above it.
-    private static List<Vector2> Strips(GunneryRun run)
+    /// <summary>
+    ///     Where the shooters of at most <paramref name="lanes" /> lanes stand: the strips clear of terrain, to the right of the first at
+    ///     <paramref name="at" /> and in rows above it, with room for targets <paramref name="distance" /> ahead that drive
+    ///     <paramref name="sway" /> to either side.
+    /// </summary>
+    internal static List<Vector2> Strips(Vector2 at, float distance, float sway, int lanes)
     {
-        var size = new Vector2(2f * (Mathf.Max(run.Sway, LeastSway) + LaneMargin),run.Distance + 2f * LaneMargin);
-        var ahead = new Vector2(0f, run.Distance);
+        var size = new Vector2(2f * (Mathf.Max(sway, LeastSway) + LaneMargin), distance + 2f * LaneMargin);
+        var ahead = new Vector2(0f, distance);
         // Shooters go for the nearest opponent, so the player's unit has to be further off than their targets.
         var player = PlayerUnit.Position();
-        var apart = run.Distance + LaneSpacing;
+        var apart = distance + LaneSpacing;
         return Enumerable.Range(0, Rows)
-            .SelectMany(row => Enumerable.Range(0, StripsPerRow).Select(strip => run.At + new Vector2(LaneSpacing * strip, row * (run.Distance + 2f * LaneSpacing))))
-            .Where(from => player is not { } at || Vector2.Distance(from, at) > apart && Vector2.Distance(from + ahead, at) > apart)
-            .Where(from => GroundSpots.Walkable(from) &&GroundSpots.Walkable(from + ahead) &&
+            .SelectMany(row => Enumerable.Range(0, StripsPerRow).Select(strip => at + new Vector2(LaneSpacing * strip, row * (distance + 2f * LaneSpacing))))
+            .Where(from => player is not { } unit || Vector2.Distance(from, unit) > apart && Vector2.Distance(from + ahead, unit) > apart)
+            .Where(from => GroundSpots.Walkable(from) && GroundSpots.Walkable(from + ahead) &&
                            Physics2D.OverlapBox(from + ahead / 2f, size, 0f, 1 << TerrainLayer) == null)
-            .Take(run.Lanes.Count)
+            .Take(lanes)
             .ToList();
     }
 
