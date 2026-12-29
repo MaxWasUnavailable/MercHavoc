@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An accepted contract can be given up on the way or on arrival. It counts as failed.
 - The market depends on the sector the outfit is in: its offers, whose faction gear is sold, and prices in contested sectors.
 - Encounters come up on the road and while days pass, with a choice of what the outfit does.
+- Contracts with Allied Support while two sides fight over the Open Dunes: attack Dune Compound with the employer's troops, or help them hold it. Keeping half of them alive pays a bonus.
 - A convoy contract against the raiders, the Coalition or the Militia: Supply Trucks, at Forest Factory. Two of its three marked trucks have to be stopped.
 
 ### Changed

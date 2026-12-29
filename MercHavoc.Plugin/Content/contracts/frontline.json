@@ -1,0 +1,39 @@
+// Frontline contracts: fight beside the employer's own troops. See _format.md for the format.
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "compound-push", "name": "Compound Push", "mission": "SD_CompoundCombat", "map": "Dune Compound", "type": "frontline", "recipe": "front-attack",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition"],
+      "points": [ { "name": "assembly", "x": 306, "y": 46 }, { "name": "gate", "x": 318, "y": 226 }, { "name": "yard", "x": 318, "y": 300 } ],
+      "allies": { "share": 0.35, "count": [3, 4], "way": ["assembly", "gate", "yard"] },
+      "objectives": [
+        { "id": "gate", "kind": "reach", "label": "Take the Gate", "required": true, "place": "point:gate", "seconds": 5, "clear": true },
+        { "id": "allies", "kind": "allies", "label": "Keep Half the Allies", "required": false },
+        { "id": "yard", "kind": "reach", "label": "Hold the Yard", "required": true, "place": "point:yard", "seconds": 60, "clear": true,
+          "stage": 2, "notice": "The gate's open. Take the yard." }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5500,
+      "briefing": [
+        "{employer.short} {employer:has|have} tried the gate at {map} twice and had to turn back both times. The vehicles that are left will go in with you. Take the gate together, then hold the yard until {target.short} {target:gives|give} up on it.",
+        "{target.short} took {map} while the garrison was out towing a truck. {employer.short} {employer:has|have} the truck back and {employer:wants|want} the compound too. The garrison is waiting outside, and it won't get past the gate without you."
+      ]
+    },
+    {
+      "id": "compound-garrison", "name": "Compound Garrison", "mission": "SD_CompoundCombat", "map": "Dune Compound", "type": "frontline", "recipe": "front-defence",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition"],
+      "site": { "x": 318, "y": 300 },
+      "points": [ { "name": "gate", "x": 318, "y": 226 } ],
+      "allies": { "share": 0.35, "count": [3, 4], "way": ["gate"] },
+      "objectives": [
+        { "id": "shells", "kind": "protect", "label": "Protect the Shells", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240, "place": "site" },
+        { "id": "allies", "kind": "allies", "label": "Keep Half the Allies", "required": false }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "briefing": [
+        "{employer.short} took {map} this morning, along with a yard full of shells, and {target.short} {target:wants|want} both back before dark. A few vehicles are holding the gate. Help them, and keep the shells from being blown up.",
+        "The garrison at {map} was promised relief on Monday and again on Wednesday. {target.short} will be there first. The troops have the gate covered but can't watch the yard as well, and all their shells are stacked in it."
+      ]
+    }
+  ]
+}

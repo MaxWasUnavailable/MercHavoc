@@ -271,7 +271,7 @@ The three above are in `Content/encounters/road.json`, whose wording counts. `En
 - **Size of the first set:** 27, eight of them read a flag: `road.json` and `country.json` (on the road), `water.json` (crossings), `front.json` (contested sectors) and `stops.json` (on board and at stops). In every sector at least three can come up at each of the three moments without a flag, and at least five on the water after leaving it. The crossings come up only there, and what needs land never does. With a rest of 60 days an outfit sees few of them twice in its first half year.
 
 ## Frontline contracts
-In a contested sector the outfit helps one side's own troops against the other. The type `frontline` is a ninth mission type, with a chip of its own on pin and row.
+In a contested sector the outfit helps one side's own troops against the other. The type `frontline` is a ninth mission type. Its pin and its row have both sides' emblems and a band of stripes in their colours (`HolderLook.Stripes`), and the row the chip "Allied Support" beside the difficulty, in place of the type. "Reinforced" stays at the end of the line in amber, so the two aren't taken for each other. The open row and the contract window give the number of allies.
 
 **From start to end** (attack on a compound, 8 to 10 minutes):
 1. **Assembly.** The squad lands at the assembly point, 200 to 260 from the gate. Two to four allied vehicles stand there, engines on. They set off after 20 seconds or when the player's unit does.

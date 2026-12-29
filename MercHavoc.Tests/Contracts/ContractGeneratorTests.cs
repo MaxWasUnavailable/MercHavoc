@@ -710,13 +710,13 @@ public class ContractGeneratorTests
         generated.Where(c => contracts.Faction(c.TargetId)!.FieldsVariants)
             .Should().OnlyContain(c => !c.Force!.Ambient && c.Enemies.EnemyType == null && c.Force.GroupNames.Count == 0);
         generated.Select(c => c.Force!.Origin!.Recipe).Distinct().Should().BeEquivalentTo("garrison", "dug-in", "picketed", "hunters", "counterattack", "last-ring",
-            "rolling", "drops", "pit", "assassination", "assassination-visit", "assassination-elite", "ambush", "endless-waves", "waves", "siege-guns", "landings", "convoy", "road-block", "gauntlet", "cut-off", "relay", "crossroads", "overrun", "gate", "marks", "duel-1", "duel-2", "duel-3", "duel-4");
+            "rolling", "drops", "pit", "assassination", "assassination-visit", "assassination-elite", "ambush", "endless-waves", "waves", "siege-guns", "landings", "convoy", "road-block", "gauntlet", "cut-off", "relay", "crossroads", "overrun", "gate", "marks", "front-attack", "front-defence", "duel-1", "duel-2", "duel-3", "duel-4");
         foreach (var contract in generated)
         {
             var catalogue = contracts.Faction(contract.TargetId)!.Units.ToDictionary(u => u.Group);
             var force = contract.Force!;
             force.Start.Concat(force.Reinforcements.Select(r => r.Spawn)).SelectMany(s => s.Groups).Should().OnlyContain(g => catalogue.ContainsKey(g));
-            force.Origin!.StartThreat.Should().BeLessThanOrEqualTo(recipes.Budget.At(contract.Difficulty));
+            force.Origin!.StartThreat.Should().BeLessThanOrEqualTo((int)(recipes.Budget.At(contract.Difficulty) * recipes.Recipe(force.Origin.Recipe)!.BudgetFactor));
             force.Origin.StartUnits.Should().BeLessThanOrEqualTo(recipes.Guardrails.MaxStartUnits);
             if (recipes.Recipe(force.Origin.Recipe)!.StartUnits is { } exact)
                 force.Origin.StartUnits.Should().Be(exact);
@@ -746,7 +746,7 @@ public class ContractGeneratorTests
 
         var board = Enumerable.Range(0, 400).SelectMany(seed => generator.Generate(seed, 5)).ToList();
 
-        board.Select(c => c.Type).Distinct().Should().BeEquivalentTo(ContractTemplate.MissionTypes.Except([ContractTemplate.FrontlineType]), "no shipped template is a frontline one");
+        board.Select(c => c.Type).Distinct().Should().BeEquivalentTo(ContractTemplate.MissionTypes);
         board.Should().OnlyContain(c => c.Type == contracts.Template(c.TemplateId)!.Type);
         board.Where(c => c.Type == "convoy").Should().OnlyContain(c => c.Force!.Start.Any(s => s.Order == ForceOrder.Convoy));
         board.Where(c => c.Type == "defence").Should().OnlyContain(c => c.Force!.Reinforcements.Any(r => r.Spawn.Order == ForceOrder.Assault)
@@ -814,7 +814,7 @@ public class ContractGeneratorTests
 
         var staged = contracts.Templates.Where(t => t.IsStaged).ToList();
 
-        staged.Select(t => t.Id).Should().BeEquivalentTo("gun-yard", "one-door", "four-roads", "burn-the-stores", "gate-guns", "three-marks", "closed-road");
+        staged.Select(t => t.Id).Should().BeEquivalentTo("gun-yard", "one-door", "four-roads", "burn-the-stores", "gate-guns", "three-marks", "closed-road", "compound-push");
         foreach (var template in staged)
         foreach (var target in template.Targets.Select(contracts.Faction))
         foreach (var difficulty in Enumerable.Range(template.Difficulty.Min, template.Difficulty.Max - template.Difficulty.Min + 1))

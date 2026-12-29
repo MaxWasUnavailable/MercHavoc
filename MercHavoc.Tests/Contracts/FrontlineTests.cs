@@ -40,6 +40,8 @@ public class FrontlineTests
 
     private static readonly World Shipped = WorldFixtures.Shipped();
 
+    private static readonly SectorState Quiet = new(Shipped.Sector("canyons")!, Shipped.Holder("militia")!, null);
+
     private static readonly BoardRules Rules = new([new BoardRing(3, 1), new BoardRing(2)], 7) { Frontline = new BoardFrontline(2, 5) };
 
     [Test]
@@ -157,6 +159,25 @@ public class FrontlineTests
         var bonus = content.Pay.BonusPerObjective * content.Faction(push.EmployerId)!.Employment!.PayMultiplier *
                     reputation.BandWith(push.EmployerId).Pay * content.Pay.FrontlineFactor;
         push.BonusPerObjective.Should().BeCloseTo((int)bonus, (uint)content.Pay.RoundTo / 2);
+    }
+
+    [TestCase("militia", "hive")]
+    [TestCase("hive", "coalition")]
+    [TestCase("uee", "coalition")]
+    [TestCase("coalition", "militia")]
+    [TestCase("uee", "hive")]
+    public void ShippedContent_PostsAttackAndDefenceForEitherSideOfTheOpenDunes(string holder, string attacker)
+    {
+        var generator = ContractGeneratorTests.Shipped().Generator;
+        var state = Fought(holder, attacker);
+
+        var pushes = Enumerable.Range(0, 60)
+            .SelectMany(seed => generator.GenerateBoard(seed, Rules, ContractGeneratorTests.ShippedReputation(27, 0), _ => 1, t => t.Map == "Dune Compound" ? state : Quiet))
+            .Where(c => c.Type == ContractTemplate.FrontlineType).ToList();
+
+        pushes.Select(c => c.TemplateId).Distinct().Should().BeEquivalentTo("compound-push", "compound-garrison");
+        pushes.Should().OnlyContain(c => c.Allies!.Variants.Count >= 3 && c.Force != null && c.Twist == null);
+        pushes.Select(c => c.EmployerId).Distinct().Should().BeEquivalentTo(new[] { holder, attacker }.Where(side => side != "hive"));
     }
 
     [Test]
