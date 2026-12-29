@@ -84,55 +84,22 @@ internal static class EnemyVehicles
 
     /// <summary>
     ///     Spawns <paramref name="variant" /> on the enemy side at <paramref name="position" />, under AI; its kill
-    ///     name is the variant's name. It is built as a unit of the variant is: on
-    ///     the vehicle data with the variant's mounts and traits (<see cref="UnitVehicles" />), a copy apart from the shared
-    ///     chassis, with its speed traits and its modules' abilities applied (<see cref="UnitSpeed" />, <see cref="UnitAbilities" />). The damage it deals is multiplied by
-    ///     <paramref name="damage" /> (<see cref="AiVehicle.ScaleDamage" />, the fielding faction's
-    ///     <see cref="Faction.VehicleDamage" />); when that fails it keeps its full damage, with a warning. It fights at
+    ///     name is the variant's name. It is built, and its damage multiplied by <paramref name="damage" />, as
+    ///     <see cref="VariantVehicles.Spawn" /> says. It fights at
     ///     <paramref name="distance" /> (the fielding faction's <see cref="Faction.FightingDistanceOf" />) as far as its weapons
-    ///     allow (<see cref="FightingBehaviour" />). A vehicle whose speed traits fail is removed before the exception propagates.
+    ///     allow (<see cref="FightingBehaviour" />).
     /// </summary>
     /// <exception cref="InvalidOperationException">AI vehicles are unavailable, or the game lacks the variant's chassis.</exception>
     public static AiVehicle Spawn(Variant variant, Vector2 position, double damage, double distance)
     {
-        var chassis = Chassis(variant);
-        var items = GameItems.Load();
-        var loadout = UnitLoadouts.Build(UnitVehicles.For(variant, chassis), variant.Loadout, items.All);
-        loadout.name = $"MercHavoc enemy {variant.Name}";
         _spawning = variant;
         try
         {
-            var vehicle = AiVehicles.Spawn(loadout, position, UnitSide.Enemy, null, $"MercHavoc enemy {variant.Name} ({chassis.ItemName})",
-                new FightingBehaviour(distance));
-            try
-            {
-                UnitSpeed.Apply(vehicle.gameObject, variant.Changes.Traits, $"Enemy {variant.Name}");
-            }
-            catch
-            {
-                Object.Destroy(vehicle.gameObject);
-                throw;
-            }
-
-            UnitAbilities.Apply(vehicle.gameObject, vehicle.Health, vehicle.Loadout, $"Enemy {variant.Name}");
-            ScaleDamage(vehicle, damage);
-            return vehicle;
+            return VariantVehicles.Spawn(variant, position, UnitSide.Enemy, null, new FightingBehaviour(distance), damage, "Enemy");
         }
         finally
         {
             _spawning = null;
-        }
-    }
-
-    private static void ScaleDamage(AiVehicle vehicle, double factor)
-    {
-        try
-        {
-            _logger.Info($"Enemy vehicle {vehicle.name}: damage x{factor:0.###} on {vehicle.ScaleDamage(factor)}");
-        }
-        catch (InvalidOperationException e)
-        {
-            _logger.Warn($"Enemy vehicle {vehicle.name} keeps its full damage: {e.Message}");
         }
     }
 

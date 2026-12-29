@@ -105,6 +105,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         ContractRun.Initialize(Log);
         FireSupport.Initialize(Log);
         ForceDirector.Initialize(Log);
+        AllyGroup.Initialize(Log);
         EnemyVehicles.Initialize(Log);
         CorelessKills.Initialize(Log);
         MissionComms.Initialize(Log);

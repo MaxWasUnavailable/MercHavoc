@@ -98,6 +98,9 @@ internal sealed class ContractRun : MonoBehaviour
     /// </summary>
     public static Vector2? Point(ForcePlacement placement) => _run?.Points.At(placement);
 
+    /// <summary>The stage of the running contract being played (<see cref="MissionStages.Current" />); 0 before its mission is active or without one.</summary>
+    public static int Stage => _run?.Stages.Current ?? 0;
+
     /// <summary>The site, when an escort of the running contract is brought to it, else null.</summary>
     public static Vector2? EscortSite => Contract is { } contract && contract.Objectives.Any(o => o.ToSite) ? Site : null;
 
