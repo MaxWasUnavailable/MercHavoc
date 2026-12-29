@@ -226,6 +226,11 @@ public class EncounterTests
         Resolve(new Outfit(), new DaysEffect(2))!.Kind.Should().Be(EncounterChangeKind.Days);
     }
 
+    [TestCase(1, "1 Extra Travel Day")]
+    [TestCase(2, "2 Extra Travel Days")]
+    public void Days_OnTheRoad_ReadAsExtraTravelDays(int days, string line) =>
+        Resolve(new Outfit("Crossing"), new DaysEffect(days))!.Line.Should().Be(line);
+
     [Test]
     public void Water_HoldsOnlyOnALegOverIt()
     {

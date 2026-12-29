@@ -98,7 +98,7 @@ public sealed record DaysEffect(int Days) : EncounterEffect
 
     /// <inheritdoc />
     public override EncounterChange Resolve(EncounterSituation situation, SeededRandom random) => situation.OnTheRoad
-        ? new EncounterChange(EncounterChangeKind.Delay, $"{Formats.Count(Days, "Day")} Longer on the Road") { Amount = Days }
+        ? new EncounterChange(EncounterChangeKind.Delay, Formats.Count(Days, "Extra Travel Day")) { Amount = Days }
         : new EncounterChange(EncounterChangeKind.Days, $"{Formats.Count(Days, "Day")} Passed") { Amount = Days };
 }
 
