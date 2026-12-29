@@ -25,6 +25,7 @@ internal sealed class PilotFateRow
     private const float Spacing = 14f;
     private const float StatusSize = 18f;
     private const float SmallestStatus = 13f;
+    private const float PointsSpacing = 14f;
     private const float ButtonWidth = 116f;
     private const float ButtonHeight = 38f;
     private const float ButtonTextSize = 17f;
@@ -33,15 +34,13 @@ internal sealed class PilotFateRow
     private static readonly Color KilledTint = new(1f, 1f, 1f, 0.4f);
 
     private readonly Pilot _pilot;
-    private readonly PilotFate _fate;
-    private readonly TMP_Text _status;
+    private readonly TMP_Text _points;
     private readonly List<(PilotSkill Skill, Button Button)> _raises = [];
 
     /// <summary>Adds the row of <paramref name="pilot" />, who came out of the contract as <paramref name="fate" /> says, to <paramref name="parent" />; a skill's button runs <paramref name="raise" />.</summary>
     public PilotFateRow(Transform parent, FaceBook faces, Pilot pilot, PilotFate fate, Action<PilotSkill> raise)
     {
         _pilot = pilot;
-        _fate = fate;
         var killed = fate.Fate == PilotFateKind.Killed;
         var row = NativeWidgets.Row(parent, Spacing, false);
         var group = row.GetComponent<HorizontalLayoutGroup>();
@@ -56,10 +55,13 @@ internal sealed class PilotFateRow
         width.preferredWidth = 0f;
         width.flexibleWidth = 1f;
         PilotCard.Name(texts, pilot.Nickname ?? pilot.Name, PilotRow.NameSize);
-        _status = PilotCard.Line(texts, "", StatusSize, Color.white);
-        _status.enableAutoSizing = true;
-        _status.fontSizeMin = SmallestStatus;
-        _status.fontSizeMax = StatusSize;
+        var line = NativeWidgets.Row(texts, PointsSpacing, false);
+        var status = MercText.Fate(fate);
+        var statusText = PilotCard.Line(line, status.Text, StatusSize, HubRows.ToneColor(status.Tone) ?? Color.white);
+        statusText.enableAutoSizing = true;
+        statusText.fontSizeMin = SmallestStatus;
+        statusText.fontSizeMax = StatusSize;
+        _points = PilotCard.Line(line, "", StatusSize, NativeWidgets.SelectedColor);
 
         if (!killed && pilot.SkillPoints > 0)
             BuildRaises(row, raise);
@@ -70,11 +72,11 @@ internal sealed class PilotFateRow
     /// <summary>Shows the skill points left and the skills they can raise.</summary>
     public void Show()
     {
-        var fate = MercText.Fate(_fate);
-        var status = HubRows.Toned(fate.Text, fate.Tone);
-        if (_raises.Count > 0 && _pilot.SkillPoints > 0)
-            status += $"  {HubRows.Toned(Formats.Count(_pilot.SkillPoints, "skill point"), StatusTone.Warning)}";
-        _status.text = status;
+        var points = _raises.Count > 0 ? _pilot.SkillPoints : 0;
+        _points.gameObject.SetActive(points > 0);
+        _points.text = Formats.Count(points, "skill point");
+        // They keep their room, so a long name of the unit gives way.
+        NativeWidgets.Layout(_points).minWidth = _points.preferredWidth;
         foreach (var (skill, button) in _raises)
         {
             var open = _pilot.Refusal(skill) == ImproveRefusal.None;
