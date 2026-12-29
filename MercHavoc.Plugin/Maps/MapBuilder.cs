@@ -176,7 +176,7 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             .Concat(mission._missionObjects ?? []).Where(o => o != null && o.transform.IsChildOf(shell.Root)).Select(o => o.transform).Distinct().ToList();
         foreach (var outermost in kept.Where(k => !kept.Any(other => other != k && k.IsChildOf(other))).ToList())
             outermost.SetParent(_root, true);
-        foreach (var piece in layout.Pieces)
+        foreach (var piece in layout.Pieces.Distinct())
             if (shell.Take(piece.Name) is { } house && house != null)
             {
                 house.SetParent(_root, true);

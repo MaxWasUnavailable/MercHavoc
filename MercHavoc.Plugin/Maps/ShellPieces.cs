@@ -88,7 +88,7 @@ internal sealed class ShellPieces
 
     /// <summary>
     ///     A house or wall of a city that takes the same ground as the piece of the name, to be moved instead of copied; each is given
-    ///     once. Null when there is none left.
+    ///     once, and none that was taken out of <see cref="Root" /> before. Null when there is none left.
     /// </summary>
     public Transform? Take(string name)
     {
@@ -96,7 +96,7 @@ internal sealed class ShellPieces
             return null;
         if (!_spare.TryGetValue(name, out var spare))
             _spare[name] = spare = new Queue<Transform>(_pieces[name].Where(t => CityName.IsMatch(name) && t.gameObject != piece.Source && t.gameObject.activeInHierarchy &&
-                                                                               AreAlike(t, piece.Source.transform)));
+                                                                               t.IsChildOf(Root) && AreAlike(t, piece.Source.transform)));
         return spare.Count > 0 ? spare.Dequeue() : null;
     }
 
