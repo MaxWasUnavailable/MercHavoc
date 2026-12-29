@@ -171,6 +171,9 @@ internal sealed class AiNavigator
         }
     }
 
+    /// <summary>True if the path is one to <paramref name="destination" />, or to within <paramref name="slack" /> of it.</summary>
+    public bool LeadsTo(Vector2 destination, float slack) => _waypoints.Count > 0 && _path != null && _path.IsDone() && (destination - _pathDestination).magnitude <= slack;
+
     /// <summary>Drops the path, so the next step paths again from where the vehicle is.</summary>
     public void Drop()
     {

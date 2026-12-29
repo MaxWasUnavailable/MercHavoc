@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using MercHavoc.Allies;
 using MercHavoc.Common.Gui;
 using MercHavoc.Common.Orders;
@@ -10,41 +9,28 @@ using UnityEngine;
 
 namespace MercHavoc.Plugin.UI;
 
-/// <summary>Where the mission's world is on the reference screen of the HUD (<see cref="MenuStyle.Begin" />).</summary>
-internal readonly struct HudView(Camera camera)
-{
-    private readonly float _scale = Screen.height / MenuStyle.ReferenceHeight;
-
-    /// <summary>The point of the reference screen at <paramref name="world" />.</summary>
-    public Vector2 Of(Vector2 world)
-    {
-        var screen = camera.WorldToScreenPoint(world);
-        return new Vector2(screen.x / _scale, (Screen.height - screen.y) / _scale);
-    }
-
-    /// <summary><paramref name="distance" /> of the world on the reference screen.</summary>
-    public float Length(float distance) => distance * MenuStyle.ReferenceHeight / (2 * camera.orthographicSize);
-}
+/// <summary>How large order markers are, on the reference screen.</summary>
+/// <param name="Radius">From the middle of a place's diamond to its corners.</param>
+/// <param name="ArrowStart">From a place to the start of its arrow.</param>
+/// <param name="ArrowEnd">From a place to the end of its arrow.</param>
+/// <param name="ArrowHead">The length of an arrow's head.</param>
+/// <param name="Arm">The length of a bracket's arms.</param>
+internal readonly record struct MarkerSizes(float Radius, float ArrowStart, float ArrowEnd, float ArrowHead, float Arm);
 
 /// <summary>
-///     The orders of the squad on the ground: per squadmate a diamond with its number where it goes or holds and a dashed line
-///     to it from the unit, a bar joining the places of a position and an arrow the way it faces, brackets round what an order is about with the order's name, and,
-///     when asked, brackets round whom orders go to.
+///     The orders of the squad: per squadmate a diamond with its number where it goes or holds and the way to it from the unit,
+///     a bar joining the places of a position and an arrow the way it faces, and brackets round what an order is about with the
+///     order's name. <see cref="GroundMarkers" /> has them on the ground, <see cref="MapMarkers" /> on the tac map.
 /// </summary>
-internal sealed class OrderMarkers
+internal abstract class OrderMarkers(MarkerSizes sizes)
 {
-    private const float Stroke = 2f;
-    private const float Shadow = 4f;
-    private const float Thin = 1f;
-    private const float Radius = 9f;
+    protected const float Stroke = 2f;
+    protected const float Shadow = 4f;
+    protected const float Thin = 1f;
+    protected const float LineHeight = 20f;
+    protected const float BracketRoom = 6f;
     private const float Dash = 8f;
     private const float Gap = 6f;
-    private const float Arm = 10f;
-    private const float BracketRoom = 6f;
-    private const float ArrowStart = 16f;
-    private const float ArrowEnd = 48f;
-    private const float ArrowHead = 12f;
-    private const float LineHeight = 20f;
     private const float LabelWidth = 160f;
 
     private static readonly Color Route = new(1f, 1f, 1f, 0.75f);
@@ -55,34 +41,63 @@ internal sealed class OrderMarkers
     private readonly Dictionary<UnitOrder, List<Vector2>> _positions = new();
     private readonly Dictionary<int, string> _numbers = new();
 
+    /// <summary>How large the markers are.</summary>
+    protected MarkerSizes Sizes => sizes;
+
     /// <summary>
-    ///     Draws the markers on the repaint pass, those round whom orders go to if <paramref name="addressed" />, and the places of
-    ///     the position being turned on the <paramref name="wheel" /> in place of those its units have.
+    ///     Draws the markers on the repaint pass, with the places of the position being turned on the <paramref name="wheel" /> in
+    ///     place of those its units have.
     /// </summary>
-    public void Draw(MenuStyle style, HudView view, bool addressed, OpenWheel? wheel)
+    protected void Draw(MenuStyle style, IOrderView view, OpenWheel? wheel)
     {
         _labels.Clear();
         _targets.Clear();
         _positions.Clear();
         using (var shapes = HudShapes.Begin())
         {
+            Units(shapes, view);
             foreach (var (unitId, ally) in SquadDeployment.Deployed)
-                if (!ally.IsDestroyed && !ally.IsStoodDown)
+                if (Listens(ally))
                     if (Turned(wheel, unitId) is { } place)
                         Goal(shapes, view, unitId, ally, place, wheel!.Position!);
                     else
                         Order(shapes, view, unitId, ally);
             foreach (var position in _positions)
                 Position(shapes, view, position.Key, position.Value);
-            if (addressed)
-                Addressed(shapes, view);
         }
 
         foreach (var (rect, text, color) in _labels)
             HudPaint.Text(rect, text, style.HudButton, color);
     }
 
-    private void Order(HudShapes.Batch shapes, HudView view, int unitId, AiVehicle ally)
+    /// <summary>True for a squadmate that carries out orders.</summary>
+    protected static bool Listens(AiVehicle ally) => !ally.IsDestroyed && !ally.IsStoodDown;
+
+    /// <summary>Draws what marks the units themselves.</summary>
+    protected abstract void Units(HudShapes.Batch shapes, IOrderView view);
+
+    /// <summary>
+    ///     Draws the way of the unit <paramref name="unitId" /> to its <paramref name="place" />, where it stands on
+    ///     <paramref name="order" />.
+    /// </summary>
+    protected abstract void Way(HudShapes.Batch shapes, IOrderView view, int unitId, AiVehicle ally, Vector2 place, UnitOrder order);
+
+    /// <summary>Where the number of the mark at <paramref name="mark" /> goes.</summary>
+    protected abstract Rect NumberAt(Vector2 mark);
+
+    /// <summary>True if a place at <paramref name="goal" /> is marked, its unit being at <paramref name="at" />.</summary>
+    protected virtual bool ShowsGoal(Vector2 at, Vector2 goal) => true;
+
+    /// <summary>Has the number of the unit <paramref name="unitId" /> drawn by the mark at <paramref name="mark" />.</summary>
+    protected void Label(int unitId, Vector2 mark) => _labels.Add((NumberAt(mark), Number(unitId), Color.white));
+
+    /// <summary>Draws a stretch of a way straight from <paramref name="from" /> to <paramref name="to" />.</summary>
+    protected static void Dashes(HudShapes.Batch shapes, Vector2 from, Vector2 to) => shapes.Dashes(from, to, Dash, Gap, Thin, Route);
+
+    /// <summary>Draws a dash of a way.</summary>
+    protected static void DashOf(HudShapes.Batch shapes, Vector2 from, Vector2 to) => shapes.Line(from, to, Thin, Route);
+
+    private void Order(HudShapes.Batch shapes, IOrderView view, int unitId, AiVehicle ally)
     {
         var order = ally.Given;
         if (Place(ally) is { } place)
@@ -94,35 +109,25 @@ internal sealed class OrderMarkers
         var color = order.Kind == OrderKind.Guard ? Color.white : MenuStyle.ErrorColor;
         var centre = view.Of(ally.MarkedAt ?? new Vector2(target.Position.X, target.Position.Y));
         var half = view.Length(target.Reach) + BracketRoom;
-        shapes.Brackets(centre, half, Arm, Stroke, color);
+        shapes.Brackets(centre, half, sizes.Arm, Stroke, color);
         _labels.Add((new Rect(centre.x - LabelWidth / 2, centre.y - half - LineHeight - 2, LabelWidth, LineHeight), OrderReadout.Name(OrderTerms.Of(order.Kind)), color));
     }
 
-    // Where a unit goes or holds, and its way there; the place in a position is kept for the bar. A unit that flanks goes by
-    // the point it drives at on the way, and its place has an arrow to the enemy.
-    private void Goal(HudShapes.Batch shapes, HudView view, int unitId, AiVehicle ally, Vector2 place, UnitOrder order)
+    // Where a unit goes or holds, and its way there; the place in a position is kept for the bar. The place of a unit that
+    // flanks has an arrow to the enemy.
+    private void Goal(HudShapes.Batch shapes, IOrderView view, int unitId, AiVehicle ally, Vector2 place, UnitOrder order)
     {
-        var (at, goal) = (view.Of(ally.Position), view.Of(place));
-        var room = view.Length(ally.Reach);
-        if (order.Kind == OrderKind.Flank && ally is { AttackPlace: { } flank, Goal: { } next } && next != flank)
+        var goal = view.Of(place);
+        Way(shapes, view, unitId, ally, place, order);
+        if (order.Kind == OrderKind.Flank && ally is { AttackPlace: not null, MarkedAt: { } enemy })
+            Arrow(shapes, goal, (view.Of(enemy) - goal).normalized);
+        if (ShowsGoal(view.Of(ally.Position), goal))
         {
-            var by = view.Of(next);
-            if ((by - at).magnitude > room)
-                shapes.Dashes(at + (by - at).normalized * room, by, Dash, Gap, Thin, Route);
-            (at, room) = (by, 0f);
+            shapes.Diamond(goal, sizes.Radius, Shadow, HudPaint.Outline);
+            shapes.Diamond(goal, sizes.Radius, Stroke, Color.white);
+            Label(unitId, goal);
         }
 
-        var way = goal - at;
-        if (way.magnitude > room + Radius)
-            shapes.Dashes(at + way.normalized * room, goal - way.normalized * Radius, Dash, Gap, Thin, Route);
-        if (order.Kind == OrderKind.Flank && ally is { AttackPlace: not null, MarkedAt: { } enemy })
-        {
-            var toward = (view.Of(enemy) - goal).normalized;
-            shapes.Arrow(goal + toward * ArrowStart, goal + toward * ArrowEnd, ArrowHead, Stroke, Color.white);
-        }
-        shapes.Diamond(goal, Radius, Shadow, HudPaint.Outline);
-        shapes.Diamond(goal, Radius, Stroke, Color.white);
-        _labels.Add((new Rect(goal.x + Radius - 4, goal.y - Radius - LineHeight + 4, 28, LineHeight), Number(unitId), Color.white));
         if (order.Kind != OrderKind.TakePosition)
             return;
         if (!_positions.TryGetValue(order, out var places))
@@ -131,7 +136,7 @@ internal sealed class OrderMarkers
     }
 
     // The bar joins a column's places from front to back, those of any other shape from side to side.
-    private static void Position(HudShapes.Batch shapes, HudView view, UnitOrder order, List<Vector2> places)
+    private void Position(HudShapes.Batch shapes, IOrderView view, UnitOrder order, List<Vector2> places)
     {
         var facing = new Vector2(order.Facing!.Value.X, order.Facing.Value.Y);
         var along = order.Shape == PositionShape.Column ? facing : Vector2.Perpendicular(facing);
@@ -140,14 +145,15 @@ internal sealed class OrderMarkers
         {
             var (from, to) = (view.Of(places[i - 1]), view.Of(places[i]));
             var way = (to - from).normalized;
-            if ((to - from).magnitude > 2 * Radius)
-                shapes.Line(from + way * Radius, to - way * Radius, Thin, Bar);
+            if ((to - from).magnitude > 2 * sizes.Radius)
+                shapes.Line(from + way * sizes.Radius, to - way * sizes.Radius, Thin, Bar);
         }
 
-        var middle = view.Of(new Vector2(order.Point!.Value.X, order.Point.Value.Y));
-        var ahead = new Vector2(facing.x, -facing.y);
-        shapes.Arrow(middle + ahead * ArrowStart, middle + ahead * ArrowEnd, ArrowHead, Stroke, Color.white);
+        Arrow(shapes, view.Of(new Vector2(order.Point!.Value.X, order.Point.Value.Y)), new Vector2(facing.x, -facing.y));
     }
+
+    private void Arrow(HudShapes.Batch shapes, Vector2 from, Vector2 way) =>
+        shapes.Arrow(from + way * sizes.ArrowStart, from + way * sizes.ArrowEnd, sizes.ArrowHead, Stroke, Color.white);
 
     // The place of the unit in the position being turned; null for one it isn't for.
     private static Vector2? Turned(OpenWheel? wheel, int unitId)
@@ -159,8 +165,42 @@ internal sealed class OrderMarkers
         return null;
     }
 
-    private static void Addressed(HudShapes.Batch shapes, HudView view)
+    /// <summary>
+    ///     The place of <paramref name="unit" /> in a position, by its ward or round the enemy it was told to attack, else where it
+    ///     drives to or the point it holds; null for one that stands with nowhere to go.
+    /// </summary>
+    public static Vector2? Place(AiVehicle unit) => unit.Given.Kind is OrderKind.TakePosition or OrderKind.Guard ? unit.HoldPosition : unit.AttackPlace ?? unit.Goal ?? (unit.Order == AiOrder.Hold ? unit.HoldPosition : null);
+
+    private string Number(int unitId)
     {
+        if (!_numbers.TryGetValue(unitId, out var number))
+            _numbers[unitId] = number = unitId.ToString();
+        return number;
+    }
+}
+
+/// <summary>
+///     The order markers on the ground: the way to a unit's place is a dashed line from the unit, by the point it drives at on
+///     the way to flank, and, when asked, brackets show round whom orders go to.
+/// </summary>
+internal sealed class GroundMarkers() : OrderMarkers(new MarkerSizes(9f, 16f, 48f, 12f, 10f))
+{
+    private bool _addressed;
+
+    /// <summary>
+    ///     Draws the markers (<see cref="OrderMarkers.Draw" />), and those round whom orders go to if <paramref name="addressed" />.
+    /// </summary>
+    public void Draw(MenuStyle style, IOrderView view, bool addressed, OpenWheel? wheel)
+    {
+        _addressed = addressed;
+        Draw(style, view, wheel);
+    }
+
+    /// <inheritdoc />
+    protected override void Units(HudShapes.Batch shapes, IOrderView view)
+    {
+        if (!_addressed)
+            return;
         var addressed = SquadOrders.Addressed;
         if (addressed.IsEscort)
         {
@@ -175,17 +215,27 @@ internal sealed class OrderMarkers
             Bracket(shapes, view, ally);
     }
 
-    private static void Bracket(HudShapes.Batch shapes, HudView view, AiVehicle unit) =>
-        shapes.Brackets(view.Of(unit.Position), view.Length(unit.Reach) + BracketRoom, Arm, Stroke, MenuStyle.AccentColor);
-
-    // Its place in a position, by its ward or round the enemy it was told to attack, else where the unit drives to or the point
-    // it holds; null for one that stands with nowhere to go.
-    private static Vector2? Place(AiVehicle unit) => unit.Given.Kind is OrderKind.TakePosition or OrderKind.Guard ? unit.HoldPosition : unit.AttackPlace ?? unit.Goal ?? (unit.Order == AiOrder.Hold ? unit.HoldPosition : null);
-
-    private string Number(int unitId)
+    /// <inheritdoc />
+    protected override void Way(HudShapes.Batch shapes, IOrderView view, int unitId, AiVehicle ally, Vector2 place, UnitOrder order)
     {
-        if (!_numbers.TryGetValue(unitId, out var number))
-            _numbers[unitId] = number = unitId.ToString();
-        return number;
+        var (at, goal) = (view.Of(ally.Position), view.Of(place));
+        var room = view.Length(ally.Reach);
+        if (order.Kind == OrderKind.Flank && ally is { AttackPlace: { } flank, Goal: { } next } && next != flank)
+        {
+            var by = view.Of(next);
+            if ((by - at).magnitude > room)
+                Dashes(shapes, at + (by - at).normalized * room, by);
+            (at, room) = (by, 0f);
+        }
+
+        var way = goal - at;
+        if (way.magnitude > room + Sizes.Radius)
+            Dashes(shapes, at + way.normalized * room, goal - way.normalized * Sizes.Radius);
     }
+
+    /// <inheritdoc />
+    protected override Rect NumberAt(Vector2 mark) => new(mark.x + Sizes.Radius - 4, mark.y - Sizes.Radius - LineHeight + 4, 28, LineHeight);
+
+    private void Bracket(HudShapes.Batch shapes, IOrderView view, AiVehicle unit) =>
+        shapes.Brackets(view.Of(unit.Position), view.Length(unit.Reach) + BracketRoom, Sizes.Arm, Stroke, MenuStyle.AccentColor);
 }

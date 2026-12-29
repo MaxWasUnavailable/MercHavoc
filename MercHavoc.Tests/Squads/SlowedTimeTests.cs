@@ -35,4 +35,25 @@ public class SlowedTimeTests
         _time.Begin(slowed).Should().Be(slowed);
         _time.End(slowed).Should().Be(1f);
     }
+
+    [Test]
+    public void Keep_SlowsWhileWantedAndGivesTheSpeedBack()
+    {
+        var slowed = _time.Keep(true, 1f);
+
+        slowed.Should().BeApproximately(0.3f, 0.001f);
+        _time.Keep(true, slowed).Should().Be(slowed);
+        _time.Keep(false, slowed).Should().Be(1f);
+        _time.Keep(false, 1f).Should().Be(1f);
+    }
+
+    [Test]
+    public void Keep_LeavesASpeedTheGameSetAndSlowsAgainAtFullSpeed([Values(0f, 0.5f, 0.75f)] float set)
+    {
+        var slowed = _time.Keep(true, 1f);
+
+        _time.Keep(true, set).Should().Be(set);
+        _time.Keep(true, set).Should().Be(set);
+        _time.Keep(true, 1f).Should().Be(slowed);
+    }
 }

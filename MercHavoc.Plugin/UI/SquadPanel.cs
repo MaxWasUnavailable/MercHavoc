@@ -503,21 +503,29 @@ internal sealed class SquadPanel : MonoBehaviour
     }
 
     // The first line of a squadmate's card, width wide: the unit's name and its pilot's callsign (empty for the base crew).
-    // Where both don't fit, the unit has its shorter name for tiles, cut where that is still too long, but for its number,
-    // which only the callsign gives way to. Fitted once per name.
+    // Where both don't fit, the unit's name is shortened but for its number, which only the callsign gives way to. Fitted once per name.
     private CardTitle Title(MenuStyle style, UnitInstance? unit, string name, string pilot, float width)
     {
         if (_titles.TryGetValue((name, pilot), out var title))
             return title;
         var room = pilot == "" ? width : width - TitleGap - Width(style.HudText, pilot);
-        bool Fits(string text) => Width(style.HudName, text) <= room;
-        var number = $"#{unit?.Id}";
-        var shorter = unit == null ? name : $"{number} {Formats.UnitTileName(unit, unit.Variant == null ? null : UnitVariants.Current.Find(unit.Variant))}";
-        var shown = Fits(name) ? name : Formats.Cut(shorter, Fits, unit == null ? "" : number);
+        var shown = ShownName(unit, name, text => Width(style.HudName, text) <= room);
         var pilotX = Width(style.HudName, shown) + TitleGap;
-        var callsign = shown == number ? Formats.Cut(pilot, text => pilotX + Width(style.HudText, text) <= width) : pilot;
+        var callsign = unit != null && shown == NumberOf(unit) ? Formats.Cut(pilot, text => pilotX + Width(style.HudText, text) <= width) : pilot;
         return _titles[(name, pilot)] = new CardTitle(shown, callsign, pilotX);
     }
+
+    /// <summary>The <paramref name="name" /> of <paramref name="unit" /> if it <paramref name="fits" />, else its shorter one for tiles, cut where that is still too long, but for its number.</summary>
+    public static string ShownName(UnitInstance? unit, string name, Predicate<string> fits)
+    {
+        if (fits(name))
+            return name;
+        return unit == null
+            ? Formats.Cut(name, fits, "")
+            : Formats.Cut($"{NumberOf(unit)} {Formats.UnitTileName(unit, unit.Variant == null ? null : UnitVariants.Current.Find(unit.Variant))}", fits, NumberOf(unit));
+    }
+
+    private static string NumberOf(UnitInstance unit) => $"#{unit.Id}";
 
     private static float Width(GUIStyle style, string text) => style.CalcSize(new GUIContent(text)).x;
 

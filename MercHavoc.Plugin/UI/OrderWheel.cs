@@ -27,14 +27,15 @@ namespace MercHavoc.Plugin.UI;
 ///     can't be given gives nothing. Going out from Take Position picks the shape it is taken in, kept until another is picked;
 ///     a left button pressed on either turns the position to the pointer until it is let go, which gives it. Time is slowed meanwhile (<see cref="SlowedTime" />), and the player's weapons don't
 ///     fire and keep their aim.
-///     It opens only in a contract's mission with someone to order, while the main unit is under control and no menu or tac
-///     map is up, and closes without an order once that ends, whom orders go to is gone, the game's speed is changed or the
-///     game loses the focus.
+///     It opens only in a contract's mission with someone to order, while the main unit is under control and no menu is up, and
+///     closes without an order once that ends, whom orders go to is gone, the game's speed is changed or the game loses the focus.
+///     While the tac map is open (<see cref="TacMapWindow" />) the wheel opens on it, also while the right button is held, and
+///     orders are given at the spot of the world the map shows there; opening or closing the map closes the wheel without an
+///     order. Time is slowed as long as the map is open, and the weapons don't fire while the pointer is on it.
 ///     The wheel and the order markers (<see cref="OrderMarkers" />) are drawn by an object that is only on while they show:
-///     the markers while the wheel is open, while the next-squadmate key is held and for a moment after an order.
+///     the markers while the wheel or the tac map is open, while the next-squadmate key is held and for a moment after an order.
 /// </summary>
 [Feature(FeatureName)]
-[RequiresMember(typeof(TacMapHandler), nameof(TacMapHandler._enabled))]
 [RequiresMember(typeof(PlayerHealthManager), nameof(PlayerHealthManager.OnPlayerDeath))]
 internal sealed class OrderWheel : MonoBehaviour
 {
@@ -56,9 +57,9 @@ internal sealed class OrderWheel : MonoBehaviour
     private ILogger _logger = null!;
     private OrderOverlay _overlay = null!;
     private OpenWheel? _open;
-    private TacMapHandler? _map;
+    private MapView? _map;
     private float _markersUntil;
-    private bool _pressBegunOpen;
+    private bool _pressBegunOver;
 
     // The debug channel's hold on the key and its pointer: an item, or a point of the reference screen.
     private bool _held;
@@ -91,19 +92,20 @@ internal sealed class OrderWheel : MonoBehaviour
     public static bool IsOpen => _instance is { _open: not null };
 
     /// <summary>
-    ///     True while the player's shoot input is held: the wheel is open, or a mouse button pressed over it is still down.
-    ///     Called once per frame from the game's input update.
+    ///     True while the player's shoot input is held: the wheel is open, the pointer is on the tac map with someone to order, or
+    ///     a mouse button pressed over either is still down. Called once per frame from the game's input update.
     /// </summary>
     public static bool HoldsFire()
     {
         if (_instance is not { } wheel)
             return false;
-        if (wheel._open == null && !wheel._pressBegunOpen)
+        var over = wheel._open != null || wheel._map is { } map && map.Covers(wheel.Pointer(null)) && SquadOrders.AnyoneListens;
+        if (!over && !wheel._pressBegunOver)
             return false;
         var mouse = Mouse.current;
         var down = mouse != null && (mouse.leftButton.isPressed || mouse.rightButton.isPressed);
-        wheel._pressBegunOpen = down && (wheel._pressBegunOpen || mouse!.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame);
-        return wheel._open != null || wheel._pressBegunOpen;
+        wheel._pressBegunOver = down && (wheel._pressBegunOver || over && (mouse!.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame));
+        return over || wheel._pressBegunOver;
     }
 
     /// <summary>
@@ -140,7 +142,7 @@ internal sealed class OrderWheel : MonoBehaviour
         if (_instance is not { } wheel)
             return "disabled";
         if (wheel._open is not { } open)
-            return $"closed, markers {(wheel._overlay.enabled ? "shown" : "hidden")}, time {Time.timeScale:0.##}";
+            return $"closed, markers {(wheel._overlay.enabled ? "shown" : "hidden")}, time {Time.timeScale:0.##}, tac map {wheel._map?.ToString() ?? "closed"}";
         var allowed = string.Join(", ", OrderWheelLayout.Slices.Where(s => open.Allows(s.Item)).Select(s => s.Item.ToString()));
         return $"open at {open.Spot.At.x:0.#},{open.Spot.At.y:0.#} (centre {open.Centre.x:0},{open.Centre.y:0}) for {open.Addressed}, time {Time.timeScale:0.##}, " +
                $"enemy {open.Spot.Enemy?.ToString() ?? "none"}, ward {open.Spot.Ward?.ToString() ?? "none"}, ground {open.Spot.Ground}; on {open.On?.ToString() ?? "nothing"}{(open.Position is { } position ? $" facing {position.Facing!.Value.X:0.##},{position.Facing.Value.Y:0.##}" : "")}, shape {Shape}; can give {allowed}";
@@ -153,16 +155,20 @@ internal sealed class OrderWheel : MonoBehaviour
     {
         try
         {
+            _map = ContractRun.Playing ? TacMapWindow.View() : null;
+            var byKey = SquadKeys.Wheel.WasPressedThisFrame() || _pressed;
             if (_open != null)
                 Follow(_open);
-            else if ((SquadKeys.Wheel.WasPressedThisFrame() || _pressed) && CanOpen())
-                Open();
+            else if ((byKey || _map != null && Mouse.current is { rightButton.wasPressedThisFrame: true }) && CanOpen())
+                Open(!byKey);
             _pressed = false;
             if (_held && _open == null)
                 Close();
+            if (_open == null)
+                Time.timeScale = _time.Keep(_map != null, Time.timeScale);
             _overlay.enabled = _open != null || Time.timeScale > 0f && ContractRun.Playing &&
-                (Time.time < _markersUntil || SquadKeys.AddressNext.IsPressed()) && SquadOrders.AnyoneListens;
-            _overlay.Wheel = _open;
+                (_map != null || (Time.time < _markersUntil || SquadKeys.AddressNext.IsPressed()) && SquadOrders.AnyoneListens);
+            (_overlay.Wheel, _overlay.Map, _overlay.Pointer) = (_open, _map, Pointer(_open));
         }
         catch (Exception e)
         {
@@ -179,19 +185,19 @@ internal sealed class OrderWheel : MonoBehaviour
 
     private void Follow(OpenWheel open)
     {
-        if (!_time.Holds(Time.timeScale) || !CanOpen() || !SquadOrders.Stands(open.Addressed))
+        if (!_time.Holds(Time.timeScale) || !CanOpen() || open.OnMap != (_map != null) || !SquadOrders.Stands(open.Addressed))
         {
             Close();
             return;
         }
 
         var button = Mouse.current?.leftButton;
-        var view = new HudView(Camera.main!);
-        open.Read(Pointer(open), view);
+        open.Read(Pointer(open), View());
         if (!open.Turning && (button is { wasPressedThisFrame: true } || _turned != null))
             open.Turn();
         var turns = open.Turning && (button is { isPressed: true } || _turned != null);
-        if ((SquadKeys.Wheel.IsPressed() || _held) && turns == open.Turning)
+        var held = open.ByButton ? Mouse.current is { rightButton.isPressed: true } : SquadKeys.Wheel.IsPressed() || _held;
+        if (held && turns == open.Turning)
             return;
         var item = open.On;
         Close();
@@ -209,21 +215,22 @@ internal sealed class OrderWheel : MonoBehaviour
             SquadOrders.Pick(stance);
     }
 
-    private bool CanOpen()
-    {
-        if (!ContractRun.Playing || Time.timeScale <= 0f || SquadDrop.HoldsInput || HudCover.Active || ModalScreen.AnyOpen || !SquadOrders.AnyoneListens ||
-            PlayerUnit.Position() == null || Camera.main == null)
-            return false;
-        if (_map == null)
-            _map = FindAnyObjectByType<TacMapHandler>();
-        return _map == null || !_map._enabled;
-    }
+    private static bool CanOpen() =>
+        ContractRun.Playing && Time.timeScale > 0f && !SquadDrop.HoldsInput && !HudCover.Active && !ModalScreen.AnyOpen && SquadOrders.AnyoneListens &&
+        PlayerUnit.Position() != null && Camera.main != null;
 
-    private void Open()
+    // The world as orders are given in it: on the open tac map, else on the ground.
+    private IOrderView View() => _map != null ? _map : new HudView(Camera.main!);
+
+    // On the tac map only a pointer on its picture opens the wheel.
+    private void Open(bool byButton)
     {
-        var scale = Screen.height / MenuStyle.ReferenceHeight;
         var at = Pointer(null);
-        var world = Camera.main!.ScreenToWorldPoint(new Vector3(at.x * scale, Screen.height - at.y * scale));
+        if (_map != null && !_map.IsOnMap(at))
+            return;
+        var scale = Screen.height / MenuStyle.ReferenceHeight;
+        var view = View();
+        var spot = _map != null ? new OrderSpot(view.World(at), _map.Reach, TacMapWindow.Marks) : new OrderSpot(view.World(at));
         _panels.Read();
         List<ScreenBox> keepOut = [.._panels.Boxes];
         if (SquadPanel.Shown is { } strip)
@@ -231,8 +238,8 @@ internal sealed class OrderWheel : MonoBehaviour
         if (ContractTab.Shown is { } tab)
             keepOut.Add(tab);
         var (x, y) = OrderWheelLayout.Place(at.x, at.y, OrderOverlay.FooterHeight, Screen.width / scale, MenuStyle.ReferenceHeight, keepOut);
-        _open = new OpenWheel(new OrderSpot(world), new Vector2((float)x, (float)y), at);
-        _open.Read(at, new HudView(Camera.main!));
+        _open = new OpenWheel(spot, new Vector2((float)x, (float)y), at) { OnMap = _map != null, ByButton = byButton };
+        _open.Read(at, view);
         Time.timeScale = _time.Begin(Time.timeScale);
     }
 
@@ -248,7 +255,7 @@ internal sealed class OrderWheel : MonoBehaviour
     private Vector2 Pointer(OpenWheel? open)
     {
         if (_turned is { } degrees && open is { Turning: true })
-            return new HudView(Camera.main!).Of(open.Spot.At) + TurnReach * new Vector2(Mathf.Cos(degrees * Mathf.Deg2Rad), -Mathf.Sin(degrees * Mathf.Deg2Rad));
+            return View().Of(open.Spot.At) + TurnReach * new Vector2(Mathf.Cos(degrees * Mathf.Deg2Rad), -Mathf.Sin(degrees * Mathf.Deg2Rad));
         if (_pointed is { } item && open != null)
         {
             var slice = OrderWheelLayout.Slices.Concat(OrderWheelLayout.Shapes).First(s => s.Item == item);
@@ -272,6 +279,12 @@ internal sealed class OpenWheel(OrderSpot spot, Vector2 centre, Vector2 start)
 
     /// <summary>The spot orders are given at.</summary>
     public OrderSpot Spot => spot;
+
+    /// <summary>True if it is open on the tac map, false on the ground.</summary>
+    public bool OnMap { get; init; }
+
+    /// <summary>True if the right mouse button holds it open, false for the wheel key.</summary>
+    public bool ByButton { get; init; }
 
     /// <summary>The wheel's centre on the reference screen.</summary>
     public Vector2 Centre => centre;
@@ -311,7 +324,7 @@ internal sealed class OpenWheel(OrderSpot spot, Vector2 centre, Vector2 start)
     ///     Reads whom orders go to, what is still at the spot and what the pointer at <paramref name="pointer" /> is on, or the way
     ///     it turns a position in the <paramref name="view" />.
     /// </summary>
-    public void Read(Vector2 pointer, HudView view)
+    public void Read(Vector2 pointer, IOrderView view)
     {
         var units = SquadOrders.Squadmates(SquadOrders.Addressed);
         _situation = new OrderSituation(SquadOrders.Addressed)

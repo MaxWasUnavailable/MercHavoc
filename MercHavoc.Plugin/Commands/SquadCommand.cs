@@ -57,8 +57,8 @@ internal static class SquadCommand
         return string.Join("\n", lines);
     }
 
-    // The wheel opened as by its key at a spot (from the main unit, on the nearest enemy, escorted unit or site, or at a part of
-    // the screen's width and height), the pointer put on an item, a position turned, the key let go, or orders units don't carry out yet allowed.
+    // The wheel opened as by its key, on the tac map while that is open, at a spot (from the main unit, on the nearest enemy,
+    // escorted unit or site, or at a part of the screen's width and height), the pointer put on an item, a position turned, the key let go, or orders units don't carry out yet allowed.
     private static string Wheel(IReadOnlyList<string> args)
     {
         switch (args.Count > 2 ? args[2].ToLowerInvariant() : "")
@@ -91,13 +91,13 @@ internal static class SquadCommand
         }
     }
 
-    // A spot as a point of the reference screen.
+    // A spot as a point of the reference screen: where the open tac map shows it, else where it is on the ground.
     private static Vector2 Spot(IReadOnlyList<string> args)
     {
         var camera = Camera.main;
         if (camera == null || PlayerUnit.Position() is not { } player)
             throw new CommandException("No main unit in the field");
-        var view = new HudView(camera);
+        IOrderView view = TacMapWindow.View() is { } map ? map : new HudView(camera);
         switch (args[3].ToLowerInvariant())
         {
             case "enemy":

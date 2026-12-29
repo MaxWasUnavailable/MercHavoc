@@ -75,6 +75,15 @@ public static class HudShapes
             }
         }
 
+        /// <summary>A filled circle of <paramref name="radius" /> round <paramref name="centre" />.</summary>
+        public void Disc(Vector2 centre, float radius, Color color)
+        {
+            const int steps = 16;
+            Paint(color);
+            for (var i = 0; i < steps; i += 2)
+                Quad(centre, OnCircle(centre, radius, i * 360f / steps), OnCircle(centre, radius, (i + 1) * 360f / steps), OnCircle(centre, radius, (i + 2) * 360f / steps));
+        }
+
         /// <summary>A square standing on its corner round <paramref name="centre" />, <paramref name="radius" /> from it to each corner.</summary>
         public void Diamond(Vector2 centre, float radius, float width, Color color)
         {

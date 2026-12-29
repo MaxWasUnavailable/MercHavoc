@@ -68,6 +68,18 @@ internal sealed class HudPanels
                 _boxes.Add(box);
     }
 
+    /// <summary>The box of <paramref name="part" />, which is on a canvas, in pixels of the reference screen.</summary>
+    public static ScreenBox BoxOf(RectTransform part) => BoxOf(part, part.GetComponentInParent<Canvas>(true), Screen.height / MenuStyle.ReferenceHeight);
+
+    private static ScreenBox BoxOf(RectTransform part, Canvas canvas, float scale)
+    {
+        var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        part.GetWorldCorners(Corners);
+        var min = RectTransformUtility.WorldToScreenPoint(camera, Corners[0]);
+        var max = RectTransformUtility.WorldToScreenPoint(camera, Corners[2]);
+        return new ScreenBox(min.x / scale, (Screen.height - max.y) / scale, (max.x - min.x) / scale, (max.y - min.y) / scale);
+    }
+
     private static Transform? Parent(Component? handler) => handler == null ? null : handler.transform.parent;
 
     private static Transform? Own(Component? handler) => handler == null ? null : handler.transform;
@@ -105,11 +117,7 @@ internal sealed class HudPanels
                 var canvas = graphic.canvas;
                 if (canvas == null)
                     continue;
-                var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-                graphic.rectTransform.GetWorldCorners(Corners);
-                var min = RectTransformUtility.WorldToScreenPoint(camera, Corners[0]);
-                var max = RectTransformUtility.WorldToScreenPoint(camera, Corners[2]);
-                var shown = new ScreenBox(min.x / scale, (Screen.height - max.y) / scale, (max.x - min.x) / scale, (max.y - min.y) / scale);
+                var shown = BoxOf(graphic.rectTransform, canvas, scale);
                 box = box is { } so ? so.Union(shown) : shown;
             }
 

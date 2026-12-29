@@ -67,13 +67,21 @@ internal sealed class OrderSpot
     // From the player's unit to the spot as it is made.
     private readonly Numerics.Vector2 _away;
 
-    /// <summary>The spot at <paramref name="at" /> with what is there now: of several units the nearest.</summary>
-    public OrderSpot(Vector2 at)
+    /// <summary>The spot at <paramref name="at" /> on the ground with what is there now: of several units the nearest.</summary>
+    public OrderSpot(Vector2 at) : this(at, Slack, _ => true)
+    {
+    }
+
+    /// <summary>
+    ///     The spot at <paramref name="at" /> with what is there now, up to <paramref name="slack" /> beside it: of several units
+    ///     the nearest, and only an enemy that is <paramref name="shown" />.
+    /// </summary>
+    public OrderSpot(Vector2 at, float slack, Func<OrderTarget, bool> shown)
     {
         At = at;
         _away = Away();
-        Enemy = Nearest(at, EnemyUnits.Living().Select(Of));
-        Ward = Nearest(at, Wards());
+        Enemy = Nearest(at, slack, EnemyUnits.Living().Select(Of).Where(shown));
+        Ward = Nearest(at, slack, Wards());
         Ground = GroundSpots.Walkable(at);
     }
 
@@ -134,14 +142,14 @@ internal sealed class OrderSpot
         return away.sqrMagnitude < 0.01f ? Numerics.Vector2.UnitY : new Numerics.Vector2(away.x, away.y);
     }
 
-    private static OrderTarget? Nearest(Vector2 at, IEnumerable<OrderTarget> targets)
+    private static OrderTarget? Nearest(Vector2 at, float slack, IEnumerable<OrderTarget> targets)
     {
         OrderTarget? nearest = null;
         var least = float.MaxValue;
         foreach (var target in targets)
         {
             var distance = (new Vector2(target.Position.X, target.Position.Y) - at).magnitude;
-            if (distance > target.Reach + Slack || distance >= least)
+            if (distance > target.Reach + slack || distance >= least)
                 continue;
             (nearest, least) = (target, distance);
         }

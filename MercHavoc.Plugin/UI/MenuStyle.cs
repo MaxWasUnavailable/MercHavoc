@@ -52,6 +52,7 @@ internal sealed class MenuStyle
         HudName = new GUIStyle(HudText) { font = bold, fontSize = HudFontSize + 2 };
         WheelOrder = new GUIStyle(HudText) { font = bold, fontSize = HudFontSize - 1, alignment = TextAnchor.MiddleCenter };
         WheelStance = new GUIStyle(HudText) { fontSize = HudFontSize - 2, alignment = TextAnchor.MiddleCenter };
+        HudTitle = new GUIStyle(HudText) { alignment = TextAnchor.MiddleCenter };
         HudButton = new GUIStyle(HudText) { font = bold, alignment = TextAnchor.MiddleCenter };
         HudCaption = new GUIStyle(HudName) { alignment = TextAnchor.MiddleCenter };
         HudClock = new GUIStyle(HudName) { fontSize = HudFontSize + 6 };
@@ -77,6 +78,9 @@ internal sealed class MenuStyle
 
     /// <summary>The label of a stance on the order wheel.</summary>
     public GUIStyle WheelStance { get; }
+
+    /// <summary>The centred title of a section of the tac map's legend.</summary>
+    public GUIStyle HudTitle { get; }
 
     /// <summary>The centred label of a docked HUD button.</summary>
     public GUIStyle HudButton { get; }
