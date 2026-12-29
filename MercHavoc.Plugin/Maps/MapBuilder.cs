@@ -26,7 +26,7 @@ namespace MercHavoc.Plugin.Maps;
 internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHandler mission)
 {
     // What draws the old map on the shell's kept ground.
-    private static readonly Regex GroundMarks = new("^(Paths?|Stamps?|Sprite Shapes|GritShapes?|Rocks?|RockShapes|CliffTrees?|TreeShapes?|Folliage)$");
+    private static readonly Regex GroundMarks = new("^(Paths?|Stamps?|Sprite Shapes|GritShapes?|Rocks?|RockShapes|CliffTrees?|TreeShapes?|Folliage|HighWay)$");
 
     // The least way of a collection's drones.
     private const float DroneFlight = 60f;
