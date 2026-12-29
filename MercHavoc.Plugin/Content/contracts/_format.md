@@ -145,7 +145,7 @@ The template's `map`, or its `layout`, needs a place in a sector of `../world.js
 
 - Only a `frontline` template has `allies`, and each has them: vehicles of the employer's own catalogue that fight beside the outfit. Every employer is a faction with variants.
 - `count` is the fewest and the most of them, within 1 to 4, and `share` the part of the difficulty's budget (`../force-recipes.json`) that buys them.
-- `way` names `points` of the template: the first is where they start, the others where they drive once a stage has begun, the second with stage 1, the third with stage 2. With one point they stay there. It has at most one point more than the template has stages.
+- `way` names `points` of the template: the first is where they start, the others where they drive once a stage has begun, the second with stage 1, the third with stage 2. They leave the second only once the player's unit is within 90 of them. With one point they stay there. It has at most one point more than the template has stages.
 - The `allies` objective fails once fewer than half of them are left and completes with the mission.
 
 ### Marked units

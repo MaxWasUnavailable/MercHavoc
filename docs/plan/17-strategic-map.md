@@ -285,13 +285,23 @@ A bonus objective is to bring at least half of the allies through. Their loss fa
 **Who fights:** the employer is one of the two sides, a human one, and the target the other. HIVE hires nobody, so against HIVE the job is always for its opponent.
 
 **Allies** (`AllyGroup`, `Content/contracts`: `"allies": { "share": 0.5, "count": [2, 4], "way": ["assembly", "gate", "yard"] }`, the names being points of the template, D102; in Core `AllyTerms`, and `ContractAllies` with the variants drawn for a contract):
-- They are variants from the employer's own catalogue, bought by the recipe rules (`ForceGenerator`) for half the contract's budget, and spawned as escorted units are (`EscortGroup.SpawnUnit`: `AiVehicles.Spawn` on `UnitSide.Player`, with their weapons).
-- **They push on their own:** their order is `Engage` and their leader is an object that goes from point to point, moves while they are near and none is fighting, and waits for the stage at a point that belongs to one.
+- They are variants from the employer's own catalogue, bought by the recipe rules (`ForceGenerator`) for half the contract's budget, and spawned as enemy vehicles are (`VariantVehicles.Spawn`), on `UnitSide.Player`.
+- **They push on their own** (`AllyPush` in Core): their leader is an object that goes from point to point along the pathfinding grid. It moves while half of them are within 25 of it and none is fighting, or once a fight has lasted 40 seconds. It leaves the first point after 20 seconds or once the player's unit has gone 15, and any other only once the stage of the next has begun and the player's unit is within 90. So they wait at the gate for the outfit.
+- **Orders:** `Engage` while it drives, `Follow` while it stands, so they fire at what they see and don't chase it past a point. They engage only what they see (60), and go back to the leader when a fight draws them more than 45 from it (`AlliedBehaviour`).
 - They deal the share of damage their faction's vehicles deal as enemies (D52, `AiVehicle.ScaleDamage`), so they aren't better than what they fight, and the enemy's budget is 30% larger than the difficulty's (`budgetFactor` of the recipe).
-- They are no squadmates: no order row, no repair, no loss for the outfit. They have a marker and a name on the tac map, are left out of squad orders, and their fire and fall raise the comms lines of escorts.
+- They are no squadmates: no order row, no repair, no loss for the outfit. They have a mark on the tac map and the radar and are left out of squad orders. A notice names one that is lost.
 - With more units on the map than any contract today, the living cap (`LivingCap`) counts allies too, and a frontline contract has to pass the profile (D90).
 
-**Tried** *[game]*: on Dune Compound, in a contract of difficulty 5 against HIVE Industrial with the player's unit idle, three Militia vehicles (a Raider-LT and two Badgers) under these orders drove from the assembly point through the south compound into the middle one in 80 seconds, none stuck. With their weapons' full damage they destroyed two of the three squads and lost 26 of 1,436 hull between them. So at full damage the allies win the contract alone; the damage factor and the larger budget above are starting values that haven't been tried.
+**Tried** *[game]*: on Dune Compound, Militia against HIVE Industrial, the player's unit idle, assembly (306, 46), gate (318, 226), yard (318, 300). In all ten runs the allies stood at the gate after 80 to 240 seconds and none drove into the yard. What was left of the enemy's start then:
+
+| Allies | Enemy | Difficulty 2 | 5 | 8 |
+|---|---|---|---|---|
+| `share` 0.5, `count` [2, 4] | budget x1.3, all guarding the gate and the yard | | 0 of 9 | |
+| 0.35, [3, 4] | the same | | 0 of 10 | |
+| 0.35, [3, 4] | x1.6, a third guarding, the rest defending sectors | 3 of 7, 4 of 7 | 2 of 8, 0 of 10 | 2 of 8, 1 of 18 |
+| 0.25, [2, 4] | the same | | 1 of 8 | 2 of 12 |
+
+So the damage factor alone isn't enough: a start placed at the objectives comes out to meet the allies and loses. One spread over the sectors keeps some of the yard's units there, and what comes with the second stage has to make up the rest. At a share of 0.25 there were only two allies.
 
 **Maps:** the two front line maps are made for it. Dune Compound (Open Dunes), Forest Factory (Foundry Belt), PMO OS-4 (Outskirts), Canyon Checkpoint (Canyons), Barbican and Zwinger (Fortress Pass), Grid Gates (Southern District), Frozen Wastes (its sector) and Holloway (Far Shore) carry one as they are. So every sector that can be contested has one, as made and turned.
 
