@@ -226,6 +226,7 @@ internal static class MenuTabs
             toggles.Toggle(tab)!.gameObject.SetActive(true);
         }
 
+        toggles.Container()!.gameObject.AddComponent<TabFocus>();
         _toggles = toggles;
         _status = "installed";
         _logger.Info("Installed the merc menu tabs");

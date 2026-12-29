@@ -87,7 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The squad selection's slots no longer move when the first one is filled.
 - An open tactical map no longer shows through the end screen.
 - The end screen's "Contract Failed" is red, and the line under the contract's name gives only the reason.
-- Keys no longer work on the Strategic Map and in a contract's window while the escape menu is open over them.
+- Keys no longer work on the Strategic Map, the Hub, the Unit Bay and in a contract's window while the escape menu is open over them.
 
 ## [0.9.0] - 2026-12-22
 
