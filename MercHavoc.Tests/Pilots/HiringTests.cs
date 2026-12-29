@@ -102,9 +102,14 @@ public class HiringTests
     }
 
     [Test]
-    public void Hire_IsRefusedWithoutTheFunds()
+    public void Hire_TakesFundsThatJustCoverTheFee_AndIsRefusedOneScripShort()
     {
-        var company = Outfit(999);
+        var fee = Book.Rules.FeeOf(Outfit().Pilots.Hiring.Candidates[0].Skills);
+        var exact = Outfit(fee);
+        var company = Outfit(fee - 1);
+
+        exact.Hire(0, Book.Rules).Refusal.Should().Be(HireRefusal.None);
+        exact.Funds.Should().Be(0);
 
         company.Hire(0, Book.Rules).Refusal.Should().Be(HireRefusal.InsufficientFunds);
 

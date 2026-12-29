@@ -8,7 +8,7 @@ namespace MercHavoc.Core.Pilots;
 
 /// <summary>
 ///     What a habit does. Each kind is a record whose parameters are its fields in the content file, listed in
-///     <see cref="Kinds" />; the rule it belongs to reads it from the pilot's <see cref="Habit" />.
+///     <see cref="Kinds" />, all of which content has to set; the rule it belongs to reads it from the pilot's <see cref="Habit" />.
 /// </summary>
 public abstract record HabitEffect
 {
@@ -107,6 +107,12 @@ public sealed class HabitBook
 
         var fields = (JObject)effect.DeepClone();
         fields.Remove("kind");
+        var missing = type.GetConstructors().Single().GetParameters()
+            .Where(field => fields.GetValue(field.Name!, StringComparison.OrdinalIgnoreCase) is null or { Type: JTokenType.Null }).ToList();
+        foreach (var field in missing)
+            lines.Report(path, $"needs '{field.Name!.ToLowerInvariant()}'");
+        if (missing.Count > 0)
+            return null;
         if (lines.To(fields, type, path) is not HabitEffect read)
             return null;
         lines.Require(read.Problem == null, path, read.Problem ?? "");

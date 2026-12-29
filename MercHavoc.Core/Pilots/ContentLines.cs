@@ -50,6 +50,9 @@ internal sealed class ContentLines
         }
     }
 
+    /// <summary>The end of the path of the value under <paramref name="key" /> in an object whose keys content names.</summary>
+    public static string KeyPath(string key) => $"['{key.Replace(@"\", @"\\").Replace("'", @"\'")}']";
+
     /// <summary>
     ///     Reports <paramref name="problem" /> of the value at <paramref name="path" />, such as <c>hire.fees[1]</c>, at its
     ///     line, or at the line of what should contain it if it is left out.

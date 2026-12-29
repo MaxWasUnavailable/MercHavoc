@@ -45,20 +45,26 @@ public class PilotContentTests
     [TestCase(PilotBook.RulesFileName, "\"wander\": 1.8", "\"wander\": -1", "wander")]
     [TestCase(PilotBook.RulesFileName, "\"wander\": 1.8", "\"wonder\": 1.8", "wonder")]
     [TestCase(PilotBook.RulesFileName, "\"4\": [30, 40, 25, 5]", "\"4\": [30, 40]", "4 weights")]
+    [TestCase(PilotBook.RulesFileName, "\"4\": [30, 40, 25, 5]", "\"o'4\": [30, 40, 25, 5]", "isn't a contract ceiling")]
+    [TestCase(PilotBook.RulesFileName, "\"wander\": 1.8, ", "", "wander is missing", "\"text\": \"Steadier aim\"")]
+    [TestCase(PilotBook.RulesFileName, ", \"lead\": 0.65", "", "lead is missing", "\"text\": \"Leads moving targets\"")]
+    [TestCase(PilotBook.RulesFileName, "\"candidates\": 3,", "", "hire.candidates is missing", "\"hire\": {")]
     [TestCase(PilotBook.RulesFileName, "\"completed\": 0.2", "\"completed\": 2", "killed.completed")]
     [TestCase(PilotBook.HabitsFileName, "\"kind\": \"bailOut\"", "\"kind\": \"nap\"", "unknown kind 'nap'")]
     [TestCase(PilotBook.HabitsFileName, "\"killed\": 0.5", "\"killed\": 5", "killed")]
+    [TestCase(PilotBook.HabitsFileName, ", \"killed\": 0.5", "", "needs 'killed'", "\"id\": \"gets-out\"")]
+    [TestCase(PilotBook.HabitsFileName, ", \"seconds\": 3", "", "needs 'seconds'", "\"id\": \"fires-on\"")]
     [TestCase(PilotBook.HabitsFileName, "\"seconds\": 3", "\"seconds\": 0", "seconds")]
     [TestCase(PilotBook.HabitsFileName, "\"id\": \"gets-out\"", "\"id\": \"follows-fire\"", "more than once")]
     [TestCase(PilotBook.NamesFileName, "\"Hamid\"", "\"ada\"", "more than once")]
     [TestCase(PilotBook.NamesFileName, "\"Ekman\"", "\"<b>Ekman</b>\"", "isn't a name")]
     [TestCase(PilotBook.FacesFileName, "\"mouth\": \"mask\"", "\"mouth\": \"grin\"", "names no part: 'grin'")]
     [TestCase(PilotBook.FacesFileName, "\"id\": \"glasses\", \"top\": 9", "\"id\": \"glasses\", \"top\": 25", "beyond")]
-    public void Parse_NamesTheFileAndLineOfAProblem(string file, string text, string replacement, string problem)
+    public void Parse_NamesTheFileAndLineOfAProblem(string file, string text, string replacement, string problem, string? at = null)
     {
         var error = Errors(file, text, replacement).Should().ContainSingle().Which;
 
-        error.Should().StartWith($"{file}: ").And.Contain($"line {LineOf(file, text)}").And.Contain(problem);
+        error.Should().StartWith($"{file}: ").And.MatchRegex($"line {LineOf(file, at ?? text)}\\b").And.Contain(problem);
     }
 
     [Test]
