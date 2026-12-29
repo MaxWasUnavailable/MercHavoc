@@ -257,6 +257,20 @@
         "{target.short} {target:has|have} put a new boss in charge of the pit at {map}, and forty miners haven't been allowed home since. {employer.short} {employer:wants|want} the boss and the guards dead. Look for them on the pit floor.",
         "The boss {target.short} sent to {map} never leaves the pit floor and has meals carried down. {employer.short} {employer:has|have} given up waiting on the rim. Go down there and kill the boss and the guards."
       ]
+    },
+    {
+      "id": "house-call", "name": "House Call", "mission": "FW_FrozenFire", "layout": "overwinter", "type": "assassination", "recipe": "assassination-visit",
+      "native": "hive-industrial", "employers": ["uee", "coalition", "militia"], "targets": ["coalition", "militia", "raiders"],
+      "points": [ { "name": "bay", "x": 240, "y": 296 } ],
+      "objectives": [
+        { "id": "engineers", "kind": "destroy", "label": "Destroy the Engineers", "tag": "command", "required": true },
+        { "id": "tortoise", "kind": "work", "label": "Rig the Tortoise", "prompt": "Set the Charge", "place": "point:bay", "seconds": 8, "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "{target.short} {target:has|have} half a Tortoise standing in the hangar at {map}, and {target:has|have} sent engineers to build the other half. {employer.short} {employer:wants|want} the engineers dead before it can walk.",
+        "The Tortoise in the hangar at {map} has had no legs since the autumn. This week {target.short}{target:'s|'} best engineers came out to fit new ones, with guards. Kill them all, and leave a charge under the hull if there's time."
+      ]
     }
   ]
 }

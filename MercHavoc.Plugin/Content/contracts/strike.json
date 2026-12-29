@@ -254,6 +254,21 @@
         "Forty people from the old town of {map} have been sleeping in a school since {target.short} moved into their streets. Clear the slip by the inlet, the little square and the upper town, and they can go home.",
         "{target.short} {target:has|have} kept every boat in {map} tied up for six weeks, with units on the slip, on the square and at the top of the old town. {employer.short} {employer:wants|want} all three places cleared."
       ]
+    },
+    {
+      "id": "indoor-work", "name": "Indoor Work", "mission": "FW_FrozenFire", "layout": "overwinter", "type": "strike", "recipe": "dug-in",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "points": [ { "name": "stores", "x": 134, "y": 300 }, { "name": "hangar", "x": 214, "y": 298 }, { "name": "works", "x": 338, "y": 222 } ],
+      "objectives": [
+        { "id": "stores", "kind": "reach", "label": "Clear the Stores", "required": true, "place": "point:stores", "radius": 35, "seconds": 10, "clear": true },
+        { "id": "hangar", "kind": "reach", "label": "Clear the Hangar", "required": true, "place": "point:hangar", "radius": 35, "seconds": 10, "clear": true },
+        { "id": "works", "kind": "reach", "label": "Clear the Works", "required": true, "place": "point:works", "radius": 35, "seconds": 10, "clear": true }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "briefing": [
+        "{target.short} {target:has|have} moved into the halls at {map} for the winter, and {employer.short} {employer:has|have} a crew two days away with nowhere else to sleep. Clear the stores, the hangar and the works hall before the crew gets there.",
+        "{employer.short} cleared the landing field at {map} last month and lost it again the same night, because nobody had looked in the halls. Go through the stores, the hangar and the works hall, and stay in each until it's quiet."
+      ]
     }
   ]
 }

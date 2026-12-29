@@ -325,6 +325,21 @@
         "{target.short} {target:is|are} pumping fuel ashore at {map}. One pump is at a slip in the old town, one is in the fish hall and one is out on the pier. {employer.short} {employer:wants|want} all three shut off.",
         "Four barges came into {map} low in the water last week and left riding high. {target.short} {target:has|have} three pumps there, two of them across the bridge. If the bridge looks bad, the coast road goes round the inlet."
       ]
+    },
+    {
+      "id": "supply-flight", "name": "Supply Flight", "mission": "FW_FrozenFire", "layout": "overwinter", "type": "installations",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "coalition"],
+      "objectives": [
+        { "id": "Obj_FrozenFire_Radar", "label": "Destroy Radar", "required": true },
+        { "id": "Obj_FrozenFire_SAM", "label": "Destroy SAM", "required": true },
+        { "id": "Obj_FrozenFire_Ships", "label": "Destroy Ship", "required": false },
+        { "id": "Obj_FrozenFire_Cargo", "label": "Destroy Cargo", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5500,
+      "briefing": [
+        "{target.short} {target:flies|fly} supplies for the whole shelf in to {map}. The ships land in the middle of the station, and the cargo is carried into the halls around the field. {employer.short} {employer:wants|want} the place wrecked before the next flight.",
+        "Whatever {target.short} {target:burns or shoots|burn or shoot} on the ice this winter came in by way of {map}. {employer.short} {employer:has|have} been counting the flights for a month and {employer:has|have} seen enough. Go in and tear the station down."
+      ]
     }
   ]
 }
