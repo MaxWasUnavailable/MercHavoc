@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Units;
+using MercHavoc.Core.Worlds;
 using MercHavoc.Tests.Reputations;
 using Newtonsoft.Json;
 
@@ -322,6 +324,35 @@ public class ContractBookTests
         days!.To.Should().Be(CalendarDate.First);
         company.Funds.Should().Be(funds);
         Restarted(book).ApplyLastTo(company, ContractFixtures.NoUpkeep).Should().BeNull("the ledger has it");
+    }
+
+    [Test]
+    public void GivenUp_TellsAContractGivenUpFromOneAbandonedInItsMission()
+    {
+        var givenUp = BookWithAccepted(ContractFixtures.Contract());
+        givenUp.GiveUp(CalendarDate.First);
+        var abandoned = BookWithAccepted(ContractFixtures.Contract());
+        abandoned.Launch();
+        Restarted(abandoned).SettleConcluded(CalendarDate.First).GivenUp.Should().BeFalse();
+
+        Restarted(givenUp).History.Single().GivenUp.Should().BeTrue();
+    }
+
+    [TestCase(ContractEnding.Completed, true)]
+    [TestCase(ContractEnding.UnitLost, false)]
+    [TestCase(null, false)]
+    public void SettleConcluded_MovesTheFrontByHowTheMissionEnded(ContractEnding? ending, bool completed)
+    {
+        var book = BookWithAccepted(ContractFixtures.Contract());
+        book.Launch();
+        if (ending is { } known)
+            book.Conclude(new MissionReport(known, 0), MissionOutcome.Unknown);
+
+        var record = Restarted(book).SettleConcluded(CalendarDate.First,
+            (contract, success) => success ? new FrontMove("open-dunes", contract.EmployerId, 1) : null);
+
+        record.Ending.Should().Be(ending ?? ContractEnding.Withdrawn);
+        record.Front.Should().Be(completed ? new FrontMove("open-dunes", record.EmployerId, 1) : null);
     }
 
     [Test]

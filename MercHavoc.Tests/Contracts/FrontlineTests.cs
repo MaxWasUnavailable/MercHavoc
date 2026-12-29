@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Factions;
 using MercHavoc.Core.Forces;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Worlds;
@@ -191,6 +192,22 @@ public class FrontlineTests
             .Average(seed => generator.Generate(recipe with { BudgetFactor = factor }, militia, 5, new SeededRandom(seed))!.Origin!.StartThreat);
 
         Threat(1.3).Should().BeGreaterThan(Threat(1) * 1.15);
+    }
+
+    [Test]
+    public void Generate_ScalesTheRecipesBudgetByTheForceSizeOfTheEnemyAndNotTheAllies()
+    {
+        var shipped = ContractGeneratorTests.Shipped();
+        var generator = new ForceGenerator(shipped.Recipes);
+        var recipe = shipped.Recipes.Recipe("front-attack")!;
+        var militia = shipped.Contracts.Faction("militia")!;
+        var larger = militia with { ForceSize = 1.5 };
+        var terms = new AllyTerms(0.35, new IntRange(3, 4), ["yard"]);
+        double Threat(Faction faction) => Enumerable.Range(0, 50)
+            .Average(seed => generator.Generate(recipe, faction, 5, new SeededRandom(seed))!.Origin!.StartThreat);
+
+        Threat(larger).Should().BeGreaterThan(Threat(militia) * 1.2);
+        generator.Allies(terms, larger, 5, new SeededRandom(1)).Should().Equal(generator.Allies(terms, militia, 5, new SeededRandom(1)));
     }
 
     [Test]
