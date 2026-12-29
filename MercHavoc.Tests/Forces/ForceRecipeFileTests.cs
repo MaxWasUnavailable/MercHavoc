@@ -487,7 +487,10 @@ public class ForceRecipeFileTests
     [Test]
     public void ShippedFile_ParsesAgainstTheShippedContracts()
     {
-        var file = ForceRecipeFixtures.Shipped(ContractFixtures.Shipped().Content!);
+        var contracts = ContractFixtures.Shipped().Content!;
+        var file = ForceRecipeFixtures.Shipped(contracts);
+        // A recipe for allies' contracts is fielded only by the templates that name it.
+        int Lowest(ForceRecipe recipe) => recipe.Id == "front-attack" ? contracts.Templates.Where(t => t.Recipe == recipe.Id).Min(t => t.Difficulty.Min) : 1;
 
         file.Errors.Should().BeEmpty();
         file.Content!.Recipes.Select(r => r.Id).Should().BeEquivalentTo("garrison", "dug-in", "picketed", "hunters", "counterattack", "last-ring", "rolling",
@@ -496,7 +499,7 @@ public class ForceRecipeFileTests
         var generator = new ForceGenerator(file.Content);
         foreach (var faction in FactionFixtures.ShippedFactions().Where(f => f.Units.Count > 0))
         foreach (var recipe in file.Content.Recipes.Where(r => (r.Id != "convoy" || faction.FieldsVariants) && (r.Id != "siege-guns" || faction.Units.Any(u => u.Roles.Contains("gun")))))
-        foreach (var difficulty in Enumerable.Range(1, 10))
+        foreach (var difficulty in Enumerable.Range(1, 10).Where(d => d >= Lowest(recipe)))
             Enumerable.Range(0, 50).Should().OnlyContain(seed => generator.Generate(recipe, faction, difficulty, new SeededRandom(seed)) != null,
                 $"{faction.Id} fields {recipe.Id} at difficulty {difficulty}");
     }

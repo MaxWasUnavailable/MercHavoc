@@ -23,16 +23,16 @@
       "id": "compound-garrison", "name": "Compound Garrison", "mission": "SD_CompoundCombat", "map": "Dune Compound", "type": "frontline", "recipe": "front-defence",
       "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition"],
       "site": { "x": 318, "y": 300 },
-      "points": [ { "name": "gate", "x": 318, "y": 226 } ],
-      "allies": { "share": 0.35, "count": [3, 4], "way": ["gate"] },
+      "points": [ { "name": "far-side", "x": 318, "y": 328 } ],
+      "allies": { "share": 0.35, "count": [3, 4], "way": ["far-side"] },
       "objectives": [
         { "id": "shells", "kind": "protect", "label": "Protect the Shells", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240, "place": "site" },
         { "id": "allies", "kind": "allies", "label": "Keep Half the Allies", "required": false }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "briefing": [
-        "{employer.short} took {map} this morning, along with a yard full of shells, and {target.short} {target:wants|want} both back before dark. A few vehicles are holding the gate. Help them, and keep the shells from being blown up.",
-        "The garrison at {map} was promised relief on Monday and again on Wednesday. {target.short} will be there first. The troops have the gate covered but can't watch the yard as well, and all their shells are stacked in it."
+        "{employer.short} took {map} this morning, along with a yard full of shells, and {target.short} {target:wants|want} both back before dark. A few vehicles are standing guard at the far end of the yard. Help them, and keep the shells from being blown up.",
+        "The garrison at {map} was promised relief on Monday and again on Wednesday. {target.short} will be there first. The troops can cover one end of the yard but not both, and all their shells are stacked in the middle of it."
       ]
     }
   ]

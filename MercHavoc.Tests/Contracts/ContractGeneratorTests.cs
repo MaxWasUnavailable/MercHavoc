@@ -622,8 +622,9 @@ public class ContractGeneratorTests
         var (contracts, _, _, generator) = Shipped();
         var shipped = WorldFixtures.Shipped();
         var dunes = shipped.Sector("open-dunes")!;
+        // Without frontline contracts, which take the only place of such a board.
         List<Contract> Boards(SectorState state) => Enumerable.Range(0, 400)
-            .Select(seed => generator.GenerateBoard(seed, contracts.Board with { Rings = [new BoardRing(1)] }, ShippedReputation(0, 0), _ => 0, _ => state)[0]).ToList();
+            .Select(seed => generator.GenerateBoard(seed, contracts.Board with { Rings = [new BoardRing(1)], Frontline = new BoardFrontline(0, 0) }, ShippedReputation(0, 0), _ => 0, _ => state)[0]).ToList();
         int Posted(IEnumerable<Contract> board, string employer) => board.Count(c => c.EmployerId == employer);
         int Fought(IEnumerable<Contract> board, string target) => board.Count(c => c.TargetId == target);
 

@@ -158,7 +158,7 @@ internal sealed class OfferRow
         Fact(LocationWidth, FactLine, contest == null ? TargetWidth : 3f * FactStep - LocationWidth, target, "Target");
         // Without a front, Details stands there.
         if (contest != null && contract.Allies is { } allies)
-            Fact(3f * FactStep, FactLine, FactStep, allies.Size, ContractAllies.Label);
+            Fact(3f * FactStep, FactLine, FactStep, allies.Size, "Allies");
 
         var detailsTop = 13f + FactLine;
         if (contest != null)

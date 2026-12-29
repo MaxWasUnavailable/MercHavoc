@@ -455,14 +455,15 @@
       ]
     },
     {
-      "id": "front-defence", "label": "Attack in strength", "missionTypes": [], "budgetFactor": 1.4,
+      "id": "front-defence", "label": "Attack in strength", "missionTypes": [], "budgetFactor": 1.6,
       "start": [ { "pattern": ["picket", "patrol"], "share": 0.55, "order": "assault" } ],
       "reinforcements": [
         { "pattern": ["wave", "patrol"], "share": 0.3, "when": { "afterSeconds": 40 }, "at": "waveArea", "order": "assault" },
         { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 4, "when": { "afterSeconds": 90 }, "at": "waveArea", "order": "assault",
           "notice": "Heavy unit inbound." },
-        { "pattern": ["strike", "wave"], "share": 0.4, "when": { "afterSeconds": 130 }, "at": "sectors", "order": "assault", "notice": "They're trying another way in." },
-        { "pattern": ["wave", "patrol"], "share": 0.3, "minDifficulty": 3, "when": { "afterSeconds": 185 }, "at": "waveArea", "order": "assault" }
+        { "pattern": ["strike", "wave"], "share": 0.45, "when": { "afterSeconds": 75 }, "at": "sectors", "order": "assault", "notice": "They're trying another way in." },
+        { "pattern": ["strike", "wave"], "share": 0.45, "when": { "afterSeconds": 130 }, "at": "sectors", "order": "assault" },
+        { "pattern": ["wave", "patrol"], "share": 0.3, "minDifficulty": 3, "when": { "afterSeconds": 170 }, "at": "waveArea", "order": "assault" }
       ]
     },
     {

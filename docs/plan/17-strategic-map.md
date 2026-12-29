@@ -273,22 +273,23 @@ The three above are in `Content/encounters/road.json`, whose wording counts. `En
 ## Frontline contracts
 In a contested sector the outfit helps one side's own troops against the other. The type `frontline` is a ninth mission type. Its pin and its row have both sides' emblems and a band of stripes in their colours (`HolderLook.Stripes`), and the row the chip "Allied Support" beside the difficulty, in place of the type. "Reinforced" stays at the end of the line in amber, so the two aren't taken for each other. The open row and the contract window give the number of allies.
 
-**From start to end** (attack on a compound, 8 to 10 minutes):
-1. **Assembly.** The squad lands at the assembly point, 200 to 260 from the gate. Two to four allied vehicles stand there, engines on. They set off after 20 seconds or when the player's unit does.
-2. **The gate** (stage 1): destroy the guns at the gate (a `destroy` objective on the recipe's `gate` tag). The allies come along and fight what they meet; they don't win it alone.
-3. **The yard** (stage 2): hold the yard for 60 seconds without an enemy in it (`reach` with `seconds` and `clear`). The allies drive in.
-4. **The counterattack** (stage 3): stay for 90 seconds (`survive`) while two or three squads come from the holder's side of the map.
-5. **Relieved:** the allies stay and the outfit leaves by the extraction.
+**The attack** (Compound Push, difficulty 3 to 8, recipe `front-attack`):
+1. **Assembly.** The squad lands beside three or four allied vehicles, about 200 from the gate. They set off after 20 seconds or when the player's unit does.
+2. **The gate** (stage 1): stay at the gate for 5 seconds without an enemy near it (`reach` with `clear`). A hunting party comes every 75 seconds, two to four times, and wears down allies that wait there alone.
+3. **The yard** (stage 2): hold the yard for 60 seconds without an enemy in it. The allies drive in. A counterattack comes 20 seconds after the gate fell, from difficulty 5 with a heavy unit.
+4. The allies stay and the outfit leaves by the extraction.
 
-A bonus objective is to bring at least half of the allies through. Their loss fails nothing else. A defence is the same the other way round: the allies hold the compound (`protect` with their sites), and the squad lands beside them.
+**The defence** (Compound Garrison, difficulty 2 to 8, recipe `front-defence`): the allies stand at the far end of the yard, the squad lands at the other, and two of three stacks of shells between them have to last 240 seconds. There are no turrets. Squads come from the wave area and, after 75 and 130 seconds, from the sectors.
+
+A bonus objective is to keep at least half of the allies. Their loss fails nothing else.
 
 **Who fights:** the employer is one of the two sides, a human one, and the target the other. HIVE hires nobody, so against HIVE the job is always for its opponent.
 
 **Allies** (`AllyGroup`, `Content/contracts`: `"allies": { "share": 0.5, "count": [2, 4], "way": ["assembly", "gate", "yard"] }`, the names being points of the template, D102; in Core `AllyTerms`, and `ContractAllies` with the variants drawn for a contract):
-- They are variants from the employer's own catalogue, bought by the recipe rules (`ForceGenerator`) for half the contract's budget, and spawned as enemy vehicles are (`VariantVehicles.Spawn`), on `UnitSide.Player`.
+- They are variants from the employer's own catalogue, bought by the recipe rules (`ForceGenerator`) for the template's `share` of the difficulty's budget (0.35 on Dune Compound), and spawned as enemy vehicles are (`VariantVehicles.Spawn`), on `UnitSide.Player`.
 - **They push on their own** (`AllyPush` in Core): their leader is an object that goes from point to point along the pathfinding grid. It moves while half of them are within 25 of it and none is fighting, or once a fight has lasted 40 seconds. It leaves the first point after 20 seconds or once the player's unit has gone 15, and any other only once the stage of the next has begun and the player's unit is within 90. So they wait at the gate for the outfit.
 - **Orders:** `Engage` while it drives, `Follow` while it stands, so they fire at what they see and don't chase it past a point. They engage only what they see (60), and go back to the leader when a fight draws them more than 45 from it (`AlliedBehaviour`).
-- They deal the share of damage their faction's vehicles deal as enemies (D52, `AiVehicle.ScaleDamage`), so they aren't better than what they fight, and the enemy's budget is 30% larger than the difficulty's (`budgetFactor` of the recipe).
+- They deal the share of damage their faction's vehicles deal as enemies (D52, `AiVehicle.ScaleDamage`), so they aren't better than what they fight, and the enemy's budget is 60% larger than the difficulty's (`budgetFactor` of the recipe).
 - They are no squadmates: no order row, no repair, no loss for the outfit. They have a mark on the tac map and the radar and are left out of squad orders. A notice names one that is lost.
 - With more units on the map than any contract today, the living cap (`LivingCap`) counts allies too, and a frontline contract has to pass the profile (D90).
 
@@ -302,6 +303,8 @@ A bonus objective is to bring at least half of the allies through. Their loss fa
 | 0.25, [2, 4] | the same | | 1 of 8 | 2 of 12 |
 
 So the damage factor alone isn't enough: a start placed at the objectives comes out to meet the allies and loses. One spread over the sectors keeps some of the yard's units there, and what comes with the second stage has to make up the rest. At a share of 0.25 there were only two allies.
+
+With the shipped recipes and an idle player's unit *[game]*: in the attack at difficulty 6 the allies stood at the gate after 99 seconds, and the last of three was lost after 243. In the defence at difficulty 6 the player's unit was destroyed within two minutes, with one of the three stacks gone.
 
 **Maps:** the two front line maps are made for it. Dune Compound (Open Dunes), Forest Factory (Foundry Belt), PMO OS-4 (Outskirts), Canyon Checkpoint (Canyons), Barbican and Zwinger (Fortress Pass), Grid Gates (Southern District), Frozen Wastes (its sector) and Holloway (Far Shore) carry one as they are. So every sector that can be contested has one, as made and turned.
 
