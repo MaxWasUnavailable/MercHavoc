@@ -252,7 +252,7 @@
       "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3000,
       "briefing": [
         "Forty people from the old town of {map} have been sleeping in a school since {target.short} moved into their streets. Clear the slip by the inlet, the little square and the upper town, and they can go home.",
-        "{target.short} {target:has|have} kept every boat in {map} tied up for six weeks, with units on the slip, on the square and at the top of the old town. {employer.short} {employer:wants|want} all three places cleared."
+        "{target.short} {target:has|have} had units in the old town of {map} for six weeks, and no boat has left since. {employer.short} {employer:wants|want} the slip, the square and the upper town cleared."
       ]
     },
     {
