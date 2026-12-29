@@ -148,7 +148,7 @@ Fills are 60% opaque, stripes 70%, 11 units wide with a gap of 3. The colours be
 
 | Contract in a contested sector | Won | Failed |
 |---|---|---|
-| Frontline | 1 segment for the employer | 1 against |
+| Frontline | 1 segment for the employer | – |
 | Another one, for or against one of the two sides | 1 for the side it helped | – |
 
 A contract helps the employer's side when that is one of the two, else the one that fights its target (`War.MoveOf`); one for and against neither, such as the Haulers' against raiders, moves nothing. It counts by the war as it stands when the contract ends. The contract's window has what a win moves under If Completed ("Front +1 Militia"). `War.Shift` moves a front apart from contracts, for encounters and testing.
