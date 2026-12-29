@@ -521,7 +521,7 @@ internal sealed class SquadPanel : MonoBehaviour
         if (fits(name))
             return name;
         return unit == null
-            ? Formats.Cut(name, fits, "")
+            ? Formats.Cut(name, fits)
             : Formats.Cut($"{NumberOf(unit)} {Formats.UnitTileName(unit, unit.Variant == null ? null : UnitVariants.Current.Find(unit.Variant))}", fits, NumberOf(unit));
     }
 
