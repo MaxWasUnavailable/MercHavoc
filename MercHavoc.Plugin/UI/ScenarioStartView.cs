@@ -1,5 +1,7 @@
+using System;
 using System.Linq;
 using MercHavoc.Common.Gui;
+using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Text;
 using MercHavoc.Damage.Core;
@@ -16,8 +18,8 @@ namespace MercHavoc.Plugin.UI;
 /// <summary>
 ///     An outfit's start in the options panel's parts, as New Game and Outfit Founded show it: its funds; its units, each
 ///     with its chassis picture tinted by its condition, its name over what it is built as, and its condition (a random
-///     unit with a question mark, "Random Walker" and the like, and the range of conditions it can have); its stock with
-///     counts; the damaged sections of its base. What a pick drew is tagged "Drawn".
+///     unit with a question mark, "Random Walker" and the like, and the range of conditions it can have); its founding
+///     pilots by their skills, with name and face once founding has drawn them; its stock with counts; the damaged sections of its base. What a pick drew is tagged "Drawn".
 /// </summary>
 internal static class ScenarioStartView
 {
@@ -43,6 +45,11 @@ internal static class ScenarioStartView
         parts.Section(parent, "Units");
         foreach (var unit in start.Units)
             Unit(parts, parent, items, unit);
+
+        if (start.Pilots.Count > 0)
+            parts.Section(parent, "Pilots");
+        foreach (var pilot in start.Pilots)
+            Pilot(parts, parent, pilot);
 
         if (start.Gear.Count > 0)
             parts.Section(parent, "Stock");
@@ -86,6 +93,21 @@ internal static class ScenarioStartView
             ? Percentages.Whole(unit.MinCondition)
             : $"{Percentages.WholeOf(unit.MinCondition)}-{Percentages.Whole(unit.MaxCondition)}";
         Value(parts, row, condition, unit.IsRandom ? null : SectionHud.ColorOf(DamageShades.Of(unit.MinCondition)));
+    }
+
+    private static void Pilot(OptionsParts parts, Transform parent, StartPilot pilot)
+    {
+        var row = OptionsParts.Row(parent, RowSpacing);
+        row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+        if (pilot.Profile is { } profile && PilotContent.Book is { } book)
+            PilotPicture.Create(row, book.Faces, profile.Face, new Vector2(PictureSize, PictureSize));
+        else
+            Unknown(parts, row);
+
+        var names = OptionsParts.Column(row, 2f);
+        OptionsParts.Widen(names);
+        parts.Text(names, pilot.Profile?.Name ?? "Pilot", NameSize);
+        parts.Text(names, string.Join(", ", Enum.GetValues(typeof(PilotSkill)).Cast<PilotSkill>().Select(skill => $"{skill} {pilot.Skills[skill]}")), DetailSize, OptionsParts.MutedColor);
     }
 
     // The picture's box with a question mark in it.

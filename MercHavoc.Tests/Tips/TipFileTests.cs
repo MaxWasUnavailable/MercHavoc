@@ -7,6 +7,7 @@ using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Tips;
 using MercHavoc.Tests.Contracts;
+using MercHavoc.Tests.Pilots;
 
 namespace MercHavoc.Tests.Tips;
 
@@ -73,7 +74,7 @@ public class TipFileTests
     private static IReadOnlyDictionary<string, string?> ShippedNumbers()
     {
         var economy = EconomyFile.Parse(Content("economy.json"));
-        return TipNumbers.Of(economy.Refit, DebriefFile.Parse(Content("debrief.json")).Rules);
+        return TipNumbers.Of(economy.Refit, DebriefFile.Parse(Content("debrief.json")).Rules, PilotFixtures.Book.Rules);
     }
 
     private static string Content(string name) => File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", name));

@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Some defences are shelled by guns that set up out of sight of the site. They are marked on the map, and the shelling stops once they are destroyed.
 - In some defences the attackers come down in pods round the site.
 - A convoy contract against the raiders, the Coalition or the Militia: Supply Trucks, at Forest Factory. Two of its three marked trucks have to be stopped.
+- Pilots can be hired on the Hub's Pilots page. They are paid with the monthly upkeep and earn skill points by completing contracts.
+- A new outfit starts with a pilot, whose wage comes out of the outfit's own upkeep.
 - The squad selection has a seat beside each squadmate, for one of your pilots or else the base crew. The last pairing is remembered.
 - The squad selection opens with your usual squad, also after a contract that takes fewer units. A unit in repair is back in its slot once it is repaired.
 - A squadmate shoots as well as its pilot's Gunnery.
@@ -36,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The squad strip shows each squadmate's pilot.
 - A pilot whose unit is destroyed bails out or is killed: a 20% chance in a completed contract, 40% in any other, half that for a pilot with Gets Out.
 - The mission's end screen and the after-action report show what became of each pilot. Skill points can be spent in the report.
+- Loading tips on pilots.
 
 ### Changed
 - The tac map is larger, and your weapons don't fire while the pointer is on it.
