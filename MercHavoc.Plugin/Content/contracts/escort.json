@@ -270,6 +270,21 @@
         "{employer.short} left three walkers in the yard at the {map} after the last attack, and {target.short} {target:hasn't|haven't} noticed them yet. Start them up and walk them out. They're damaged already.",
         "The three walkers standing in the yard at the {map} will still start, according to the crews who left them there. Get them going and bring them back past {target.short}."
       ]
+    },
+    {
+      "id": "track-gang", "name": "Track Gang", "mission": "OS_StrandedShips", "layout": "sawpit", "type": "escort",
+      "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders"], "recipe": "cut-off",
+      "site": { "x": 300, "y": 356 },
+      "objectives": [
+        { "id": "restart", "kind": "work", "label": "Get the Frames Running", "required": true, "place": "site", "seconds": 10 },
+        { "id": "out", "kind": "escort", "label": "Walk the Frames Out", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2, "stranded": "restart", "hull": 0.5 },
+        { "id": "all", "kind": "escort", "label": "Bring All Three Out", "required": false, "of": "out" }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5500,
+      "briefing": [
+        "A track gang took three walkers into the works yard at {map} to lift the new rails, and left on foot when {target.short} turned up. The walkers are still there, with a few holes in them. Start them and walk them out.",
+        "{employer.short} {employer:has|have} the track gang back from {map}, but its three walkers are still in the works yard. Get them running. The walkers will follow you out by the gate or the rail cut, and won't take much shooting."
+      ]
     }
   ]
 }

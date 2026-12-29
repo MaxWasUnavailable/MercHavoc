@@ -266,6 +266,21 @@
         "{target.short} {target:has|have} filled the compound at {map} with shells, stacked wherever there was room. {employer.short} {employer:wants|want} most of them blown up before anyone starts loading.",
         "For a week {employer.short} {employer:has|have} watched ordnance go into {map} by the truckload. Go in and destroy most of it. If the gate looks too busy, the compound's side wall has a hole in it that you can drive through."
       ]
+    },
+    {
+      "id": "track-charges", "name": "Track Charges", "mission": "OS_StrandedShips", "layout": "sawpit", "type": "installations",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "points": [ { "name": "cut", "x": 344, "y": 222 }, { "name": "engine", "x": 326, "y": 431 } ],
+      "objectives": [
+        { "id": "rail", "kind": "work", "label": "Charge the Rail", "prompt": "Set the Charge", "required": true, "place": "point:cut", "seconds": 8 },
+        { "id": "engine", "kind": "work", "label": "Charge the Engine", "prompt": "Set the Charge", "required": true, "place": "point:engine", "seconds": 8 },
+        { "id": "OS01-OBJ02-Cargo", "label": "Destroy Cargo", "required": false }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3000,
+      "briefing": [
+        "{target.short} {target:has|have} the train at {map} almost ready to run. Put one charge on the rail in the cut and another under the engine in the works yard. {employer.short} will set them off once you're clear.",
+        "{employer.short} counted nine of {target.short}{target:'s|'} trains out of {map} last week. Set a charge on the rail in the cut and one under the engine. The cut leads into the works yard as well, if the front gate looks too busy."
+      ]
     }
   ]
 }

@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In some defences the attackers come down in pods round the site.
 - Hand-made maps can have water: units can't cross it, but shots can.
 - A new map in the Open Dunes, Tollgate, with six contracts: Closed Road, Shell Stock, Toll Box, Toll House, Toll Keeper and Pass Traffic.
+- A new map in the Foundry Belt, Sawpit, with six contracts: Second Trench, Track Charges, Wrong Train, Track Gang, Yard Freight and Scrap Run.
 - The outfit's walker travels to its contracts on the Strategic Map. Repairs, refits and upkeep go on during the trip, and the squad is chosen on arrival.
 - An accepted contract can be given up on the way or on arrival. It counts as failed.
 - The market depends on the sector the outfit is in: its offers, whose faction gear is sold, and prices in contested sectors.

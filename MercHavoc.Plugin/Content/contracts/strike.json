@@ -198,6 +198,19 @@
         "{target.short} {target:has|have} closed the road at {map} with guns at the gate and artillery behind it. Destroy the garrison, then light the beacon at the rear gate so the trucks waiting beyond it know they can come through.",
         "{employer.short} {employer:has|have} had trucks stuck on the far side of {map} for nine days, and the drivers are down to tinned peas. Clear {target.short} out of there and light the beacon by the rear gate, which tells them the road is open."
       ]
+    },
+    {
+      "id": "second-trench", "name": "Second Trench", "mission": "OS_StrandedShips", "layout": "sawpit", "type": "strike", "recipe": "waves",
+      "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "site": { "x": 166, "y": 226 },
+      "objectives": [
+        { "id": "hold", "kind": "reach", "label": "Hold the Trench", "required": true, "place": "site", "radius": 45, "seconds": 150 }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3000,
+      "briefing": [
+        "{employer.short} lost the second trench at {map} twice this month, both times while the relief was still on the road. The relief is late again. Get to the trench and keep {target.short} out of it until the relief arrives.",
+        "The crew that dug the trenches at {map} is still loading its pumps and planks, and {target.short} {target:is|are} already on the way. Hold the second trench until the last truck is gone."
+      ]
     }
   ]
 }

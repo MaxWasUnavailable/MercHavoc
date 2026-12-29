@@ -180,6 +180,19 @@
         "{employer.short} {employer:has|have} a month of rations in the yard at {map}, and {target.short} {target:is|are} on the way there. The two guns outside the front gate still work. They won't cover the rear gate or the hole in the wall.",
         "The yard at {map} has two gates and a hole in the wall, too much for the few people {employer.short} left there to watch. Help them keep {target.short} off the rations until relief comes."
       ]
+    },
+    {
+      "id": "yard-freight", "name": "Yard Freight", "mission": "OS_StrandedShips", "layout": "sawpit", "type": "defence",
+      "native": "hive-industrial", "employers": ["haulers", "militia", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "objectives": [
+        { "id": "freight", "kind": "protect", "label": "Protect the Freight", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240,
+          "place": "sector:Sector_Yard", "turrets": { "min": 1, "max": 4 }, "guns": [{ "x": 164, "y": 288 }, { "x": 216, "y": 288 }] }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "The engine at {map} broke down, so the freight is standing in the works yard until another engine comes. {target.short} {target:has|have} heard. The guns at the front gate will help you, but the rail runs through a gap in each wall.",
+        "{employer.short} {employer:has|have} four loaders at {map} and a yard full of freight, and {target.short} {target:is|are} on the way to take it. Keep the freight in one piece until the loaders have it on the wagons."
+      ]
     }
   ]
 }

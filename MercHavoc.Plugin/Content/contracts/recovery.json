@@ -281,6 +281,20 @@
         "The crew at {map} ran when {target.short} came through the gate, and a month of tolls is still somewhere in the compound. {employer.short} {employer:wants|want} the box back before {target.short} {target:finds|find} it.",
         "Every driver on the pass road has paid at {map}, so {employer.short} {employer:knows|know} roughly what's in the toll box. It got left in the compound with {target.short} all around it. Go and get it."
       ]
+    },
+    {
+      "id": "wrong-train", "name": "Wrong Train", "mission": "OS_StrandedShips", "layout": "sawpit", "type": "recovery",
+      "native": "hive-industrial", "employers": ["haulers", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "points": [ { "name": "first-wagon", "x": 318, "y": 344 }, { "name": "second-wagon", "x": 310, "y": 404 }, { "name": "third-wagon", "x": 325, "y": 418 } ],
+      "objectives": [
+        { "id": "sights", "kind": "recover", "label": "Recover the Gun Sights", "deliverLabel": "Deliver the Gun Sights", "required": true,
+          "place": "points", "deliverTo": "nearExtraction", "radius": 30 }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3500,
+      "briefing": [
+        "A crate of gun sights was loaded onto the wrong train and ended up at {map}. {target.short} {target:is|are} emptying the wagons in the works yard one at a time. Get the crate out before {target.short} {target:gets|get} to it.",
+        "{employer.short} {employer:has|have} waited six weeks for a crate of gun sights, and somebody has finally found it, on a wagon in the works yard at {map}. {target.short} {target:holds|hold} the yard. Go in and bring the crate back."
+      ]
     }
   ]
 }
