@@ -19,7 +19,8 @@ namespace MercHavoc.Allies.Commands;
 ///     factor on their damage. Per member it counts the seconds its centre is within its reach and a margin of the player's
 ///     fire cone (`Cone` degrees either side of the line from the player to the aim), past the player's hull and short of the
 ///     aim, and once the order is given its mean distance from the nearest foe and from the player, the seconds it has a foe
-///     in sight and those it falls back, its shots, the health and armor it lost and when it was destroyed. On `flank` the squad
+///     in sight and those it falls back, those it stands without its target in sight at a place that has it in sight (and the
+///     longest time on end), its shots, the health and armor it lost and when it was destroyed. On `flank` the squad
 ///     flanks the first foe. On every order it tells when each member first fires with that foe in sight from its flank (as the
 ///     foe sees it, <see cref="FlankDegrees" /> or more round from the player), counted from the order, and for how many seconds
 ///     it is there with it in sight. On `focusfire` the squad attacks the first foe; with `mortal` foes can be destroyed, and
@@ -239,6 +240,7 @@ internal sealed class FightBench : MonoBehaviour
                 member.Engaged += Time.deltaTime;
             if (member.Vehicle.Footing == Footing.FallBack)
                 member.FellBack += Time.deltaTime;
+            member.StandsBlind(StandsBlind(member.Vehicle), Time.deltaTime);
             if (member.Vehicle.IsEngaged && Vector2.Angle(from - to, p - to) >= FlankDegrees)
             {
                 member.OnFlank += Time.deltaTime;
@@ -269,6 +271,11 @@ internal sealed class FightBench : MonoBehaviour
             _wardDestroyedAt = Time.time - _givenAt;
     }
 
+    // True for a vehicle that stands on the attack without its target in sight, though the place it goes to has it in sight.
+    private static bool StandsBlind(AiVehicle vehicle) =>
+        vehicle is { ActingOn: AiOrder.Engage, IsArrived: true, IsEngaged: false, Goal: { } goal } && vehicle.EngageTarget != null &&
+        vehicle.AttackSpot(goal, vehicle.TargetAt);
+
     private void FixedUpdate() => HoldPlayer();
 
     private void LateUpdate() => HoldPlayer();
@@ -287,7 +294,7 @@ internal sealed class FightBench : MonoBehaviour
             report.Append(FormattableString.Invariant(
                 $"[{(m.Vehicle == null ? -1 : m.Vehicle.Index)}] lane {m.Lane:0.0}s, end off {m.EndOff:0.0} distance {m.EndDistance:0.0}, min gap {m.MinGap:0.0}, by player {m.PlayerNear:0.0}s, flank at {Seconds(m.FlankAt)} for {m.OnFlank:0.0}s, strikes {m.Strikes}, {(m.Vehicle == null ? "gone" : $"{m.Vehicle.State} {m.Vehicle.Footing}")}, "));
             report.Append(FormattableString.Invariant(
-                $"mean from foe {m.FromFoe / Mathf.Max(m.Time, 0.01f):0.0} (nearest {m.Nearest:0.0}) player {m.FromPlayer / Mathf.Max(m.Time, 0.01f):0.0}, engaged {m.Engaged:0.0}s, fell back {m.FellBack:0.0}s, shots {m.Shots}, lost {m.Lost:0}{(m.DestroyedAt is { } at ? $", destroyed at {at:0.0}s" : "")}\n"));
+                $"mean from foe {m.FromFoe / Mathf.Max(m.Time, 0.01f):0.0} (nearest {m.Nearest:0.0}) player {m.FromPlayer / Mathf.Max(m.Time, 0.01f):0.0}, engaged {m.Engaged:0.0}s, fell back {m.FellBack:0.0}s, blind {m.Blind:0.0}s (longest {m.LongestBlind:0.0}s), shots {m.Shots}, lost {m.Lost:0}{(m.DestroyedAt is { } at ? $", destroyed at {at:0.0}s" : "")}\n"));
         }
 
         var time = Mathf.Max(_members.Sum(m => m.Time), 0.01f);
@@ -345,5 +352,15 @@ internal sealed class FightBench : MonoBehaviour
         public int Shots;
         public float Lost;
         public float? DestroyedAt;
+        public float Blind;
+        public float LongestBlind;
+        private float _blindFor;
+
+        public void StandsBlind(bool blind, float seconds)
+        {
+            _blindFor = blind ? _blindFor + seconds : 0f;
+            Blind += blind ? seconds : 0f;
+            LongestBlind = Mathf.Max(LongestBlind, _blindFor);
+        }
     }
 }
