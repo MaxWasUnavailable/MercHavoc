@@ -107,7 +107,7 @@ Each layout serves the missions of its shell: *Weighbridge* (Sandy Road, 440×36
 | Holloway | 0.86–1.02 s | 40 of 40 | 9.4 ms, 9.3 | 20.8 ms, 27.8 |
 | Tollgate | 1.08–1.66 s; 1.14–2.56 s the first time in a session | 75 of 75 | 7.5 ms, 7.0 | 12.6 ms, 13.5 |
 | Sawpit | 1.41–2.52 s; 1.58–2.81 s the first time in a session | 96 of 96 | 7.3 ms, 7.1 | 13.2 ms, 12.5 |
-| Ropewalk | 4.0–4.6 s the first time in a session, 3.1–4.6 s after | 61 of 61 | 9.5 ms, turned 8.9 ms; shell not measured | 13.9 ms, turned 13.7 ms; shell not measured |
+| Ropewalk | 3.9–4.6 s the first time in a session, 3.1–6.1 s after | 61 of 61 | 7.8–10.7 ms, turned 8.8–12.5 ms; shell not measured | 12.2–16.8 ms, turned 11.9–18.1 ms; shell not measured |
 
 - Ropewalk's build, by parts, in a build of 4.6 s: the scan 0.9 s, switching off the shell and moving 174 of its houses and walls 0.7 s, rocks, water and lines 0.6 s, the other 100 pieces 0.5 s, wrecks 0.4 s, colliders and places 0.3 s, four halls 0.3 s, paving 0.15 s.
 - Tollgate burns the sprites of its twelve wrecks on its first build of a session. In the session of its 1.08 s build, Holloway took 1.25 s.
