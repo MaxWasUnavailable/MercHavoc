@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-29
+
 ### Added
 - The Strategic Map shows who holds each sector and which are contested. A front moves once a week, and with the contracts you complete there.
 - Five more sectors on the map: Foundry Belt, Far Shore, Copper Flats, Grand Harbour and White Shelf.
@@ -564,7 +566,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
 - Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
-[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.8.1...v0.9.0
