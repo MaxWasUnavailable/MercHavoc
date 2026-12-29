@@ -26,7 +26,7 @@
       "at": ["travel", "arrival", "waiting"], "weight": 3,
       "when": { "holder": ["militia", "coalition", "uee"], "contested": "yes" },
       "text": [
-        "Shells are coming down round the walker, a bit closer each time. Both sides fighting over {sector} say on the radio that it isn't them."
+        "Shells are coming down round the walker, a bit closer each time. Both sides in the {sector} area say on the radio that it isn't them."
       ],
       "choices": [
         { "text": "Get out of range", "outcomes": [

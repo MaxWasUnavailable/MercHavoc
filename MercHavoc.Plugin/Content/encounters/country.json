@@ -30,7 +30,7 @@
       "when": { "sector": ["open-dunes", "fortress-pass"] },
       "text": [
         "Some forty people and their goats are sitting round a well that ran dry this morning. The walker has full tanks, for the crew and for cooling the engines.",
-        { "when": { "contested": "yes" }, "text": "Some forty people and their goats are sitting round a well that ran dry this morning. The road to the next one goes through the shelling in {sector}. The walker has full tanks, for the crew and for cooling the engines." }
+        { "when": { "contested": "yes" }, "text": "Some forty people and their goats are sitting round a well that ran dry this morning. The road to the next one is being shelled. The walker has full tanks, for the crew and for cooling the engines." }
       ],
       "choices": [
         { "text": "Fill everything they can carry", "outcomes": [
@@ -145,7 +145,7 @@
       "at": ["travel", "arrival"], "weight": 5,
       "when": { "sector": ["canyons", "foundry-belt", "far-shore", "open-dunes", "fortress-pass", "southern-district"], "holder": "hive" },
       "text": [
-        "HIVE machines are laying a road through {sector}, and they've done two kilometres since yesterday. None of them looks up at the walker. The only way on is over the part that's still wet."
+        "HIVE machines are laying a new road, and they've done two kilometres since yesterday. None of them looks up at the walker. The only way on is over the part that's still wet."
       ],
       "choices": [
         { "text": "Wait until it's hard", "outcomes": [

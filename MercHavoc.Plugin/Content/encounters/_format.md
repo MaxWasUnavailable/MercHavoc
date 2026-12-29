@@ -27,7 +27,7 @@ Every `*.json` file in this folder is read. An encounter is a short text and two
 - **`at`**: on the road (`travel`), on the day the outfit gets to a contract (`arrival`), or while it waits (`waiting`). One or a list.
 - **`weight`** (1 if left out) is how often it is picked beside the others that fit; an outcome's is its chance beside the others of its choice.
 - **`text`** is a list of lines, each a text or an object with `when` and `text`. Of those that fit, the ones with the most conditions are used. One needs no `when` and no placeholder but `{sector}`.
-- **Placeholders:** `{sector}` anywhere. A line of `text` can also use those of briefings; without an accepted contract it is left out then.
+- **Placeholders:** `{sector}` anywhere. The names have no article, so "in the {sector} area" fits all of them. A line of `text` can also use those of briefings; without an accepted contract it is left out then.
 
 ## Conditions
 

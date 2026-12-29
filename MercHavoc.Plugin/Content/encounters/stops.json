@@ -86,7 +86,7 @@
       "at": ["arrival", "waiting"], "weight": 5,
       "when": { "holder": "coalition" },
       "text": [
-        "The Coalition has captured a warehouse full of UEE army boots and is giving them away at the crossroads in {sector}. Everybody gets one pair, after the speech."
+        "The Coalition has captured a warehouse full of UEE army boots and is giving them away all over the {sector} area. Everybody gets one pair, after the speech."
       ],
       "choices": [
         { "text": "Listen to the speech", "outcomes": [
