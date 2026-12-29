@@ -152,7 +152,7 @@
     {
       "id": "white-shelf", "name": "White Shelf", "biome": "snow", "holder": "hive", "home": true,
       "areas": [[1105, 865], [941, 840], [1138, 775], [972, 752], [841, 840], [826, 715]], "label": [1105, 935], "stand": [1150, 780],
-      "places": [{ "layout": "cold-fork", "at": [1000, 830] }],
+      "places": [{ "layout": "cold-fork", "at": [1000, 830] }, { "layout": "overwinter", "at": [1160, 850] }],
       "market": { "slots": { "weapons": 5, "modules": 6 }, "weights": { "Experimental": 3, "Power": 3, "Mounted": 3 } }
     }
   ],

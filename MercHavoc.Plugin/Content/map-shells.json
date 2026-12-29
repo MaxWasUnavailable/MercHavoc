@@ -94,6 +94,37 @@
         "SimpleTile32x32"
       ]
     },
+    "M_FrozenOutpost": {
+      "pieces": {
+        "Building_Industrial_A": [21.5, 12],
+        "Building_Industrial_Narrow": [10, 23.5],
+        "Decal_Number16x16_0 1": [],
+        "Decal_Number16x16_2": [],
+        "HazardStripes16x16": [],
+        "Industrial_Wall_Small_Corner": [6, 6],
+        "Industrial_Wall_Small_End": [4, 2.5],
+        "Industrial_Wall_Small_Gate10x2": [14, 2.5, 11],
+        "Industrial_Wall_Small_Straight": [10, 2.5],
+        "O_Industrial_Generator_Medium1": [3.3, 2.2],
+        "O_Industrial_Storage_Fuel_Medium": [5.2, 2],
+        "SmallLandingZone": [],
+        "Stamp_DeepSnow_64": [],
+        "Stamp_PackedSnow_64": [],
+        "Stamp_TopSnow_64": []
+      },
+      "lines": [
+        "HazardStripe Big Shape#FFF200",
+        "HazardStripe Shape#FFF200",
+        "Path1_PackedSnow"
+      ],
+      "tiles": [
+        "Concrete32x32",
+        "GrayScaleBuilding_0",
+        "GrayScaleBuilding_8",
+        "SimpleTile32x32",
+        "Tile32x32"
+      ]
+    },
     "M_MilitiaOutpost": {
       "pieces": {
         "Building_Industrial_C": [27.5, 16.5],

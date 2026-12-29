@@ -33,7 +33,7 @@ Twelve: the seven regions the game plays, and five outer ones with names of the 
 | **Far Shore** | HIVE | Holloway, Slipway |
 | **Copper Flats** | Coalition, home | Weighbridge, Overburden |
 | **Grand Harbour** | UEE, home | Ropewalk |
-| **White Shelf** | HIVE, home | Cold Fork; ice station |
+| **White Shelf** | HIVE, home | Cold Fork, Overwinter |
 
 The five in bold are the outer sectors. Three get the hand-made maps that exist, which move there, and the Foundry Belt two maps from the Outskirts; each gets one new hand-made map (below), and about four templates a map. A sector without a template to offer is still shown, held and fought over; it opens when the first template names a map in it, without a rule of its own.
 
@@ -45,11 +45,11 @@ Six new ones, all in the same version, two of them made for frontline contracts.
 | 1 | Tollgate, the desert front line | Open Dunes, on the way to Fortress Pass | Dune Compound | an assembly area, 200 units of open ground with wrecks and craters as cover, a compound with two gates and a breach in its wall as the second way in |
 | 2 | Sawpit, the forest front line | Foundry Belt | Forest Factory | an assembly area, felled ground with two lines of trenches, a works yard behind a wall with two gates, a rail cut as the second way in |
 | 3 | Ropewalk, the walled quarter | Grand Harbour | Grid blocks | wide avenues, squares, a walled centre |
-| 4 | Ice station | White Shelf | Frozen Wastes | a closed base with halls and a landing field |
+| 4 | Overwinter, the ice station | White Shelf | Frozen Wastes | a closed base of four halls and three yards round a landing field, two gates and a break in the wall, open water along one side |
 | 5 | Overburden, the open mine | Copper Flats | Depot | two benches and a floor inside three rings of rock, three ramps, five slides, a works, a magazine and a truck park on the rim |
 | 6 | Slipway, the coast town | Far Shore | Small Town | streets that end at the water, one bridge |
 
-Two can be made side by side. Tollgate, Sawpit, Ropewalk, Overburden and Slipway are built: Tollgate and Sawpit have six contracts each, none of them a frontline one, Ropewalk has seven, two of them from difficulty 1 and one from 2, and Overburden and Slipway have none yet. The other names are working titles.
+Two can be made side by side. All six are built: Tollgate and Sawpit have six contracts each, none of them a frontline one, Ropewalk has seven, two of them from difficulty 1 and one from 2, and Overwinter, Overburden and Slipway have none yet.
 
 ### Content
 `Content/world.json`: sectors, legs and the rules of the war.
