@@ -36,7 +36,7 @@ internal sealed class Guard
     // How far from the ground a vehicle can stand on a point of it may be.
     private const float OnGround = 1f;
 
-    // How far on past the ward's path the guards keep off its way.
+    // How far on past the ward's path the guards keep off its way, which the vehicles behind it come along.
     private const float WayAhead = 30f;
 
     // How much nearer to another vehicle than a new place a kept one may be.
@@ -48,7 +48,8 @@ internal sealed class Guard
     private readonly WardScreen _screen = new();
     private readonly FacedOpponent<Collider2D> _faced = new();
     private readonly List<AiVehicle> _vehicles = [];
-    private readonly List<(int Id, Numerics.Vector2 Position)> _members = [];
+    private readonly List<ScreenMember> _members = [];
+    private readonly List<Numerics.Vector2> _others = [];
     private readonly List<(Collider2D Opponent, float Distance)> _seen = [];
     private readonly List<Numerics.Vector2> _way = [];
     private AiVehicle? _widest;
@@ -95,6 +96,8 @@ internal sealed class Guard
     /// <summary>The place of <paramref name="vehicle" /> by the ward; where it is while it has none.</summary>
     public Vector2 PlaceOf(AiVehicle vehicle)
     {
+        if (!_vehicles.Contains(vehicle) && Guards(vehicle))
+            (_frame, _nextLay) = (-1, 0f);
         Refresh();
         return _screen.TryGet(vehicle.Index, _ward.Position, out var place) ? AiSquads.Unity(place) : vehicle.Position;
     }
@@ -127,7 +130,7 @@ internal sealed class Guard
             if (!Guards(all[i]))
                 continue;
             _vehicles.Add(all[i]);
-            _members.Add((all[i].Index, AiSquads.Numeric(all[i].Position)));
+            _members.Add(new ScreenMember(all[i].Index, AiSquads.Numeric(all[i].Position), all[i].TopSpeed));
             See(all[i]);
             if (_widest == null || all[i].Reach > _widest.Reach)
                 _widest = all[i];
@@ -156,16 +159,37 @@ internal sealed class Guard
             _screen.Clear();
         _laidFor = (threat != null, keepsOff);
         _way.Clear();
+        if (facing == Numerics.Vector2.Zero)
+            facing = Numerics.Vector2.UnitX;
+        var convoy = Convoy(facing);
         if (keepsOff)
         {
+            for (var i = (convoy?.Column.Count ?? 0) - 1; i > 0; i--)
+                _way.Add(convoy!.Value.Column[i]);
             if (Ward != null)
                 Ward.WayAhead(_way, WayAhead);
             else
                 _way.AddRange([ward, ward + _lead.Heading * WayAhead]);
         }
 
-        _screen.Lay(Time.time, ward, facing == Numerics.Vector2.Zero ? Numerics.Vector2.UnitX : facing, radius, spacing, _members,
-            threat == null ? null : AiSquads.Of(_widest)?.LineOfFire, Beside, Behind);
+        _screen.Lay(Time.time, ward, facing, radius, spacing, _members, threat == null ? null : AiSquads.Of(_widest)?.LineOfFire, Beside, Behind, convoy);
+    }
+
+    // The ward with the escorted units that drive behind it; null for a site and for a unit that stands with none behind it. A
+    // unit with none behind it has the guards file away from where they face.
+    private WardConvoy? Convoy(Numerics.Vector2 facing)
+    {
+        if (!Drives)
+            return null;
+        _others.Clear();
+        var all = AiVehicles.All;
+        for (var i = 0; i < all.Count; i++)
+            if (all[i] is { Side: UnitSide.Player, TakesStance: false, IsDestroyed: false, IsStoodDown: false } other && other != Ward)
+                _others.Add(AiSquads.Numeric(other.Position));
+        var convoy = WardConvoy.Behind(_ward.Position, _lead.Heading == Numerics.Vector2.Zero ? facing : _lead.Heading, _others, _lead.Velocity);
+        if (convoy.Column.Count > 1)
+            return convoy;
+        return _lead.IsStill(Time.time) ? null : convoy with { Heading = facing };
     }
 
     // On the arc no wall stands between a guard and its ward.
@@ -196,7 +220,7 @@ internal sealed class Guard
 
     private bool IsKept(Numerics.Vector2 point)
     {
-        foreach (var (id, _) in _members)
+        foreach (var (id, _, _) in _members)
             if (_screen.TryGet(id, _ward.Position, out var place) && Numerics.Vector2.DistanceSquared(place, point) < 0.01f)
                 return true;
         return false;
