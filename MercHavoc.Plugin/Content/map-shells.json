@@ -338,15 +338,22 @@
         "O_Drone_Traffic_StreetLight_Blue": [],
         "O_Drone_Traffic_StreetLight_Green": [],
         "O_Drone_Traffic_StreetLight_Orange": [],
+        "O_House_Bed_SleepingPod_Comfort": [2.1, 2.3],
+        "O_House_Bed_SleepingPod_Sleep4K": [2.4, 2.6],
+        "O_House_Workspace_Server_Variant1": [1, 1],
         "O_Town_Storage_Fuel_Medium": [5.2, 2],
-        "Road_City_10x10_Corner": [],
-        "Road_City_10x10_Crossing2": [],
-        "Road_City_10x10_Stripes2": [],
-        "Road_City_10x10_TSplit_Line1": []
+        "O_VendingMachine_Small": [1.6, 0.8],
+        "Road_City_10x10_Stripes2": []
+      },
+      "roads": {
+        "Road_City_10x10_Corner": [8, 8],
+        "Road_City_10x10_Crossing2": [10, 8],
+        "Road_City_10x10_TSplit_Line1": [8, 10]
       },
       "lines": [
         "Road10x10_Straight#FFFFFF",
-        "RoadLine_Solid#FFAA00"
+        "RoadLine_Solid#FFAA00",
+        "RoadLine_Solid#FFFFFF"
       ],
       "tiles": [
         "Concrete32x32",
