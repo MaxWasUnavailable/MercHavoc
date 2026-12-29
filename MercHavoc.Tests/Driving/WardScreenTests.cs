@@ -84,6 +84,18 @@ public class WardScreenTests
     }
 
     [Test]
+    public void MembersThatStillFileWhenTheyLookAgain_AreGivenTheFilePlacesAfresh()
+    {
+        (int, Vector2)[] queue = [(1, new Vector2(-20, 0)), (2, new Vector2(-30, 0)), (3, new Vector2(-40, 0))];
+        Lay(0f, Vector2.Zero, LeftOnly, members: queue);
+        var places = Places(Vector2.Zero);
+
+        Lay(WardScreen.Retry, Vector2.Zero, LeftOnly, members: [(1, queue[2].Item2), (2, queue[1].Item2), (3, queue[0].Item2)]);
+
+        Places(Vector2.Zero).Should().Equal(places[2], places[1], places[0]);
+    }
+
+    [Test]
     public void AFilePlaceThatStopsBeingUsable_IsLaidAfresh()
     {
         Lay(0f, Vector2.Zero, _ => false);
