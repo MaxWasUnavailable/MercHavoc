@@ -127,6 +127,12 @@ internal sealed class EncounterScreen : ModalScreen
     private static void Drop(string reason, Exception e)
     {
         _logger.Error($"The encounter {reason}; it is dropped, and no more come up until the game is restarted", e);
+        Dismiss();
+    }
+
+    // Without a choice, and no more come up.
+    private static void Dismiss()
+    {
         OutfitEncounters.RollsInPlay = false;
         OutfitEncounters.Keep(null);
     }
@@ -153,7 +159,7 @@ internal sealed class EncounterScreen : ModalScreen
         _close = ContractWindow.FooterButton(NativeWidgets.Row(column, expandWidth: false), "Continue", () =>
         {
             if (_answered == null)
-                OutfitEncounters.Keep(null);
+                Dismiss();
             Close();
         });
     }
