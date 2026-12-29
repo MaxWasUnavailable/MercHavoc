@@ -777,8 +777,9 @@ public sealed class AiVehicle : MonoBehaviour
 
     private Vector2 AimWhenIdle()
     {
-        if (_target == null && !TakesPosition && _habitual?.IdleWay is { } idle)
-            return _body.position + idle * 10f;
+        // A pilot who watches the rear turns to an opponent as soon as the squad knows of one, before seeing it.
+        if (!TakesPosition && _habitual?.IdleWay is { } idle)
+            return _target == null ? _body.position + idle * 10f : TargetAt;
         var velocity = _body.linearVelocity;
         return velocity.sqrMagnitude > 1f ? _body.position + velocity.normalized * 10f
             : PositionFacing is { } way ? _body.position + way * 10f : (Vector2)_aim.position;
@@ -862,10 +863,11 @@ public sealed class AiVehicle : MonoBehaviour
         return damage;
     }
 
-    // Fires every weapon that faces a point and reaches it.
+    // Fires every weapon that faces a point and reaches it, except those whose bursts hurt the vehicle's own side: nobody sees
+    // what stands there, and a wall on the way can set them off beside the vehicle.
     private void FireAt(Vector2 point)
     {
-        foreach (var weapon in _weapons.Where(weapon => weapon.IsActive))
+        foreach (var weapon in _weapons.Where(weapon => weapon.IsActive && !weapon.BurstHurts(Side.Layer())))
         {
             var mount = weapon.Handler.transform;
             var to = point - (Vector2)mount.position;

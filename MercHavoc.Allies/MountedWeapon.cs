@@ -65,12 +65,14 @@ namespace MercHavoc.Allies;
 [RequiresMember(typeof(PlasmaProjectileHandler), nameof(PlasmaProjectileHandler._dissipation))]
 [RequiresMember(typeof(PlasmaProjectileHandler), nameof(PlasmaProjectileHandler._dissipationDelay))]
 [RequiresMember(typeof(PlasmaProjectileHandler), nameof(PlasmaProjectileHandler._maxLifeSpan))]
+[RequiresMember(typeof(ExplosionHandler), nameof(ExplosionHandler._damageLayerMask))]
 internal sealed class MountedWeapon
 {
     private readonly Transform _muzzle;
     private readonly List<TurretHandler> _turrets = [];
     private readonly bool _turnsRound;
     private readonly float _halfWidth;
+    private readonly int _burstLayers;
     private readonly Flight? _flight;
     private readonly ProjectileWeaponHandler? _ranged;
     private readonly WeaponRecoilHandler? _recoil;
@@ -106,6 +108,8 @@ internal sealed class MountedWeapon
         Stats = new AiWeapon(
             projectile != null ? Reach(projectile, prefab) : beam != null ? beam._fireDistance : float.PositiveInfinity,
             projectile != null ? Damage(prefab) * Rate(handler, projectile) : beam != null ? Damage(beam.gameObject) * Rate(handler, beam) : 0f);
+        _burstLayers = prefab == null ? 0 : PrefabReferences.Reachable(prefab).SelectMany(part => part.GetComponentsInChildren<ExplosionHandler>(true))
+            .Aggregate(0, (layers, burst) => layers | burst._damageLayerMask);
         Range = new WeaponRange(Stats.Damage, Stats.Reach, projectile == null ? 0f : projectile.Spread);
         if (prefab != null && prefab.TryGetComponent<HitscanProjectileHandler>(out var hitscan))
             Range = Range with { FallOffStart = hitscan._fallOffStart, FallOffLength = hitscan._fallOffDistance, FallOff = hitscan._fallOffAmount };
@@ -119,6 +123,9 @@ internal sealed class MountedWeapon
 
     /// <summary>What the weapon does over distance (Common's <see cref="WeaponRange" />).</summary>
     public WeaponRange Range { get; }
+
+    /// <summary>True if what the weapon fires bursts with damage to units on <paramref name="layer" />, as a Bombard's rockets do to either side.</summary>
+    public bool BurstHurts(int layer) => (_burstLayers & (1 << layer)) != 0;
 
     /// <summary>The shots the weapon fired.</summary>
     public int Shots { get; set; }

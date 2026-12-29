@@ -323,8 +323,8 @@ A pilot has one. `HabitBook` holds them; content names a habit and picks an effe
 |---|---|---|
 | Follows Your Fire | `followFire` | The next target is the opponent the player fires at, or fired at in the last 3 s (`PlayerFire`: the one nearest the point aimed at, within 6) |
 | Picks the Big Ones | `pickToughest` | The next target is the opponent in sight that can take the most when whole, none when all are within a tenth of each other (`Toughest`) |
-| Keeps Shooting | `fireOn` | Fires for `seconds` (3) at where its target went out of sight, unless that was destroyed (`LostTarget`) |
-| Watches the Rear | `watchRear` | Aims away from the squad's front while it knows of no opponent |
+| Keeps Shooting | `fireOn` | Fires for `seconds` (3) at where its target went out of sight, unless that was destroyed (`LostTarget`). Weapons whose bursts hurt either side (Petard, Bombard, PL-Catapult; `MountedWeapon.BurstHurts`) stay silent |
+| Watches the Rear | `watchRear` | Aims away from the squad's front while the squad knows of no opponent, and at where one is known to be before seeing it |
 | Gets Out | `bailOut` | The chance of being killed is multiplied by `killed`, 0.5 |
 
 The driver's part is `AiVehicle.Habit`, a `DrivingHabit` (Common, `Tactics/`) that `Habitual` carries out; `PilotDriving.Driving` makes it from the content's effect. A pilot whose habit content no longer has drives without one.
@@ -354,8 +354,8 @@ The driver's part is `AiVehicle.Habit`, a `DrivingHabit` (Common, `Tactics/`) th
 | Guard | 49%, 95% | 52%, 91% | 2.8, 10.0 | 0, 22 |
 
 - **Going for the tough one first costs the squad** at Tactics 1, where three cars go on firing at it meanwhile: a loss of 432 to 486 against 310. At Tactics 2 neither habit costs anything that stands out from the spread.
-- Watches the Rear shows on Follow once the player has stopped: all three members aim back past the player, where those without it aim ahead or to the side. The first shot at a foe came no later with it (0.5 s).
-- Keeps Shooting is not measured for what an emptied magazine costs when the foe comes back.
+- **Watches the Rear** shows on Follow, Hold and Engage: all three members aim back past the player. It costs the turn of a turret when the opponent comes from the front *(in game, on Follow at Tactics 1 against three `badger-r3` at 45: the first shot after 0.71 s against 0.47 with `badger-e4,ht-c32-p2,conqueror-hbt-t1`, 5 fights each, and after 1.03 against 0.52 with the Conqueror alone, 2 and 3 fights; the mixed squad's loss was 33 with and without it)*.
+- **Keeps Shooting** costs nothing that stands out *(in game, on Engage with `hides` against four `badger-r3` at 45, 6 fights each: 19 shots without a foe in sight, a fight of 10.1 s against 10.0 and a loss of 222 ±19 against 249 ±11)*. At a building it fires into the wall for its 3 s.
 
 ### Rules
 - **Skill points** (`Pilot.RecordContract`): each contract flown counts, and a completed one is a step to the next point, which takes `contractsPerPoint` (1) contracts per point the pilot has, unspent ones included. `Company.Improve` spends one on a skill; it is refused without a point and at level 4.

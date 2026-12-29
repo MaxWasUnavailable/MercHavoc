@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
+using MercHavoc.Common.Driving;
 using MercHavoc.Common.Gunnery;
 using MercHavoc.Common.Orders;
 using MercHavoc.Common.Tactics;
@@ -48,8 +49,9 @@ internal sealed class TacticsBench : MonoBehaviour
     private const float Lead = 4f;
     private const float Hidden = 4f;
 
-    // How far the player walks before the foes come.
-    private const float Walk = 20f;
+    // How far the player walks before the foes come: back from the last fight's place and up again turns the squad's front
+    // (SquadFront) only over more than two ropes.
+    private const float Walk = 2f * SquadFront.Rope + 6f;
 
     private static readonly string[] Measures =
     [
