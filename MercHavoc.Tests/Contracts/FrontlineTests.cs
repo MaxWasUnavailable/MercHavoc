@@ -201,6 +201,18 @@ public class FrontlineTests
     }
 
     [Test]
+    public void ShippedContent_FitsEveryFrontlineContractToAnyTwoSides()
+    {
+        var content = ContractGeneratorTests.Shipped().Contracts;
+
+        foreach (var template in content.Templates.Where(t => t.Type == ContractTemplate.FrontlineType))
+        {
+            template.Employers.Should().BeEquivalentTo(["militia", "uee", "coalition"], template.Id);
+            template.Targets.Should().BeEquivalentTo(["hive-industrial", "hive-haven", "militia", "uee", "coalition"], template.Id);
+        }
+    }
+
+    [Test]
     public void Generate_SpendsTheRecipesBudgetFactor()
     {
         var shipped = ContractGeneratorTests.Shipped();

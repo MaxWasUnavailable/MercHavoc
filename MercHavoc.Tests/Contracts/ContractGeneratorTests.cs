@@ -865,7 +865,7 @@ public class ContractGeneratorTests
 
         var staged = contracts.Templates.Where(t => t.IsStaged).ToList();
 
-        staged.Select(t => t.Id).Should().BeEquivalentTo("gun-yard", "one-door", "four-roads", "burn-the-stores", "gate-guns", "three-marks", "closed-road", "compound-push", "between-the-walls", "up-the-lane");
+        staged.Select(t => t.Id).Should().BeEquivalentTo("gun-yard", "one-door", "four-roads", "burn-the-stores", "gate-guns", "three-marks", "closed-road", "compound-push", "between-the-walls", "up-the-lane", "free-passage", "opposite-trench", "old-key");
         foreach (var template in staged)
         foreach (var target in template.Targets.Select(contracts.Faction))
         foreach (var difficulty in Enumerable.Range(template.Difficulty.Min, template.Difficulty.Max - template.Difficulty.Min + 1))

@@ -49,7 +49,7 @@ Six new ones, all in the same version, two of them made for frontline contracts.
 | 5 | Overburden, the open mine | Copper Flats | Depot | two benches and a floor inside three rings of rock, three ramps, five slides, a works, a magazine and a truck park on the rim |
 | 6 | Slipway, the coast town | Far Shore | Small Town | streets that end at the water, one bridge |
 
-All six are built: Tollgate and Sawpit have six contracts each, none of them a frontline one, Ropewalk has seven, two of them from difficulty 1 and one from 2, Overwinter has five and Overburden and Slipway have four each, in each of the three one from difficulty 1 and one from 2.
+All six are built: Tollgate and Sawpit have eight contracts each, two of them frontline ones, Ropewalk has seven, two of them from difficulty 1 and one from 2, Overwinter has five and Overburden and Slipway have four each, in each of the three one from difficulty 1 and one from 2.
 
 ### Content
 `Content/world.json`: sectors, legs and the rules of the war.
@@ -316,22 +316,29 @@ So the damage factor alone isn't enough: a start placed at the objectives comes 
 
 With the shipped content and an idle player's unit *[game]*, the allies don't reach the gate: in the attack at difficulty 5 all three were lost on the way within 75 seconds, against HIVE Industrial (17 units, 5 of them destroyed) as against the Coalition (4 units, 1 destroyed).
 
-With a squad that fights *[game]*, both against HIVE Industrial: the attack at difficulty 5 (a Conqueror HBT, a Lancer and a Badger, with pilots) had the gate after about 55 seconds and was won after 129, with the allies in the yard and none lost. In the defence the allies at the gate fired 28 to 348 shots a run; farther back in the yard it was two in 240 seconds.
+With a squad that fights *[game]*, against HIVE Industrial: the attack at difficulty 5 (a Conqueror HBT, a Lancer and a Badger, with pilots) had the gate after about 55 seconds and was won after 129, with the allies in the yard and none lost.
 
-**Four more**, with the same recipes and share of allies:
+**Maps** (points as made; the attacks are played like Compound Push and the defences like Compound Garrison, with their recipes, pay and days):
 
-| Map | Contract | Kind | Difficulty | Place |
-|---|---|---|---|---|
-| Zwinger | Between the Walls | attack | 4-8 | The gate in the wall facing the drop, then the open corner of the yard beside it. On `FP_Haven`, whose three starts are within 45 of the assembly |
-| Holloway | Up the Lane | attack | 3-8 | Up the lane to the yard's gate, then the middle of the yard |
-| Grid Gates | Daily Bread | defence | 4-8 | Three stacks in a square about 180 inside the gates, the allies on the street between them. In the gate itself the stacks would block the way |
-| Frozen Wastes | Winter Coats | defence | 3-8 | One pile of 1,800 health in the walled camp, off the way between its two gates, the allies at one of them |
+| Contract | Map, sector | Asks for | Allies |
+|---|---|---|---|
+| Free Passage | Tollgate, Open Dunes | the front gate (268, 204), then the yard (369, 166); the gully and the breach are the squad's second way in | from (60, 174) by the road |
+| Drinking Water | Tollgate | three stacks round (369, 166) in the yard | at (374, 200), on the road between the two gates |
+| Opposite Trench | Sawpit, Foundry Belt | the second trench (172, 236), then the works yard (246, 356) behind the gate | from (222, 62) |
+| Pump Duty | Sawpit | three pumps round (196, 270), before the front gate | at (182, 250), behind the second trench |
+| Old Key | PMO OS-4, Outskirts | the outer gate (462, 314), then the yard (326, 290) | from (640, 108) |
+| Good Reception | Canyon Checkpoint, Canyons | three radio sets round (318, 98), outside the wall | at (334, 84), on the road before the gate, through which the enemy comes |
+| Between the Walls | Zwinger, Fortress Pass; from 4 | the gate in the wall facing the drop, then the open corner of the yard beside it | from the drop: the three starts of `FP_Haven` are within 45 of it |
+| Up the Lane | Holloway, Far Shore | the yard's gate, then the middle of the yard | from the foot of the lane |
+| Daily Bread | Grid Gates, Southern District; from 4 | three stacks in a square about 180 inside the gates; in the gate itself they would block the way | on the street between the stacks and the gates |
+| Winter Coats | Frozen Wastes | one pile of 1,800 health in the walled camp, off the way between its two gates | at one of the gates |
 
+- **Guards stand 15 to 35 from what they defend**, where they see the ways to it: they fire only at what comes within 60. Farther back in the yard of Dune Compound they fired two shots in 240 seconds, at its gate 28 to 348 a run *[game]*.
+- Canyon Checkpoint has no attack: its gate is a road 12 wide between fuel tanks. The tanks are 29 from the nearest radio set, and the squad can use them against what comes through the gate.
 - An attack needs a mission whose starts lie together, as its assembly is one point. A defence doesn't: the squad lands beside the site.
 - With several stacks the first stands on the site and the others 20 from it, to the right and above it if there is room. That doesn't turn with the map, so a site needs room to its left and below as well.
 - HIVE Industrial is no target on Zwinger and Grid Gates, whose own faction is HIVE Haven. There a front against HIVE is one against Haven.
-
-**Maps:** the two front line maps are made for it. Dune Compound (Open Dunes), Forest Factory (Foundry Belt), PMO OS-4 (Outskirts), Canyon Checkpoint (Canyons), Zwinger (Fortress Pass), Grid Gates (Southern District), Frozen Wastes (its sector) and Holloway (Far Shore) carry one as they are. So every sector that can be contested has one, as made and turned.
+- So every sector that can be contested has a frontline contract, as made and turned.
 
 ## Save
 | Document | Holds |

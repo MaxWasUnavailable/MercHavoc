@@ -102,6 +102,105 @@
         "The winter coats have finally arrived at {map}, and {target.short} would like to see them burn. The vehicles that brought them are staying to help {employer.short} guard them. Protect the coats. Nobody up there has a spare.",
         "{employer.short} {employer:has|have} a whole garrison's winter coats in one pile at {map}, and {target.short} {target:is|are} close enough to smell the mothballs. The camp has two gates. A few vehicles are guarding one of them, which leaves the other to you."
       ]
+    },
+    {
+      "id": "free-passage", "name": "Free Passage", "mission": "SD_CompoundCombat", "layout": "tollgate", "type": "frontline", "recipe": "front-attack",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition"],
+      "points": [ { "name": "assembly", "x": 60, "y": 174 }, { "name": "gate", "x": 268, "y": 204 }, { "name": "yard", "x": 369, "y": 166 } ],
+      "allies": { "share": 0.35, "count": [3, 4], "way": ["assembly", "gate", "yard"] },
+      "objectives": [
+        { "id": "gate", "kind": "reach", "label": "Take the Gate", "required": true, "place": "point:gate", "seconds": 5, "clear": true },
+        { "id": "allies", "kind": "allies", "label": "Keep Half the Allies", "required": false },
+        { "id": "yard", "kind": "reach", "label": "Hold the Yard", "required": true, "place": "point:yard", "seconds": 60, "clear": true,
+          "stage": 2, "notice": "The gate's open. Take the yard." }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5500,
+      "briefing": [
+        "{target.short} {target:has|have} kept the road at {map} shut for a month, and {employer.short} {employer:has|have} run out of polite letters. The troops will drive up the road with you. Take the front gate together, then hold the yard until nobody comes back for it.",
+        "{employer.short} sent a patrol up the road to {map} last week, and they've been playing cards behind a rock ever since. Take them along, get through the front gate and hold the yard. There's a hole in the wall too, so watch your back."
+      ]
+    },
+    {
+      "id": "drinking-water", "name": "Drinking Water", "mission": "SD_CompoundCombat", "layout": "tollgate", "type": "frontline", "recipe": "front-defence",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition"],
+      "site": { "x": 369, "y": 166 },
+      "points": [ { "name": "road", "x": 374, "y": 200 } ],
+      "allies": { "share": 0.35, "count": [3, 4], "way": ["road"] },
+      "objectives": [
+        { "id": "water", "kind": "protect", "label": "Protect the Water", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240, "place": "site" },
+        { "id": "allies", "kind": "allies", "label": "Keep Half the Allies", "required": false }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "briefing": [
+        "All the drinking water {employer.short} {employer:has|have} within two days' drive is stacked in the yard at {map}, and {target.short} {target:is|are} on the way there. The garrison will stand beside it. Help them keep it in one piece.",
+        "The garrison at {map} sent half its vehicles out for spare parts yesterday, and {target.short} noticed. What's left can't watch two gates and a hole in the wall. Keep the water in the yard safe until the others are back."
+      ]
+    },
+    {
+      "id": "opposite-trench", "name": "Opposite Trench", "mission": "OS_StrandedShips", "layout": "sawpit", "type": "frontline", "recipe": "front-attack",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition"],
+      "points": [ { "name": "assembly", "x": 222, "y": 62 }, { "name": "trench", "x": 172, "y": 236 }, { "name": "yard", "x": 246, "y": 356 } ],
+      "allies": { "share": 0.35, "count": [3, 4], "way": ["assembly", "trench", "yard"] },
+      "objectives": [
+        { "id": "trench", "kind": "reach", "label": "Take the Trench", "required": true, "place": "point:trench", "seconds": 5, "clear": true },
+        { "id": "allies", "kind": "allies", "label": "Keep Half the Allies", "required": false },
+        { "id": "yard", "kind": "reach", "label": "Hold the Yard", "required": true, "place": "point:yard", "seconds": 60, "clear": true,
+          "stage": 2, "notice": "That's the trench. Now the yard." }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5500,
+      "briefing": [
+        "{employer.short} and {target.short} have sat in opposite trenches at {map} for five weeks, and the troops on this side have had enough. They're going over with you. Take the second trench, then go through the gate and hold the works yard.",
+        "It has finally stopped raining at {map}, so {employer.short} can attack without pushing every vehicle by hand. The troops are ready to leave when you are. Take the second trench with them, then hold the works yard behind the gate."
+      ]
+    },
+    {
+      "id": "pump-duty", "name": "Pump Duty", "mission": "OS_StrandedShips", "layout": "sawpit", "type": "frontline", "recipe": "front-defence",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition"],
+      "site": { "x": 196, "y": 270 },
+      "points": [ { "name": "trench", "x": 182, "y": 250 } ],
+      "allies": { "share": 0.35, "count": [3, 4], "way": ["trench"] },
+      "objectives": [
+        { "id": "pumps", "kind": "protect", "label": "Protect the Pumps", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240, "place": "site" },
+        { "id": "allies", "kind": "allies", "label": "Keep Half the Allies", "required": false }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "briefing": [
+        "The trenches at {map} fill up with water by themselves, and three pumps are all that keeps {employer.short} in them. {target.short} {target:has|have} worked that out. The troops are holding the second trench. Help them, and don't let the pumps get shot.",
+        "{employer.short} got three new pumps to {map} this week, after four letters and a bribe. {target.short} {target:is|are} already crossing the felled ground to break them. Stay by the pumps with the troops until it's quiet again."
+      ]
+    },
+    {
+      "id": "old-key", "name": "Old Key", "mission": "OS_MilitiaOutpost", "map": "PMO OS-4", "type": "frontline", "recipe": "front-attack",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition"],
+      "points": [ { "name": "assembly", "x": 640, "y": 108 }, { "name": "gate", "x": 462, "y": 314 }, { "name": "yard", "x": 326, "y": 290 } ],
+      "allies": { "share": 0.35, "count": [3, 4], "way": ["assembly", "gate", "yard"] },
+      "objectives": [
+        { "id": "gate", "kind": "reach", "label": "Take the Gate", "required": true, "place": "point:gate", "seconds": 5, "clear": true },
+        { "id": "allies", "kind": "allies", "label": "Keep Half the Allies", "required": false },
+        { "id": "yard", "kind": "reach", "label": "Hold the Yard", "required": true, "place": "point:yard", "seconds": 60, "clear": true,
+          "stage": 2, "notice": "The gate's open. Take the yard." }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5500,
+      "briefing": [
+        "{map} has changed hands three times this year, and nobody ever changed the lock on the outer gate. {employer.short} still {employer:has|have} the key. Go in with the troops, take the gate and hold the yard until {target.short} {target:gives|give} up on it.",
+        "{target.short} {target:has|have} dug in at {map}, with a good kitchen and a bad view of the road. {employer.short} will come up that road with you, using whatever still runs. Take the outer gate together, then hold the yard behind it."
+      ]
+    },
+    {
+      "id": "good-reception", "name": "Good Reception", "mission": "OS_CanyonCheckpoint", "map": "Canyon Checkpoint", "type": "frontline", "recipe": "front-defence",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition"],
+      "site": { "x": 318, "y": 98 },
+      "points": [ { "name": "road", "x": 334, "y": 84 } ],
+      "allies": { "share": 0.35, "count": [3, 4], "way": ["road"] },
+      "objectives": [
+        { "id": "radios", "kind": "protect", "label": "Protect the Radios", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240, "place": "site" },
+        { "id": "allies", "kind": "allies", "label": "Keep Half the Allies", "required": false }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "briefing": [
+        "{employer.short} {employer:has|have} three radio sets outside the wall at {map}, because they pick up nothing inside it. {target.short} {target:wants|want} them off the air. The troops at the checkpoint will help you keep them working.",
+        "For a week {employer.short} {employer:has|have} known where every truck in the canyon was going, thanks to three radio sets beside the road at {map}. {target.short} finally found out how. Stand by the sets with the garrison until the attack is over."
+      ]
     }
   ]
 }
