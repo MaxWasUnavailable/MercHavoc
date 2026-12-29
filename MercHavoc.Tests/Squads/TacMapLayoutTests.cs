@@ -1,6 +1,4 @@
-using System.Linq;
 using FluentAssertions;
-using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Squads;
 
 namespace MercHavoc.Tests.Squads;
@@ -48,19 +46,5 @@ public class TacMapLayoutTests
 
         (narrow.X + Legend + 400 * narrow.Scale).Should().BeLessThanOrEqualTo(1920 - TacMapLayout.CommsSide);
         wide.X.Should().Be(SquadStripLayout.Margin + SquadStripLayout.Width + TacMapLayout.StripGap);
-    }
-
-    [Test]
-    public void Rows_AreInTheSectionAtTheLegendsFoot([Values(1, 2, 3)] int units)
-    {
-        var legend = new ScreenBox(400, 56, Legend, 585);
-
-        var section = TacMapSquadSection.Of(legend, units);
-
-        section.Box.Bottom.Should().Be(legend.Bottom);
-        section.Rows.Should().HaveCount(units);
-        section.Rows[0].Y.Should().BeGreaterThanOrEqualTo(section.Header.Bottom);
-        section.Rows[^1].Bottom.Should().BeLessThanOrEqualTo(section.Box.Bottom);
-        section.Rows.Zip(section.Rows.Skip(1)).Should().OnlyContain(pair => pair.First.Bottom <= pair.Second.Y);
     }
 }

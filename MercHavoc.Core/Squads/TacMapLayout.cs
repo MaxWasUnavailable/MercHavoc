@@ -1,7 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using MercHavoc.Core.Contracts;
 
 namespace MercHavoc.Core.Squads;
 
@@ -59,29 +56,5 @@ public static class TacMapLayout
         var spare = room - legend - width * scale;
         var beside = top < UsualTop ? Math.Max(0, spare - (CommsSide - RadarSide)) : spare;
         return new TacMapFit(scale, Left + Math.Min(spare / 2, beside), top);
-    }
-}
-
-/// <summary>The squad's section at the foot of the tac map's legend: a header and a row per squadmate.</summary>
-/// <param name="Box">The section.</param>
-/// <param name="Header">Its header.</param>
-/// <param name="Rows">The squadmates' rows, in deployment order.</param>
-public sealed record TacMapSquadSection(ScreenBox Box, ScreenBox Header, IReadOnlyList<ScreenBox> Rows)
-{
-    /// <summary>The height of a line of a row.</summary>
-    public const double LineHeight = 20;
-
-    private const double HeaderHeight = 26;
-    private const double Lines = 2;
-    private const double Gap = 4;
-
-    /// <summary>The section of <paramref name="units" /> squadmates in <paramref name="legend" />.</summary>
-    public static TacMapSquadSection Of(ScreenBox legend, int units)
-    {
-        const double row = Lines * LineHeight + Gap;
-        var height = HeaderHeight + Gap + units * row;
-        var box = legend with { Y = legend.Bottom - height, Height = height };
-        return new TacMapSquadSection(box, box with { Height = HeaderHeight },
-            Enumerable.Range(0, units).Select(i => box with { Y = box.Y + HeaderHeight + Gap + i * row, Height = Lines * LineHeight }).ToList());
     }
 }

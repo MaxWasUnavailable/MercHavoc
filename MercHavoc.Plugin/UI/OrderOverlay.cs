@@ -11,8 +11,8 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.UI;
 
 /// <summary>
-///     Draws the order markers (<see cref="OrderMarkers" />), on the ground or on the open tac map with the squad's section of
-///     its legend (<see cref="MapLegend" />), and, over them, the open order wheel: a slice per order and
+///     Draws the order markers (<see cref="OrderMarkers" />), on the ground or on the open tac map, and, over them, the open
+///     order wheel: a slice per order and
 ///     stance, white under the pointer, dark grey if it can't be given, the addressee's stance in the accent colour, faint lines
 ///     between the groups of orders, a cross on the spot orders are given at, a small diamond where the pointer is and below
 ///     the wheel whom the orders go to. It is enabled only while there is something to draw.
@@ -44,10 +44,8 @@ internal sealed class OrderOverlay : MonoBehaviour
 
     private readonly GroundMarkers _ground = new();
     private readonly MapMarkers _mapped = new();
-    private readonly MapLegend _legend = new();
     private readonly HudPanels _panels = new();
     private GuiGuard _guard = null!;
-    private GuiGuard _legendGuard = null!;
     private (Addressee Addressed, string Key, string Text) _footer = (default, "", "");
 
     /// <summary>The open wheel; null while only the markers show.</summary>
@@ -64,7 +62,6 @@ internal sealed class OrderOverlay : MonoBehaviour
     {
         useGUILayout = false;
         _guard = new GuiGuard(logger, "the order wheel", Draw);
-        _legendGuard = new GuiGuard(logger, "the squad in the tac map's legend", () => _legend.Draw(MenuStyle.Begin().Style, Map!.Legend, Wheel == null));
         enabled = false;
     }
 
@@ -72,8 +69,6 @@ internal sealed class OrderOverlay : MonoBehaviour
     {
         // Behind the squad strip, which the markers of units under it would cover.
         GUI.depth = 1;
-        if (Map != null)
-            _legendGuard.Run();
         if (Event.current.type == EventType.Repaint)
             _guard.Run();
     }

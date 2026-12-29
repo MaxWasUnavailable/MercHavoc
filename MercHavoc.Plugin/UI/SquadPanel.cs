@@ -515,8 +515,8 @@ internal sealed class SquadPanel : MonoBehaviour
         return _titles[(name, pilot)] = new CardTitle(shown, callsign, pilotX);
     }
 
-    /// <summary>The <paramref name="name" /> of <paramref name="unit" /> if it <paramref name="fits" />, else its shorter one for tiles, cut where that is still too long, but for its number.</summary>
-    public static string ShownName(UnitInstance? unit, string name, Predicate<string> fits)
+    // The name of the unit if it fits, else its shorter one for tiles, cut where that is still too long, but for its number.
+    private static string ShownName(UnitInstance? unit, string name, Predicate<string> fits)
     {
         if (fits(name))
             return name;

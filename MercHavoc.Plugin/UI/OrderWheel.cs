@@ -30,7 +30,7 @@ namespace MercHavoc.Plugin.UI;
 ///     closes without an order once that ends, whom orders go to is gone, the game's speed is changed or the game loses the focus.
 ///     While the tac map is open (<see cref="TacMapWindow" />) the wheel opens on it, also while the right button is held, and
 ///     orders are given at the spot of the world the map shows there; opening or closing the map closes the wheel without an
-///     order. Time is slowed as long as the map is open, and the weapons don't fire while the pointer is on it.
+///     order. Time is slowed as long as the map is open with someone to order, and the weapons don't fire while the pointer is on it.
 ///     The wheel and the order markers (<see cref="OrderMarkers" />) are drawn by an object that is only on while they show:
 ///     the markers while the wheel or the tac map is open, while the next-squadmate key is held and for a moment after an order.
 /// </summary>
@@ -91,14 +91,14 @@ internal sealed class OrderWheel : MonoBehaviour
     public static bool IsOpen => _instance is { _open: not null };
 
     /// <summary>
-    ///     True while the player's shoot input is held: the wheel is open, the pointer is on the tac map with someone to order, or
-    ///     a mouse button pressed over either is still down. Called once per frame from the game's input update.
+    ///     True while the player's shoot input is held: the wheel is open, the pointer is on the tac map, or a mouse button pressed over
+    ///     either is still down. Called once per frame from the game's input update.
     /// </summary>
     public static bool HoldsFire()
     {
         if (_instance is not { } wheel)
             return false;
-        var over = wheel._open != null || wheel._map is { } map && map.Covers(wheel.Pointer(null)) && SquadOrders.AnyoneListens;
+        var over = wheel._open != null || wheel._map is { } map && map.Covers(wheel.Pointer(null));
         if (!over && !wheel._pressBegunOver)
             return false;
         var mouse = Mouse.current;
@@ -166,8 +166,9 @@ internal sealed class OrderWheel : MonoBehaviour
             _pressed = false;
             if (_held && _open == null)
                 Close();
+            // Nobody listens any more once the mission has ended.
             if (_open == null)
-                Time.timeScale = _time.Keep(_map != null, Time.timeScale);
+                Time.timeScale = _time.Keep(_map != null && SquadOrders.AnyoneListens, Time.timeScale);
             _overlay.enabled = _open != null || Time.timeScale > 0f && ContractRun.Playing &&
                 (_map != null || (Time.time < _markersUntil || SquadKeys.AddressNext.IsPressed()) && SquadOrders.AnyoneListens);
             (_overlay.Wheel, _overlay.Map, _overlay.Pointer) = (_open, _map, Pointer(_open));

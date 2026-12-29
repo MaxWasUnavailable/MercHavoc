@@ -12,8 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Squadmates can be told to flank an enemy, attacking it from the side.
 - Squadmates can be told to focus their fire on one enemy.
 - Squadmates can be told to guard an escorted unit or a site.
-- Orders can be given on the tac map: hold F or the right mouse button on a spot. Time slows while the map is open.
-- The tac map shows your squadmates, where each is going and the way there. Click one in its list to give it orders alone.
+- Orders can be given on the tac map: hold F or the right mouse button on a spot. Time slows while the map is open and there is someone to order.
+- The tac map shows your squadmates, where each is going and the way there.
 - The tac map shows the enemies your squad has seen. One out of sight is dimmer, at the place it was last seen.
 - The Hub has a Base page, where the sections of the outfit's base are upgraded for Scrip and days of work.
 - The Base page shows the base as a drawing with what is fitted; its sections can be clicked.
@@ -37,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The mission's end screen and the after-action report show what became of each pilot. Skill points can be spent in the report.
 
 ### Changed
-- The tac map is larger.
+- The tac map is larger, and your weapons don't fire while the pointer is on it.
 - Loading is shorter: about five seconds on the way back to the menu after a contract and for a new outfit, and about half a second into a mission.
 - A new outfit fields two units in a squad, your own included, and repairs or refits one at a time.
 - Hull repairs cost a quarter less.

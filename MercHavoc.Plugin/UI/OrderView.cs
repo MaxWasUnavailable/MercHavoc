@@ -47,9 +47,6 @@ internal sealed class MapView(ScreenBox map, float width, ScreenBox legend) : IO
 
     private readonly float _scale = (float)map.Width / width;
 
-    /// <summary>The legend on the reference screen.</summary>
-    public ScreenBox Legend => legend;
-
     /// <summary>How far beside a mark a spot may be, in the world.</summary>
     public float Reach => Slack / _scale;
 
