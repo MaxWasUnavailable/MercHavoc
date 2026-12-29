@@ -43,7 +43,7 @@ internal sealed class OfferPin
         Diamond(root, MarkSide).color = Color.white;
         _mark = Diamond(root, InnerMarkSide);
 
-        var difficulty = TextChips.Mark(HubRows.Toned(Difficulties.Label(contract.Difficulty), Difficulties.Tone(contract.Difficulty)));
+        var difficulty = OfferRow.DifficultyChip(contract);
         _box = MapBox.Create(template, root, "MercHavoc.OfferBox", $"{difficulty}  {Formats.Amount(contract.Pay)}", OfferRow.Fill, Color.white);
         _box.Text.fontSize = FontSize;
         TextChips.Attach(_box.Text);

@@ -68,6 +68,17 @@ public class ContractMapTests
         ContractMap.Day(new MapPoint(500, 500), false, 60, 26, [label], Bounds).Shared(label).Should().Be(0);
     }
 
+    [Test]
+    public void Day_AtTheMapsEdge_StaysWithinItAndClearOfThePin()
+    {
+        var pin = MapArea.Around(new MapPoint(130, 47), 150, 37);
+
+        var mark = ContractMap.Day(new MapPoint(130, 8), true, 60, 26, [pin], Bounds);
+
+        mark.Shared(pin).Should().Be(0);
+        mark.IsWithin(Bounds).Should().BeTrue();
+    }
+
     private static MapArea[] Pins(MapPoint[] points, params MapArea[] blocked) =>
         ContractMap.Pins(points, points.Select(_ => Width).ToList(), Height, blocked, Bounds).ToArray();
 

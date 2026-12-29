@@ -41,18 +41,21 @@ internal sealed class OfferRow
     private const float FactsHeight = 125f;
     private const float FactsWithFrontHeight = 177f;
     private const float FactSize = 18f;
+    private const float SmallestFactSize = 13f;
     private const float CaptionSize = 14.5f;
     private const float FactsLeft = 13f;
-    private const float FactStep = 129f;
+    private const float FactStep = 123f;
     private const float FactLine = 55f;
 
     // The names of a map and a faction are longer than the figures above them.
-    private const float LocationWidth = 172f;
+    private const float LocationWidth = 188f;
+    // What is left of the second line beside Details.
+    private const float TargetWidth = 160f;
     private const float FrontWidth = 248f;
     private const float FrontHeight = 16.5f;
 
     private static readonly Color FactsFill = new(0.085f, 0.08f, 0.08f);
-    private static readonly Vector2 DetailsSize = new(140f, 34.5f);
+    private static readonly Vector2 DetailsSize = new(110f, 34.5f);
 
     private readonly RectTransform _root;
     private readonly TMP_Text[] _texts;
@@ -121,7 +124,7 @@ internal sealed class OfferRow
         Fact(3f * FactStep, 0f, FactStep, Formats.Amount(Offer.PayPerDay), "Pay per Day");
         var target = HolderLook.FactionOf(contract.TargetId)?.Label ?? contract.TargetName;
         Fact(0f, FactLine, LocationWidth, contract.Map, "Location");
-        Fact(LocationWidth, FactLine, 3f * FactStep - LocationWidth, target, "Target");
+        Fact(LocationWidth, FactLine, contest == null ? TargetWidth : 3f * FactStep - LocationWidth, target, "Target");
 
         var detailsTop = 13f + FactLine;
         if (contest != null)
@@ -163,12 +166,20 @@ internal sealed class OfferRow
 
     private static string Terms(Contract contract)
     {
-        var difficulty = TextChips.Mark(HubRows.Toned(Difficulties.Label(contract.Difficulty), Difficulties.Tone(contract.Difficulty)));
+        var difficulty = DifficultyChip(contract);
         var employer = HolderLook.FactionOf(contract.EmployerId)?.Label ?? contract.EmployerName;
         var type = contract.Type == null ? "" : $"  <alpha=#A8>{ContractTemplate.TypeName(contract.Type)}<alpha=#FF>";
         var twist = contract.Twist?.Label is { } condition ? $"   {TextChips.Mark($"<color=#FFFFFF>{condition}</color>")}" : "";
         var hostility = Hostilities.Label(contract.Hostility) is { } word ? $"   {TextChips.Mark(HubRows.Toned(word, Hostilities.Tone(contract.Hostility)))}" : "";
         return $" {difficulty}  {employer}{type}{twist}{hostility}";
+    }
+
+    /// <summary>The chip of a contract's difficulty, readable whatever the colour of the text around it.</summary>
+    public static string DifficultyChip(Contract contract)
+    {
+        var label = Difficulties.Label(contract.Difficulty);
+        var tone = Difficulties.Tone(contract.Difficulty);
+        return TextChips.Mark(tone == StatusTone.Normal ? $"<color=#FFFFFF>{label}</color>" : HubRows.Toned(label, tone));
     }
 
     private void Paint(ButtonStyle style, Color ink)
@@ -182,15 +193,20 @@ internal sealed class OfferRow
     private void Fact(float x, float y, float width, string value, string caption)
     {
         HolderLook.Place(NativeWidgets.Fill(_facts!, "MercHavoc.Rule", NativeWidgets.RuleColor), new Vector2(FactsLeft + x, 10f + y), new Vector2(1.5f, 42f));
-        Text(_facts!, value, FactSize, Color.white, new Vector2(FactsLeft + x + 10f, 5f + y), width - 14f, TextAlignmentOptions.Left);
+        var figure = Text(_facts!, value, FactSize, Color.white, new Vector2(FactsLeft + x + 10f, 5f + y), width - 14f, TextAlignmentOptions.Left);
+        // A long name shrinks to its column.
+        figure.enableAutoSizing = true;
+        figure.fontSizeMin = SmallestFactSize;
+        figure.fontSizeMax = FactSize;
         Text(_facts!, caption, CaptionSize, NativeWidgets.MutedColor, new Vector2(FactsLeft + x + 10f, 29f + y), width - 14f, TextAlignmentOptions.Left);
     }
 
-    private static void Text(Transform parent, string value, float size, Color colour, Vector2 at, float width, TextAlignmentOptions alignment)
+    private static TMP_Text Text(Transform parent, string value, float size, Color colour, Vector2 at, float width, TextAlignmentOptions alignment)
     {
         var text = NativeWidgets.Label(parent, value, colour);
         Style(text, size, alignment);
         HolderLook.Place(text.rectTransform, at, new Vector2(width, size * LineShare));
+        return text;
     }
 
     private TMP_Text Line(string value, float size, TextAlignmentOptions alignment, float centre, float reserved)

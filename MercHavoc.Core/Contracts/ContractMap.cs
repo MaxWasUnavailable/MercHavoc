@@ -72,8 +72,8 @@ public static class ContractMap
 
     /// <summary>
     ///     The box of a day's mark at <paramref name="point" />, <paramref name="width" /> by <paramref name="height" />: on it,
-    ///     unless it is the <paramref name="end" /> of the way, or else beside, above or below it, clear of the
-    ///     <paramref name="blocked" /> areas.
+    ///     unless it is the <paramref name="end" /> of the way, or else beside, above or below it, moved within
+    ///     <paramref name="bounds" /> and clear of the <paramref name="blocked" /> areas.
     /// </summary>
     public static MapArea Day(MapPoint point, bool end, double width, double height, IReadOnlyList<MapArea> blocked, MapArea bounds)
     {
@@ -82,9 +82,14 @@ public static class ContractMap
             let across = width / 2 + gaps * DayGap
             let up = height / 2 + gaps * DayGap
             from offset in new MapPoint[] { new(across, 0), new(-across, 0), new(0, up), new(0, -up), new(across, up), new(-across, up), new(across, -up), new(-across, -up) }
-            select MapArea.Around(new MapPoint(point.X + offset.X, point.Y + offset.Y), width, height);
-        return Best(end ? around : around.Prepend(MapArea.Around(point, width, height)), blocked, bounds);
+            select Inside(new MapPoint(point.X + offset.X, point.Y + offset.Y), width, height, bounds);
+        return Best(end ? around : around.Prepend(Inside(point, width, height, bounds)), blocked, bounds);
     }
+
+    // The box around the point, moved as little as it takes to lie within the bounds.
+    private static MapArea Inside(MapPoint center, double width, double height, MapArea bounds) =>
+        MapArea.Around(new MapPoint(Math.Max(bounds.Min.X + width / 2, Math.Min(bounds.Max.X - width / 2, center.X)),
+            Math.Max(bounds.Min.Y + height / 2, Math.Min(bounds.Max.Y - height / 2, center.Y))), width, height);
 
     // The places for a pin's box above and below its point, the nearest to the usual one first, none past the sides of the bounds.
     private static IEnumerable<MapArea> OverPoint(MapPoint point, double width, double height, MapArea bounds) =>

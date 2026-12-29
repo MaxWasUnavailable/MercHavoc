@@ -101,7 +101,7 @@
         { "map": "Barbican", "at": [590, 170] },
         { "map": "Crossing", "at": [667, 133] },
         { "map": "Respite", "at": [510, 111] },
-        { "map": "Zwinger", "at": [650, 73] }
+        { "map": "Zwinger", "at": [664, 73] }
       ],
       "market": { "weights": { "Tracked": 2, "Armor": 2, "Structure": 2 } }
     },
