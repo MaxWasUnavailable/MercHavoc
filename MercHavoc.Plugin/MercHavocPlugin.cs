@@ -25,10 +25,12 @@ using MercHavoc.Plugin.UI.Native;
 using MercHavoc.Plugin.UI.Native.AfterAction;
 using MercHavoc.Plugin.UI.Native.Contracts;
 using MercHavoc.Plugin.UI.Native.Deployment;
+using MercHavoc.Plugin.UI.Native.Encounters;
 using MercHavoc.Plugin.UI.Native.Feedback;
 using MercHavoc.Plugin.UI.Native.Hub;
 using MercHavoc.Plugin.UI.Native.MissionEnd;
 using MercHavoc.Plugin.Units;
+using MercHavoc.Plugin.Worlds;
 using Application = UnityEngine.Application;
 
 namespace MercHavoc.Plugin;
@@ -93,6 +95,9 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         ContractRules.Initialize(Log, contentFolder);
         LoadingTips.Initialize(Log, Path.Combine(contentFolder, LoadingTips.FileName));
         CommsLibrary.Initialize(Log, Path.Combine(contentFolder, CommsFile.FolderName));
+        OutfitWorld.Initialize(Log, slots);
+        OutfitWar.Initialize(Log, slots);
+        OutfitEncounters.Initialize(Log);
         OutfitContracts.Initialize(Log, slots);
         // Before what reads the mission's scene as it loads.
         BuiltMap.Initialize(Log);
@@ -100,6 +105,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         ContractRun.Initialize(Log);
         FireSupport.Initialize(Log);
         ForceDirector.Initialize(Log);
+        AllyGroup.Initialize(Log);
         EnemyVehicles.Initialize(Log);
         CorelessKills.Initialize(Log);
         MissionComms.Initialize(Log);
@@ -121,6 +127,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         HoverCard.Initialize(Log);
         AfterActionScreen.Initialize(Log);
         EndedOutfitScreen.Initialize(Log);
+        EncounterScreen.Initialize(Log);
         SquadSelection.Initialize(Log);
         SquadSelectionScreen.Initialize(Log);
         UI.Native.UnitBay.RefitScreen.Initialize(Log);

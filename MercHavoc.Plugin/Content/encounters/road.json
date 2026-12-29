@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "flags": {
+    "helped-haulers": "The outfit helped a hauler convoy",
+    "robbed-haulers": "It took what a hauler convoy couldn't carry",
+    "crossed-raiders": "It broke a raider road block"
+  },
+  "encounters": [
+    {
+      "id": "trucks-on-the-road", "title": "Trucks on the Road", "with": "haulers",
+      "at": "travel", "weight": 3,
+      "when": { "biome": ["forest", "desert"], "water": "no", "standing": { "haulers": { "min": -19 } } },
+      "text": [
+        "Four hauler trucks stand on the road with their hoods up. Raiders came by last night and shot the radiators. The next stop is a day away and nobody wants to walk it with the load left behind.",
+        { "when": { "contested": "yes" }, "text": "Four hauler trucks stand on the road with their hoods up. They drove into the shelling over {sector} and got this far on what was left of the radiators." }
+      ],
+      "choices": [
+        { "text": "Tow them to the next stop", "outcomes": [
+          { "text": "It takes the whole day. The drivers unload by lamplight and shake every hand they can find.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "haulers", "change": 4 }, { "kind": "flag", "set": "helped-haulers" } ] } ] },
+        { "text": "Leave them water and spare hoses", "outcomes": [
+          { "text": "Two of the four are running again before the walker is out of sight.",
+            "effects": [ { "kind": "standing", "faction": "haulers", "change": 1 } ] } ] },
+        { "text": "Help yourselves to the load", "outcomes": [
+          { "text": "The drivers watch from the ditch and write down the name on the hull.",
+            "effects": [ { "kind": "scrip", "amount": 1500 }, { "kind": "standing", "faction": "haulers", "change": -8 }, { "kind": "flag", "set": "robbed-haulers" } ] } ] }
+      ]
+    },
+    {
+      "id": "hauler-yard", "title": "Hauler Yard", "with": "haulers",
+      "at": ["travel", "arrival"], "weight": 6,
+      "when": { "flags": "helped-haulers", "notFlags": "robbed-haulers", "water": "no" },
+      "text": [
+        "There is a hauler yard at the side of the road, with a crane and a welding shop. The drivers from the tow got here first, and the gate is already open."
+      ],
+      "choices": [
+        { "text": "Let their welders at the worst unit", "when": { "damaged": "yes" }, "outcomes": [
+          { "text": "They are quick, and the seams are better than ours.",
+            "effects": [ { "kind": "repair", "hull": 0.2 }, { "kind": "flag", "clear": "helped-haulers" } ] } ] },
+        { "text": "Ask if anybody needs an escort", "outcomes": [
+          { "text": "A dispatcher goes through the week's loads and writes down a place and a time.",
+            "effects": [ { "kind": "offer", "employer": "haulers" }, { "kind": "flag", "clear": "helped-haulers" } ] } ] },
+        { "text": "Wave and drive on", "outcomes": [ { "text": "Somebody waves back from the crane." } ] }
+      ]
+    },
+    {
+      "id": "raider-toll", "title": "Road Block", "with": "raiders",
+      "at": "travel", "weight": 3,
+      "when": { "biome": "desert", "water": "no" },
+      "text": [
+        "Two armed cars are parked across the road and a third is up on the rocks. The raiders want 1,500 Scrip to move them.",
+        { "when": { "flags": "crossed-raiders" }, "text": "Two armed cars are parked across the road. These raiders have heard about the walker that drove through the last road block. There are guns up on the rocks this time, and the price is 1,500 Scrip." }
+      ],
+      "choices": [
+        { "text": "Pay the 1,500", "when": { "scrip": { "min": 1500 } }, "outcomes": [
+          { "text": "They count it twice and move the cars.",
+            "effects": [ { "kind": "scrip", "amount": -1500 }, { "kind": "flag", "clear": "crossed-raiders" } ] } ] },
+        { "text": "Drive through them", "outcomes": [
+          { "weight": 3, "text": "The cars fold up under the front legs. Nobody on the rocks fires.",
+            "effects": [ { "kind": "standing", "faction": "raiders", "change": -3 }, { "kind": "flag", "set": "crossed-raiders" } ] },
+          { "weight": 2, "text": "There were rockets up on the rocks. Two of them hit the unit bay before the walker was through.",
+            "effects": [ { "kind": "damage", "hull": 0.15 }, { "kind": "standing", "faction": "raiders", "change": -3 }, { "kind": "flag", "set": "crossed-raiders" } ] } ] },
+        { "text": "Take the long way round", "outcomes": [
+          { "text": "It adds a day, most of it through loose sand.", "effects": [ { "kind": "days", "days": 1 } ] } ] }
+      ]
+    }
+  ]
+}

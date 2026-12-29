@@ -132,7 +132,7 @@ public sealed record ReinforcementTwist(RecipeReinforcement Reinforcement) : Twi
 /// <param name="When">The contracts that can have it.</param>
 /// <param name="Except">Ids of the templates whose contracts don't have it.</param>
 /// <param name="Change">What it changes.</param>
-public sealed record Twist(string Id, string? Label, int Weight, double Pay, BriefingCondition When, IReadOnlyList<string> Except, TwistChange Change);
+public sealed record Twist(string Id, string? Label, int Weight, double Pay, FactCondition When, IReadOnlyList<string> Except, TwistChange Change);
 
 /// <summary>The twist content (<see cref="TwistFile" />).</summary>
 /// <param name="Chance">The probability that a contract has one, where one fits.</param>

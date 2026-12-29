@@ -373,7 +373,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
                              (copy.CanRespawn ? $", respawning in {copy.Spawn.Respawn!.DelaySeconds:0.#}s" : ""));
             }
 
-            var due = Roster.Due(time, Living(), Cap, CopyUnits, out var held);
+            var due = Roster.Due(time, Living(), Cap, CopyUnits, out var held, AllyGroup.Living);
             foreach (var copy in due)
                 SpawnCopy(copy);
             foreach (var copy in held)
@@ -386,6 +386,9 @@ internal sealed partial class ForceDirector : MonoBehaviour
         // The force's units alive and those in drop pods still coming down.
         private int Living() => Units().Count + _landing.Values.Sum(l => l.Units);
 
+        // The living units against the cap: "12/30", or "12 and 3 allies/30".
+        private string LivingOfCap() => $"{Living()}{(AllyGroup.Living is > 0 and var allies ? $" and {allies} allies" : "")}/{Cap.Max}";
+
         private int SpawnUnits(ForceSpawn spawn) => spawn.Count * spawn.Groups.Sum(GroupUnits);
 
         private int CopyUnits(ForceCopy copy) => copy.Spawn.Groups.Sum(GroupUnits);
@@ -396,7 +399,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
 
         // Logs the first time a spawn waits for room under the cap.
         private void LogHeld(string what, int size) =>
-            _logger.Info($"Force '{Force.Id}': {what} ({size} unit(s)) is held, living {Living()}/{Cap.Max}");
+            _logger.Info($"Force '{Force.Id}': {what} ({size} unit(s)) is held, living {LivingOfCap()}");
 
         // Spawns one copy's groups at one site, on its post at the objectives, on open ground ahead of the player's unit, on
         // hidden spots in a duel, or drops them in a pod near a site or post; returns the number of groups spawned or coming down.

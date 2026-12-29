@@ -39,6 +39,12 @@ public sealed record MapLayout
     /// <summary>The rocks.</summary>
     public IReadOnlyList<MapRock> Rocks { get; init; } = [];
 
+    /// <summary>The water: no unit drives onto it, and shots and sight cross it.</summary>
+    public IReadOnlyList<MapWater> Water { get; init; } = [];
+
+    /// <summary>True when what the shell has painted on its ground, such as streets, goes and only the ground's texture stays.</summary>
+    public bool ClearGround { get; init; }
+
     /// <summary>Tracks, mud and painted lines on the ground.</summary>
     public IReadOnlyList<MapLine> Lines { get; init; } = [];
 
@@ -74,6 +80,12 @@ public sealed record MapLayout
 
     /// <summary>Imported emplacements that stand on the map without working.</summary>
     public IReadOnlyList<MapPiece> Guns { get; init; } = [];
+
+    /// <summary>Destroyed units that stand on the map.</summary>
+    public IReadOnlyList<MapWreck> Wrecks { get; init; } = [];
+
+    /// <summary>The lamps in the ground.</summary>
+    public IReadOnlyList<MapLamp> Lamps { get; init; } = [];
 
     /// <summary>The layout with its compounds' parts among its own, in world units.</summary>
     internal MapLayout Unfolded() => this with
@@ -122,6 +134,66 @@ public sealed record MapPiece : MapPlace
     public float Scale { get; init; } = 1;
 }
 
+/// <summary>A destroyed unit: a burnt copy of what a chassis shows, its pivot at the place. It is solid and does nothing.</summary>
+public sealed record MapWreck : MapPlace
+{
+    /// <summary>The chassis (<see cref="MapShellFile.Units" />).</summary>
+    public string Unit { get; init; } = "";
+
+    /// <summary>How far it is burnt, from 0 (as the unit stands) to 1.</summary>
+    public float Burn { get; init; } = 1;
+
+    /// <summary>The colour its own colours are multiplied with, as #RRGGBB.</summary>
+    public string Tint { get; init; } = "#FFFFFF";
+
+    /// <summary>The parts it lacks.</summary>
+    public IReadOnlyList<string> Without { get; init; } = [];
+
+    /// <summary>The parts that aren't in their place.</summary>
+    public IReadOnlyList<MapWreckPart> Moved { get; init; } = [];
+}
+
+/// <summary>A part of a wreck, with the parts on it, away from its place on the unit.</summary>
+public sealed record MapWreckPart
+{
+    /// <summary>The part's name on the chassis (<see cref="MapUnit.Parts" />).</summary>
+    public string Part { get; init; } = "";
+
+    /// <summary>How far it lies ahead of its place on the unit.</summary>
+    public float X { get; init; }
+
+    /// <summary>How far it lies to the left of its place on the unit.</summary>
+    public float Y { get; init; }
+
+    /// <summary>How it is turned against the way it stands on the unit.</summary>
+    public float Rotation { get; init; }
+}
+
+/// <summary>A lamp in the ground, as the game's floor lights: units, shots and sight cross it, and nothing destroys it.</summary>
+public sealed record MapLamp
+{
+    /// <summary>The colour of the light of the game's own lamps.</summary>
+    public const string Amber = "#FF7A00";
+
+    /// <summary>What the layout calls it.</summary>
+    public string Id { get; init; } = "";
+
+    /// <summary>Its x.</summary>
+    public float X { get; init; }
+
+    /// <summary>Its y.</summary>
+    public float Y { get; init; }
+
+    /// <summary>How far its light reaches; the game's lamps reach 10 and 5.</summary>
+    public float Size { get; init; } = 10;
+
+    /// <summary>The colour of its light, as #RRGGBB.</summary>
+    public string Colour { get; init; } = Amber;
+
+    /// <summary>Its position.</summary>
+    public Vector2 At() => new(X, Y);
+}
+
 /// <summary>A rock.</summary>
 public sealed record MapRock
 {
@@ -133,6 +205,34 @@ public sealed record MapRock
 
     /// <summary>How round it is between its points, from 0 (straight) to 1.</summary>
     public float Round { get; init; } = 1;
+}
+
+/// <summary>A stretch of water, straight from point to point.</summary>
+public sealed record MapWater
+{
+    /// <summary>What the layout calls it.</summary>
+    public string Id { get; init; } = "";
+
+    /// <summary>Its outline.</summary>
+    public IReadOnlyList<Vector2> Points { get; init; } = [];
+
+    /// <summary>True when <paramref name="place" /> is on it.</summary>
+    public bool Contains(Vector2 place)
+    {
+        var inside = false;
+        foreach (var (a, b) in Points.Select((p, i) => (p, Points[(i + 1) % Points.Count])))
+            if (a.Y > place.Y != b.Y > place.Y && place.X < a.X + (place.Y - a.Y) / (b.Y - a.Y) * (b.X - a.X))
+                inside = !inside;
+        return inside;
+    }
+
+    /// <summary>How far <paramref name="place" /> is from it, 0 on it; <see cref="float.MaxValue" /> without points.</summary>
+    public float Distance(Vector2 place) => Contains(place)
+        ? 0
+        : Points.Select((p, i) => (A: p, Way: Points[(i + 1) % Points.Count] - p))
+            .Select(e => Vector2.Distance(place, e.A + e.Way * Math.Max(0, Math.Min(1, Vector2.Dot(place - e.A, e.Way) / Math.Max(e.Way.LengthSquared(), 0.001f)))))
+            .DefaultIfEmpty(float.MaxValue)
+            .Min();
 }
 
 /// <summary>A line on the ground.</summary>
@@ -199,6 +299,26 @@ public sealed record MapBuilding : MapPlace
         if (painted.StartsWith(kind + ":", StringComparison.Ordinal))
             return painted.Substring(kind.Length + 1);
         return kind == "floor" && Under != "" ? Under : null;
+    }
+
+    /// <summary>
+    ///     The cells of a grid of the map, <paramref name="cell" /> units wide from its bottom left corner, whose middle one of its
+    ///     floor tiles covers.
+    /// </summary>
+    public IEnumerable<(int X, int Y, string Tile)> Paved(float cell)
+    {
+        var half = Extent() / 2;
+        var angle = Rotation * Math.PI / 180;
+        float cos = (float)Math.Cos(angle), sin = (float)Math.Sin(angle);
+        var reach = new Vector2(Math.Abs(half.X * cos) + Math.Abs(half.Y * sin), Math.Abs(half.X * sin) + Math.Abs(half.Y * cos));
+        for (var y = (int)Math.Floor((Y - reach.Y) / cell); y * cell < Y + reach.Y; y++)
+        for (var x = (int)Math.Floor((X - reach.X) / cell); x * cell < X + reach.X; x++)
+        {
+            var off = new Vector2((x + 0.5f) * cell, (y + 0.5f) * cell) - At();
+            var own = new Vector2(off.X * cos + off.Y * sin, off.Y * cos - off.X * sin);
+            if (Math.Abs(own.X) < half.X && Math.Abs(own.Y) < half.Y && Tile("floor", own.X + half.X, own.Y + half.Y) is { } tile)
+                yield return (x, y, tile);
+        }
     }
 
     private string? Painted(float x, float y)

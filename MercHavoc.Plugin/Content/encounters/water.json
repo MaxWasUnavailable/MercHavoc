@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "encounters": [
+    {
+      "id": "red-lamp", "title": "Red Lamp", "with": "holdouts",
+      "at": "travel", "weight": 3,
+      "when": { "water": "yes" },
+      "text": [
+        "Out on the water a red lamp is going on and off. It's a fishing boat, and its engine gave up four days ago. The five people on board have had raw fish since then."
+      ],
+      "choices": [
+        { "text": "Tow them home", "outcomes": [
+          { "text": "Home is half a day in the wrong direction. The whole village is on the jetty, and there's fried fish.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "holdouts", "change": 5 }, { "kind": "flag", "set": "helped-holdouts" } ] } ] },
+        { "text": "Send a mechanic over", "outcomes": [
+          { "text": "The engine starts on the ninth try.", "effects": [ { "kind": "standing", "faction": "holdouts", "change": 3 } ] },
+          { "text": "The mechanic gives up after an hour and leaves them a sail made from a tarpaulin.", "effects": [ { "kind": "standing", "faction": "holdouts", "change": 1 } ] } ] },
+        { "text": "Take the engine and leave them oars", "outcomes": [
+          { "text": "A scrap dealer buys it for the copper. The last we see of the boat, two of them are rowing and three are arguing about the direction.",
+            "effects": [ { "kind": "scrip", "amount": 900 }, { "kind": "standing", "faction": "holdouts", "change": -5 } ] } ] }
+      ]
+    },
+    {
+      "id": "grounded-ferry", "title": "Low Tide", "with": "haulers",
+      "at": "travel", "weight": 3,
+      "when": { "biome": ["forest", "desert", "city"], "water": "yes" },
+      "text": [
+        "The hauler ferry is stuck on a sandbank with eighteen trucks on deck, and the tide is still going out. Its crew has been waving at the walker since it came into view."
+      ],
+      "choices": [
+        { "text": "Push it off the sandbank", "outcomes": [
+          { "weight": 2, "text": "It takes three tries and most of the paint on that side of the ferry.",
+            "effects": [ { "kind": "standing", "faction": "haulers", "change": 4 } ] },
+          { "text": "It comes off all at once, turns round and hits the walker at the height of the unit bay. The trucks are fine.",
+            "effects": [ { "kind": "standing", "faction": "haulers", "change": 4 }, { "kind": "damage", "hull": 0.2 } ] } ] },
+        { "text": "Carry the trucks off first", "outcomes": [
+          { "text": "The walker takes them ashore one by one. The ferry floats with the next tide, and then the trucks have to go back on.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "haulers", "change": 5 } ] } ] },
+        { "text": "Buy the heaviest load off them", "when": { "scrip": { "min": 1300 } }, "outcomes": [
+          { "text": "It's armour plate, and they let it go for less than it cost them. The ferry comes up a hand's width.",
+            "effects": [ { "kind": "scrip", "amount": -1300 }, { "kind": "stock", "item": "a826eed2-5e1d-452d-a52e-3665de482e53", "count": 1 }, { "kind": "standing", "faction": "haulers", "change": 1 } ] } ] }
+      ]
+    },
+    {
+      "id": "sea-cable", "title": "Sea Cable", "with": "uee",
+      "at": "travel", "weight": 3,
+      "when": { "biome": ["forest", "desert", "city"], "water": "yes" },
+      "text": [
+        "One of the front feet has come up with a cable round it, as thick as an arm. It runs off along the sea bed in both directions. A tag on it says that it belongs to the UEE and that it's live."
+      ],
+      "choices": [
+        { "text": "Unwind it from the foot", "outcomes": [
+          { "text": "It goes round eleven times, and somebody has to dive for each of them. The UEE boat that comes to look for the fault finds the cable lying straight again.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "uee", "change": 3 } ] } ] },
+        { "text": "Saw through it", "outcomes": [
+          { "weight": 3, "text": "It takes ten minutes. A row of lights on the horizon goes out, and after a while a shorter one comes on.",
+            "effects": [ { "kind": "standing", "faction": "uee", "change": -1 } ] },
+          { "text": "There's more current in it than the saw can take. It goes up the leg and sets fire to a rack in the unit bay.",
+            "effects": [ { "kind": "standing", "faction": "uee", "change": -1 }, { "kind": "damage", "hull": 0.1 } ] } ] },
+        { "text": "Haul it in and sell the copper", "outcomes": [
+          { "text": "The winch pulls in two kilometres before it starts to smoke, and there's good copper in it. By evening there are UEE boats out looking for the ends.",
+            "effects": [ { "kind": "scrip", "amount": 1000 }, { "kind": "standing", "faction": "uee", "change": -8 } ] } ] }
+      ]
+    },
+    {
+      "id": "fog-horn", "title": "Second Horn",
+      "at": "travel", "weight": 3,
+      "when": { "water": "yes" },
+      "text": [
+        "Fog came down around noon, and from the deck we can't see the walker's feet. Every time we sound the horn, another one answers from somewhere ahead."
+      ],
+      "choices": [
+        { "text": "Stop until the fog lifts", "outcomes": [
+          { "text": "It lifts the next morning. The only thing ahead is a buoy with a horn on it, a hundred metres off.", "effects": [ { "kind": "days", "days": 1 } ] } ] },
+        { "text": "Keep going and keep sounding", "outcomes": [
+          { "weight": 4, "text": "The other horn goes by on the left, quite close, and then it's behind us. Nobody has seen what it was on." },
+          { "text": "It's on a barge full of gravel, which runs into one of the back legs. The jolt brings a crane down in the unit bay.",
+            "effects": [ { "kind": "damage", "hull": 0.1 } ] } ] },
+        { "text": "Go and see what it is", "outcomes": [
+          { "text": "It's a raider barge that has been going round in circles since the fog came. They give us a machine gun for showing them the way to the coast.",
+            "effects": [ { "kind": "stock", "item": "b6583316-5def-4a66-820a-3666f0d4ed30", "count": 1 }, { "kind": "standing", "faction": "raiders", "change": 1 } ] },
+          { "text": "The horn is on a rock, to warn ships off it. The walker gets to the rock first, with the side the unit bay is on.",
+            "effects": [ { "kind": "damage", "hull": 0.2 } ] } ] }
+      ]
+    },
+    {
+      "id": "ice-poles", "title": "Poles in the Ice",
+      "at": "travel", "weight": 3,
+      "when": { "biome": "snow", "water": "yes" },
+      "text": [
+        "Somebody has marked a way over the ice with poles. It goes round in a wide curve, and from up here there's nothing to see in the middle except snow."
+      ],
+      "choices": [
+        { "text": "Follow the poles", "outcomes": [
+          { "text": "It takes a day longer. Towards evening the mast of a ship is sticking out of the snow, well inside the curve.", "effects": [ { "kind": "days", "days": 1 } ] } ] },
+        { "text": "Go straight across", "outcomes": [
+          { "text": "The ice creaks the whole way and holds." },
+          { "text": "The front legs go through to the first joint. Getting them out shakes the unit bay badly enough to bend the racks.",
+            "effects": [ { "kind": "damage", "hull": 0.2 } ] } ] },
+        { "text": "Send somebody ahead with a drill", "outcomes": [
+          { "weight": 2, "text": "There's a metre of ice nearly everywhere, and the walker keeps to the holes." },
+          { "text": "The drill says it's thick enough, and for seven of the legs it is. The walker comes down hard on the side with the unit bay.",
+            "effects": [ { "kind": "damage", "hull": 0.2 } ] } ] }
+      ]
+    }
+  ]
+}

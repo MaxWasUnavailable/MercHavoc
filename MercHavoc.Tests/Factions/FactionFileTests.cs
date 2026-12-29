@@ -33,6 +33,9 @@ public class FactionFileTests
     }
 
     [Test]
+    public void EveryShippedFaction_HasAnEmblem() => FactionFixtures.ShippedFactions().Should().OnlyContain(f => f.Emblem != null);
+
+    [Test]
     public void Parse_ReportsBadEntriesAndReferences()
     {
         var file = FactionFile.Parse(FactionFixtures.Files(json => json

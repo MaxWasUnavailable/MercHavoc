@@ -36,7 +36,7 @@ A contract's briefing is one of its template's lines and nothing else. The lines
 ```
 
 - `when` limits a line to contracts that match every condition it lists: a text, or a list of texts of which one must match. `difficulty` is `{ "min": n, "max": n }`, either one optional.
-- **Conditions:** `template`, `type` (the mission type), `employer`, `employerKind`, `target`, `targetKind`, `region`, `map`, `objective` (a main objective's label, without placeholders), `difficulty`.
+- **Conditions:** `template`, `type` (the mission type), `employer`, `employerKind`, `target`, `targetKind`, `region` (the name of the map's sector, `world.json`), `map`, `objective` (a main objective's label, without placeholders), `difficulty`.
 - Of the lines that match, the ones with the most conditions are used, one picked per contract.
 - At least one line has no `when`, `{timeLimit}` or `{bonus}`. It shows only on contracts that no line with a `when` matches, so there has to be such a contract.
 - Every contract of the shipped templates has at least two lines to pick from, for any employer, target and difficulty it can have. A line with a `when` hides those with fewer conditions, so conditioned lines come in twos as well.
@@ -62,6 +62,8 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 
 ## Mission and objectives
 
+The template's `map`, or its `layout`, needs a place in a sector of `../world.json`; without one the template is left out.
+
 - `layout` (optional) is the id of a hand-made map (`../maps/_format.md`), in place of `map`. The mission must be one of its shell's scene, and the mission's own objectives among the layout's `targets`.
 - `mission` is the asset name of one of the game's missions, and `objectives` lists its objectives by asset name, as `merc contract missions` lists them. `required` marks the mission's Main objectives; the others are bonus objectives. Each contract takes 2 or 3 of the listed objectives (fewer when fewer are listed), at least one of them required; with stages, all of them. A required one of the mission with many targets can ask for a part of them (A share, below).
 - An objective with a `kind` is one the game mode adds to the mission, with an id of its own and a `label` for the HUD. Every contract of the template includes it, so a template's objectives with a kind, plus a required objective of the mission when none of them is required, can't be more than 3 (6 objectives in all with stages).
@@ -77,6 +79,7 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 | `spare` | `tag` and `lose` (default 1); only as a bonus: it fails once `lose` units with the tag are destroyed, and completes with the mission |
 | `escort` | `variant` (a unit variant), `count` (1 to 4, default 1) and `to` (`nearExtraction`, the default, or `site`): that many units of the variant, without their weapons (mounted turrets stay), follow the main unit and are home within 45 of the place; `need` (default all) home completes it, and it fails once too few are left. `stranded` (the id of a required `work` objective of its stage, at another place than the destination) fields the units beside that objective's first spot instead, holding there and taking no orders until it is done, and `hull` (above 0, at most 1) is the share of full health they start with. `column` (`true`) has them drive the map's escort path as a column instead, from its end nearer the drop to the other, where they are home within 45, while the main unit is within 60 of one of them; it takes no `to` or `stranded`, and only maps whose escort path wheeled units drive cleanly suit it. `byDifficulty` lists what the units are at some difficulties instead: each a `difficulty` (`{ "min", "max" }` within 1 to 10, either bound optional) with a `variant` in place of the objective's, `weapons` (`true`: they keep the variant's weapons) or both; the ranges must not overlap, and the one holding the contract's difficulty applies. Armed units fire at what they see but never engage on order, and hold their fire while stranded. Or `of`, the id of an escort objective of its stage with a `variant`, to count that one's units with a `need` of its own: a bonus for all of them. Only in stage 1 |
 | `rest` | `of`, the id of an objective of the mission with a `count` and `need`, of its stage: its targets beyond the `need`, each of which pays; only as a bonus (A share, below) |
+| `allies` | none; only as a bonus, in a template with `allies` (Allies, below) |
 
 - `within` (reach, destroy, recover, work and escort): seconds after the objective activates until it fails, counted down on the HUD, more than its own `seconds` (for `work`, at all its `sites`). A required one that fails fails the mission, a bonus one only itself.
 - Places: `sectors`, `sector:<name>`, `waveArea`, `nearObjective:<id>` (of a protect objective, the sites left of it), `nearExtraction`, `site`, `points`, `point:<name>` (Points, below).
@@ -126,9 +129,24 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 - `points` (optional) lists 1 to 8 places of the map as made, in the coordinates of `site`, each with a name of its own (small letters, digits and hyphens). They turn with the map.
 - `points` as a `place` or `deliverTo` is the contract's point: one of the list, drawn once per contract, the same for everything that names it. `point:<name>` is always that one.
 - Forces place spawns at either, recipes only at `points`. A squad that guards or holds a point stands on it (a recipe's `"at": "points", "order": "guard"`), so give it 6 clear all round.
-- Every point is named by an objective or a spawn. One at a wall (within 2), off the walkable ground or cut off from the player's unit is left out in the mission, with a line in the BepInEx log, and the next one drawn is used; without any left, the place is a sector's defend point.
+- Every point is named by an objective, a spawn or the way of the allies. One at a wall (within 2), off the walkable ground or cut off from the player's unit is left out in the mission, with a line in the BepInEx log, and the next one drawn is used; without any left, the place is a sector's defend point.
 - A cargo's point is 120 or more from the extraction and 175 or more from the player's start: with a single place to choose from, nothing moves it.
 - `merc contract places` lists a mission's extraction and start, `layout shot <name> <x> <y> <half height>` takes a picture of a place, and `force contest` shows whether the guards see it.
+
+### Allies
+
+```jsonc
+"type": "frontline",
+"allies": { "share": 0.5, "count": [2, 4], "way": ["assembly", "gate", "yard"] },
+"objectives": [
+  { "id": "through", "kind": "allies", "label": "Bring the Allies Through", "required": false }
+]
+```
+
+- Only a `frontline` template has `allies`, and each has them: vehicles of the employer's own catalogue that fight beside the outfit. Every employer is a faction with variants.
+- `count` is the fewest and the most of them, within 1 to 4, and `share` the part of the difficulty's budget (`../force-recipes.json`) that buys them.
+- `way` names `points` of the template: the first is where they start, the others where they drive once a stage has begun, the second with stage 1, the third with stage 2. They leave the second only once the player's unit is within 90 of them. With one point they stay there. It has at most one point more than the template has stages.
+- The `allies` objective fails once fewer than half of them are left and completes with the mission.
 
 ### Marked units
 
@@ -161,7 +179,7 @@ Placeholders of the template's own (optional). Names are letters and digits. Eac
 
 ## Type, factions and force
 
-- `type` is the mission type (with stages, the first stage's), shown on the board, matched by briefings and weighing the standing a failure costs (`failureFactors` in `../reputation.json`): `strike` (fight the target's forces), `installations` (destroy structures), `assassination` (destroy named units), `convoy` (stop a column before it leaves), `recovery` (collect or carry something out, or scan places), `defence` (protect sites against attackers), `escort` (bring the game's Tortoise through, walk units out, or drive them out as a column) or `duel` (fight a squad of the target's, as large as the player's own: the template's `maxSquadmates` is its size minus 1, and its `recipe` is the duel recipe of that size, which the recipes file checks; a duel larger than the outfit's squad limit isn't posted).
+- `type` is the mission type (with stages, the first stage's), shown on the board, matched by briefings and weighing the standing a failure costs (`failureFactors` in `../reputation.json`): `strike` (fight the target's forces), `installations` (destroy structures), `assassination` (destroy named units), `convoy` (stop a column before it leaves), `recovery` (collect or carry something out, or scan places), `defence` (protect sites against attackers), `escort` (bring the game's Tortoise through, walk units out, or drive them out as a column), `frontline` (fight beside the employer's own troops: Allies, above; it names a `recipe`, and is posted only in a contested sector, for one of its two sides against the other) or `duel` (fight a squad of the target's, as large as the player's own: the template's `maxSquadmates` is its size minus 1, and its `recipe` is the duel recipe of that size, which the recipes file checks; a duel larger than the outfit's squad limit isn't posted).
 - `maxSquadmates` (0 to 3, optional) caps the squadmates that deploy beside the main unit.
 - A contract's map is as made or turned by 180 degrees. `asMade` (optional, the reason) keeps the template's as made, such as where a label or briefing line names a compass direction.
 - Factions, employers and targets alike, are defined in `../factions/`. `native` is the faction the map fields by itself; another target faction is fielded through its `enemyType`, or, for a faction of variants (the human factions), only by the contract's force. A contract is posted by one of `employers` against one of `targets` the employer is hostile to.

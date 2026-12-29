@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Scenarios;
 using Newtonsoft.Json;
@@ -9,7 +10,8 @@ namespace MercHavoc.Core.Factions;
 
 /// <summary>
 ///     The parsed faction files, one faction per file: JSON with a <c>schemaVersion</c>, the faction's <c>id</c>,
-///     <c>name</c>, <c>plural</c> (true when the name reads as a plural), <c>short</c> (how people say the name), <c>kind</c> and <c>enemyType</c>, its <c>employment</c> terms if it hires the outfit, its
+///     <c>name</c>, <c>plural</c> (true when the name reads as a plural), <c>short</c> (how people say the name), <c>kind</c> and <c>enemyType</c>, <c>holds</c> (the side it holds sectors as), with the
+///     <c>colour</c> and <c>stripe</c> of its sectors (<c>#RRGGBB</c>) and its <c>emblem</c> (<see cref="Factions.Emblem" />), its <c>employment</c> terms if it hires the outfit, its
 ///     <c>opposition</c> terms if it keeps standing as the opposing force, its
 ///     <c>relations</c> (<c>hostile</c>, <c>neutral</c> or <c>allied</c> per faction id), and its unit catalogue:
 ///     <c>units</c> (each a unit <c>group</c>, a <c>variant</c> or an <c>import</c>, with a tier, roles and a threat cost, which a variant
@@ -41,6 +43,8 @@ public sealed class FactionFile
     // The range of the factors on damage and health.
     private const double MinFactor = 0.01;
     private const double MaxFactor = 100;
+
+    private static readonly Regex Colour = new("^#[0-9A-Fa-f]{6}$");
 
     private static readonly JsonSerializerSettings Settings = new() { MissingMemberHandling = MissingMemberHandling.Error };
 
@@ -113,6 +117,14 @@ public sealed class FactionFile
             problems.Add("the name is missing");
         if (file.Short != null && string.IsNullOrWhiteSpace(file.Short))
             problems.Add("the short name is blank");
+        if (file.Holds != null && !ContentId.IsValid(file.Holds))
+            problems.Add($"holds: {ContentId.Rule}");
+        if (file.Holds != null && (file.Colour == null || file.Stripe == null || file.Emblem == null))
+            problems.Add("holds: a faction that holds sectors needs a colour, a stripe and an emblem");
+        problems.AddRange(new[] { ("colour", file.Colour), ("stripe", file.Stripe) }.Where(c => c.Item2 != null && !Colour.IsMatch(c.Item2))
+            .Select(c => $"{c.Item1} must be #RRGGBB, not '{c.Item2}'"));
+        if (file.Emblem != null && !Emblem.IsValid(file.Emblem))
+            problems.Add($"emblem {Emblem.Rule}");
         if (file.VehicleDamage?.Problem("vehicleDamage", MinFactor, MaxFactor) is { } damageProblem)
             problems.Add(damageProblem);
         if (file.ForceSize?.Problem("forceSize", MinForceSize, MaxForceSize) is { } sizeProblem)
@@ -193,6 +205,10 @@ public sealed class FactionFile
             RecipeFactors = factors,
             Plural = file.Plural,
             Short = file.Short,
+            Holds = file.Holds,
+            Colour = file.Colour,
+            Stripe = file.Stripe,
+            Emblem = file.Emblem == null ? null : new Emblem(file.Emblem),
             Opposition = opposition,
             Market = market
         };
@@ -270,6 +286,10 @@ public sealed class FactionFile
         public string Kind { get; set; } = "";
         public bool Plural { get; set; }
         public string? Short { get; set; }
+        public string? Holds { get; set; }
+        public string? Colour { get; set; }
+        public string? Stripe { get; set; }
+        public List<string>? Emblem { get; set; }
         public string? EnemyType { get; set; }
         public bool DrawsModdedUnits { get; set; }
         public ByDifficulty? VehicleDamage { get; set; }

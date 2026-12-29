@@ -1,24 +1,27 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using BepInEx;
 using MercHavoc.Common.Commands;
+using Newtonsoft.Json;
+using UnityEngine;
 
 namespace MercHavoc.Plugin.UI.Native.Contracts;
 
 /// <summary>
-///     The <c>merc-map</c> command: lists the strategic map's contract pins and the open region popup's contracts,
-///     presses a pin, and hovers or leaves a popup row as the pointer would. Rows are selected and accepted with
-///     <c>ui click</c>.
+///     The <c>merc-map</c> command: lists the strategic map's pins and offers, and presses a pin. Rows, their Details and the
+///     sorting are pressed with <c>ui click</c>.
 /// </summary>
 internal sealed class ContractMapCommand : ICommand
 {
     public string Name => "merc-map";
 
-    public string Usage => "[pin <n> | hover <n> | leave]";
+    public string Usage => "[pin <n> | none | outlines]";
 
     public string Description =>
-        "Lists the contract pins on the strategic map and the contracts of the open region popup, presses pin n, or hovers " +
-        "or leaves popup row n as the pointer would.";
+        "Lists the pins on the strategic map and the offers beside it as sorted, selects the offer of pin n, or selects none. " +
+        "'outlines' writes the map's size and the points of its coasts and borders to dumps/map-outlines.json.";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -29,16 +32,14 @@ internal sealed class ContractMapCommand : ICommand
                 case "":
                     return Describe();
                 case "pin":
-                    ContractBoardMap.OpenPin(Index(args));
-                    return $"Pressed pin {Index(args)}";
-                case "hover":
-                    var contract = ContractPopup.Contracts.ElementAtOrDefault(Index(args)) ??
-                                   throw new CommandException($"The popup lists {ContractPopup.Contracts.Count()} contract(s).");
-                    ContractPopup.Hover(contract.Id);
-                    return $"Hovering '{contract.Name}'";
-                case "leave":
-                    ContractPopup.Unhover();
-                    return "Left the hovered row";
+                    var pin = Pin(args);
+                    ContractBoardMap.Select(pin.Contract.Id);
+                    return $"Selected '{pin.Contract.Name}'";
+                case "none":
+                    ContractBoardMap.Select(null);
+                    return "Selected none";
+                case "outlines":
+                    return DumpOutlines();
                 default:
                     throw new CommandException($"Usage: {Name} {Usage}");
             }
@@ -52,11 +53,28 @@ internal sealed class ContractMapCommand : ICommand
     private static string Describe()
     {
         var pins = ContractBoardMap.Pins.Select((p, i) =>
-            $"{i}: {p.Map} at ({p.Location.X:0},{p.Location.Y:0}){(p.Position == p.Location ? "" : $" drawn at ({p.Position.X:0},{p.Position.Y:0})")}, contracts {string.Join(", ", p.Contracts)}");
-        var rows = ContractPopup.Contracts.Select((c, i) => $"{i}: {c.Name}{(c.Id == ContractPopup.SelectedId ? " (selected)" : "")}");
-        return $"Pins:\n{string.Join("\n", pins)}\nPopup:\n{string.Join("\n", rows)}";
+            $"{i}: {p.Contract.Map} at ({p.At.X:0},{p.At.Y:0}), box at ({p.Box.Center.X:0},{p.Box.Center.Y:0})");
+        var offers = ContractBoardMap.Offers.Select(o =>
+            $"{o.Contract.Name}, D{o.Contract.Difficulty}, {o.Contract.Pay}, {o.TravelDays}+{o.Contract.Days} days{(o.Contract.Id == ContractBoardMap.SelectedId ? " (selected)" : "")}");
+        return $"Pins:\n{string.Join("\n", pins)}\nOffers:\n{string.Join("\n", offers)}";
     }
 
-    private static int Index(IReadOnlyList<string> args) =>
-        args.Count > 1 && int.TryParse(args[1], out var index) ? index : throw new CommandException("Give an index.");
+    private static string DumpOutlines()
+    {
+        var crosshair = ContractBoardMap.Crosshair;
+        if (crosshair == null)
+            throw new CommandException("There is no strategic map here.");
+        var frame = (RectTransform)crosshair.transform;
+        var lines = SectorFills.Outlines(frame);
+        var directory = Path.Combine(Paths.ConfigPath, "MercHavoc", "dumps");
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "map-outlines.json");
+        File.WriteAllText(path, JsonConvert.SerializeObject(new { size = new[] { frame.rect.width, frame.rect.height }, lines }));
+        return $"Wrote {lines.Count} outline(s) to {path}";
+    }
+
+    private static OfferPin Pin(IReadOnlyList<string> args) =>
+        args.Count > 1 && int.TryParse(args[1], out var index) && index >= 0 && index < ContractBoardMap.Pins.Count
+            ? ContractBoardMap.Pins[index]
+            : throw new CommandException($"Give an index; the map shows {ContractBoardMap.Pins.Count} pin(s).");
 }

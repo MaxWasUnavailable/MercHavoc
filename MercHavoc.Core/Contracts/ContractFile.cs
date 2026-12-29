@@ -5,23 +5,24 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Maps;
+using MercHavoc.Core.Worlds;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace MercHavoc.Core.Contracts;
 
 /// <summary>
-///     The parsed contract content: a settings file, JSON with a <c>schemaVersion</c>, the board size, pay and enemy scaling,
+///     The parsed contract content: a settings file, JSON with a <c>schemaVersion</c>, the board's rules, pay and enemy scaling,
 ///     and template files, each with a <c>schemaVersion</c> and <c>templates</c>, read against the factions of the faction
-///     files (<see cref="FactionFile" />), the shared word lists (<see cref="WordFile" />) and the hand-made maps
-///     (<see cref="MapLayoutFile" />). Comments are allowed and unknown fields are errors. Template ids are unique across the
+///     files (<see cref="FactionFile" />), the shared word lists (<see cref="WordFile" />), the hand-made maps
+///     (<see cref="MapLayoutFile" />) and the strategic map (<see cref="WorldFile" />), which gives a template its sector. Comments are allowed and unknown fields are errors. Template ids are unique across the
 ///     files. References between entries are checked here, except force recipes (<see cref="Forces.ForceRecipeFile" />);
 ///     references to game assets are checked by the game mode.
 /// </summary>
 public sealed class ContractFile
 {
     /// <summary>The <c>schemaVersion</c> of the settings file this parser reads.</summary>
-    public const int CurrentSchemaVersion = 3;
+    public const int CurrentSchemaVersion = 4;
 
     /// <summary>The <c>schemaVersion</c> of the template files this parser reads.</summary>
     public const int TemplatesSchemaVersion = 1;
@@ -64,11 +65,11 @@ public sealed class ContractFile
 
     /// <summary>
     ///     Parses the <paramref name="settings" /> file and the template files <paramref name="templates" />, as (name, JSON)
-    ///     pairs in the order given, against <paramref name="factions" />, the word lists <paramref name="words" /> and the maps
-    ///     <paramref name="layouts" />. Problems are reported in <see cref="Errors" />, never thrown.
+    ///     pairs in the order given, against <paramref name="factions" />, the word lists <paramref name="words" />, the maps
+    ///     <paramref name="layouts" /> and the <paramref name="world" />, in which every template's map has a place. Problems are reported in <see cref="Errors" />, never thrown.
     /// </summary>
     public static ContractFile Parse((string Source, string Json) settings, IEnumerable<(string Source, string Json)> templates,
-        IReadOnlyList<Faction> factions, IReadOnlyDictionary<string, IReadOnlyList<string>> words, IReadOnlyList<MapLayout> layouts)
+        IReadOnlyList<Faction> factions, IReadOnlyDictionary<string, IReadOnlyList<string>> words, IReadOnlyList<MapLayout> layouts, World world)
     {
         var errors = new List<string>();
         var parsed = ParseSettings(settings.Json, errors);
@@ -86,7 +87,7 @@ public sealed class ContractFile
             foreach (var entry in entries)
             {
                 var problems = new List<string>();
-                var template = ParseTemplate(entry, factions, words, layouts, problems) with { Source = $"{source}:{LineOf(entry)}" };
+                var template = ParseTemplate(entry, factions, words, layouts, world, problems) with { Source = $"{source}:{LineOf(entry)}" };
                 if (sources.TryGetValue(template.Id, out var first))
                     problems.Add($"its id is used twice, first in {first}");
                 else if (template.Id != "")
@@ -101,24 +102,30 @@ public sealed class ContractFile
         if (read.Count == 0 && errors.Count == 0)
             errors.Add("there are no templates");
         return parsed is { } s
-            ? new ContractFile(new ContractContent(s.BoardSize, s.Pay, s.Enemies, factions, read, errors.Count > 0), errors)
+            ? new ContractFile(new ContractContent(s.Board, s.Pay, s.Enemies, factions, read, errors.Count > 0), errors)
             : new ContractFile(null, errors);
     }
 
-    private static (int BoardSize, PayScale Pay, EnemyScaling Enemies)? ParseSettings(string json, List<string> errors)
+    private static (BoardRules Board, PayScale Pay, EnemyScaling Enemies)? ParseSettings(string json, List<string> errors)
     {
         if (Deserialize<FileDto>(json, "contract file", f => f.SchemaVersion, CurrentSchemaVersion, errors) is not { } file)
             return null;
-        if (file.Pay == null || file.Enemies == null)
+        if (file.Board?.Rings == null || file.Pay == null || file.Enemies == null)
         {
-            errors.Add("pay and enemies are required");
+            errors.Add("board.rings, pay and enemies are required");
             return null;
         }
 
-        if (file.BoardSize < 1)
-            errors.Add("boardSize must be at least 1");
+        var board = new BoardRules(file.Board.Rings.Select(r => new BoardRing(r.Offers, r.Days)).ToList(), file.Board.RenewDays);
+        if (file.Board.Weights is { } weights)
+            board = board with { Weights = new BoardWeights(weights.Holder, weights.Attacker, weights.Target) };
+        if (file.Board.Frontline is { } frontline)
+            board = board with { Frontline = new BoardFrontline(frontline.Offers, frontline.Days) };
+        errors.AddRange(board.Problems());
         var pay = new PayScale(file.Pay.PerDifficulty, file.Pay.BonusPerObjective, file.Pay.RoundTo, Range(file.Pay.SalvageSharePercent))
-            { ShareFactor = file.Pay.ShareFactor, RestFactor = file.Pay.RestFactor };
+            { ShareFactor = file.Pay.ShareFactor, RestFactor = file.Pay.RestFactor, ContestedFactor = file.Pay.ContestedFactor, FrontlineFactor = file.Pay.FrontlineFactor };
+        if (pay.ContestedFactor <= 0 || pay.FrontlineFactor <= 0)
+            errors.Add("pay.contestedFactor and pay.frontlineFactor must be above 0");
         if (pay.ShareFactor is <= 0 or > 1 || pay.RestFactor < 0)
             errors.Add("pay.shareFactor must be above 0 and at most 1, and pay.restFactor can't be negative");
         if (pay.PerDifficulty < 0 || pay.BonusPerObjective < 0 || pay.RoundTo < 1)
@@ -128,7 +135,7 @@ public sealed class ContractFile
         var enemies = new EnemyScaling(file.Enemies.SpawnModifierPerDifficulty, file.Enemies.PointLimitModifierPerDifficulty);
         if (enemies.SpawnModifierPerDifficulty < 0 || enemies.PointLimitModifierPerDifficulty < 0)
             errors.Add("enemies modifiers can't be negative");
-        return (file.BoardSize, pay, enemies);
+        return (board, pay, enemies);
     }
 
     // The entries of a file's templates; none, with the problem added, when the file as a whole can't be read.
@@ -143,7 +150,7 @@ public sealed class ContractFile
 
     // The template of an entry; one with no more than its id, with the problem added, when its fields can't be read.
     private static ContractTemplate ParseTemplate(JToken entry, IReadOnlyList<Faction> factions,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> words, IReadOnlyList<MapLayout> layouts, List<string> errors)
+        IReadOnlyDictionary<string, IReadOnlyList<string>> words, IReadOnlyList<MapLayout> layouts, World world, List<string> errors)
     {
         try
         {
@@ -151,6 +158,7 @@ public sealed class ContractFile
             var template = ToTemplate(fields, words, errors);
             if (template.Layout != null)
                 template = OnLayout(template, layouts, errors);
+            template = InWorld(template, world, errors);
             template = template with { Briefing = Briefing(fields, template, factions, errors) };
             errors.AddRange(Check(template, factions));
             return template;
@@ -191,6 +199,17 @@ public sealed class ContractFile
         if (template.Type == ContractTemplate.ConvoyType && layout.Convoys.Count == 0)
             errors.Add($"the layout '{layout.Id}' has no convoys");
         return template with { Map = layout.Name };
+    }
+
+    // The template with the sector its map lies in; one on a layout there isn't has no map to look up.
+    private static ContractTemplate InWorld(ContractTemplate template, World world, List<string> errors)
+    {
+        if (template.Layout != null && template.Map == "")
+            return template;
+        if (world.SectorOf(template.Map, template.Layout) is { } sector)
+            return template with { Region = sector.Name };
+        errors.Add($"its {(template.Layout == null ? $"map '{template.Map}'" : $"layout '{template.Layout}'")} has no place on the strategic map");
+        return template;
     }
 
     private static TemplateDto Fields(JToken entry)
@@ -336,6 +355,8 @@ public sealed class ContractFile
             yield return $"needs a type: {string.Join(", ", ContractTemplate.MissionTypes)}";
         else if (!ContractTemplate.MissionTypes.Contains(template.Type))
             yield return $"unknown type '{template.Type}'; expected {string.Join(", ", ContractTemplate.MissionTypes)}";
+        foreach (var problem in CheckAllies(template, factions))
+            yield return problem;
         if (template.Recipe == "")
             yield return "recipe can't be empty; leave it out for the type's";
         if (template.AsMade != null && string.IsNullOrWhiteSpace(template.AsMade))
@@ -397,6 +418,36 @@ public sealed class ContractFile
             yield return "timeLimitMinutes must be a range from at least 1";
         if (template.BasePay < 0)
             yield return "basePay can't be negative";
+    }
+
+    // A frontline template has allies, from employers with vehicles of their own, and a way of points no longer than its stages.
+    private static IEnumerable<string> CheckAllies(ContractTemplate template, IReadOnlyList<Faction> factions)
+    {
+        var counting = template.Objectives.Where(o => o.Spec?.Kind == ObjectiveKind.Allies).ToList();
+        if (template.Allies is not { } allies)
+        {
+            if (template.Type == ContractTemplate.FrontlineType)
+                yield return "a frontline contract needs allies";
+            foreach (var objective in counting)
+                yield return $"objective '{objective.Id}': the template has no allies to bring through";
+            yield break;
+        }
+
+        if (template.Type != ContractTemplate.FrontlineType)
+            yield return "only a frontline contract has allies";
+        if (allies.Share is <= 0 or > 1)
+            yield return "allies: share must be above 0 and at most 1";
+        if (allies.Count.Min < 1 || allies.Count.Max > AllyTerms.MaxCount || allies.Count.Min > allies.Count.Max)
+            yield return $"allies: count must be the fewest and the most, [min, max] within 1 to {AllyTerms.MaxCount}";
+        var stages = template.Objectives.Select(o => o.Stage).DefaultIfEmpty(1).Max();
+        if (allies.Way.Count < 1 || allies.Way.Count > stages + 1)
+            yield return $"allies: way must be 1 to {stages + 1} points, where they start and one for each stage";
+        foreach (var name in allies.Way.Where(name => template.Points.All(p => p.Name != name)).Distinct())
+            yield return $"allies: there is no point '{name}'";
+        foreach (var employer in template.Employers.Where(id => factions.Any(f => f.Id == id && !f.FieldsVariants)))
+            yield return $"allies: employer '{employer}' has no vehicles of its own to send";
+        if (counting.Count > 1)
+            yield return "has more than one allies objective";
     }
 
     // Each point has a name of its own and a place.
@@ -483,7 +534,7 @@ public sealed class ContractFile
             yield return $"objective '{objective.Id}': structures can be protected only in stage 1";
         // The mission is completed as soon as such a stage starts, which completes a protect or spare objective.
         if (!template.Objectives.Any(o => o.Stage == last && o.Required))
-            foreach (var objective in template.Objectives.Where(o => o.Stage == last && o.Spec is { Kind: ObjectiveKind.Protect or ObjectiveKind.Spare }))
+            foreach (var objective in template.Objectives.Where(o => o.Stage == last && o.Spec is { Kind: ObjectiveKind.Protect or ObjectiveKind.Spare or ObjectiveKind.Allies }))
                 yield return $"objective '{objective.Id}': a last stage without a required objective takes no {template.KindName(objective.Id)}";
     }
 
@@ -494,7 +545,7 @@ public sealed class ContractFile
         if (t.Points is { } points && (points.Count is 0 or > ContractPoint.MaxPoints || points.Contains(null)))
             errors.Add($"points must be 1 to {ContractPoint.MaxPoints} points, each a name, an x and a y");
         return new ContractTemplate(
-            t.Id, t.Name, t.Mission, t.Region, t.Map, t.Native, t.Employers ?? [], t.Targets ?? [],
+            t.Id, t.Name, t.Mission, "", t.Map, t.Native, t.Employers ?? [], t.Targets ?? [],
             WithShares(WithEscortedUnits(objectives.Select(o => ToOption(o, ids, errors)).ToList())),
             Range(t.Difficulty), t.Days, t.TimeLimitMinutes == null ? null : Range(t.TimeLimitMinutes), t.BasePay)
         {
@@ -506,7 +557,8 @@ public sealed class ContractFile
             AsMade = t.AsMade,
             Site = t.Site == null ? null : new ContractSite(t.Site.X, t.Site.Y),
             Points = (t.Points ?? []).OfType<PointDto>().Select(p => new ContractPoint(p.Name ?? "", new ContractSite(p.X, p.Y))).ToList(),
-            Layout = t.Layout
+            Layout = t.Layout,
+            Allies = t.Allies is { } a ? new AllyTerms(a.Share, a.Count is { Count: 2 } c ? new IntRange(c[0], c[1]) : Range(null), a.Way ?? []) : null
         };
     }
 
@@ -665,6 +717,13 @@ public sealed class ContractFile
                     problems.Add($"lose must be a number of at least 1, not '{o.Lose}'");
                 spec = ObjectiveSpec.Spare(o.Tag ?? "", losses);
                 break;
+            case "allies":
+                if (o.Seconds != null || o.Place != null || o.Radius != null || o.Tag != null || o.Lose != null || o.DeliverTo != null || o.DeliverLabel != null)
+                    problems.Add("allies takes no seconds, place, radius, tag, lose, deliverTo or deliverLabel");
+                if (o.Required)
+                    problems.Add("allies can only be a bonus objective");
+                spec = ObjectiveSpec.BringAllies(1);
+                break;
             case "protect":
                 spec = Protect(o, ids, problems);
                 break;
@@ -681,7 +740,7 @@ public sealed class ContractFile
                 spec = ObjectiveSpec.Beyond(new RestTerms(o.Of ?? "", new ObjectiveShare(0, 0)));
                 break;
             default:
-                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach, destroy, recover, protect, work, spare, escort or rest");
+                problems.Add($"unknown kind '{o.Kind}'; expected survive, reach, destroy, recover, protect, work, spare, escort, rest or allies");
                 break;
         }
 
@@ -882,9 +941,36 @@ public sealed class ContractFile
     private sealed class FileDto
     {
         public int SchemaVersion { get; set; }
-        public int BoardSize { get; set; }
+        public BoardDto? Board { get; set; }
         public PayDto? Pay { get; set; }
         public EnemiesDto? Enemies { get; set; }
+    }
+
+    private sealed class BoardDto
+    {
+        public List<RingDto>? Rings { get; set; }
+        public int RenewDays { get; set; }
+        public WeightsDto? Weights { get; set; }
+        public FrontlineDto? Frontline { get; set; }
+    }
+
+    private sealed class FrontlineDto
+    {
+        public int Offers { get; set; }
+        public int Days { get; set; }
+    }
+
+    private sealed class WeightsDto
+    {
+        public int Holder { get; set; }
+        public int Attacker { get; set; }
+        public int Target { get; set; }
+    }
+
+    private sealed class RingDto
+    {
+        public int? Days { get; set; }
+        public int Offers { get; set; }
     }
 
     private sealed class TemplatesDto
@@ -917,6 +1003,8 @@ public sealed class ContractFile
         public int RoundTo { get; set; } = 1;
         public double ShareFactor { get; set; } = 1;
         public double RestFactor { get; set; }
+        public double ContestedFactor { get; set; } = 1;
+        public double FrontlineFactor { get; set; } = 1;
         public RangeDto? SalvageSharePercent { get; set; }
     }
 
@@ -944,9 +1032,6 @@ public sealed class ContractFile
         public string Mission { get; set; } = "";
 
         [JsonProperty(Required = Newtonsoft.Json.Required.DisallowNull)]
-        public string Region { get; set; } = "";
-
-        [JsonProperty(Required = Newtonsoft.Json.Required.DisallowNull)]
         public string Map { get; set; } = "";
 
         [JsonProperty(Required = Newtonsoft.Json.Required.DisallowNull)]
@@ -969,6 +1054,14 @@ public sealed class ContractFile
         public SiteDto? Site { get; set; }
         public List<PointDto?>? Points { get; set; }
         public string? Layout { get; set; }
+        public AlliesDto? Allies { get; set; }
+    }
+
+    private sealed class AlliesDto
+    {
+        public double Share { get; set; }
+        public List<int>? Count { get; set; }
+        public List<string>? Way { get; set; }
     }
 
     internal sealed class SiteDto

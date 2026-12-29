@@ -21,13 +21,14 @@ $outDir = Join-Path $root 'artifacts\profile'
 $outfitPrefix = "Profile-$($commit.Substring(0, 7))"
 
 # The contracts: Small Town, the map whose scene searches cost most, as made and turned, against humans; a HIVE defence; a hand-made map;
-# a HIVE map turned. Target is the faction's name on the board; Difficulty is the template's highest.
+# a HIVE map turned; a frontline contract, which has the most units. Target is the faction's name on the board; Difficulty is the template's highest.
 $contracts = @(
     @{ Label = 'town'; Template = 'town-doors'; Difficulty = 4; Turned = $false; Target = 'Dune Raiders|Free Systems Coalition' }
     @{ Label = 'town-turned'; Template = 'town-doors'; Difficulty = 4; Turned = $true; Target = 'Dune Raiders|Free Systems Coalition' }
     @{ Label = 'depots'; Template = 'road-depot-defence'; Difficulty = 8; Turned = $false; Target = 'HIVE Industrial' }
     @{ Label = 'weighbridge'; Template = 'fuel-stop'; Difficulty = 8; Turned = $false; Target = 'Dune Raiders' }
     @{ Label = 'frozen-turned'; Template = 'burn-the-stores'; Difficulty = 8; Turned = $true; Target = 'HIVE Industrial' }
+    @{ Label = 'front'; Template = 'compound-push'; Difficulty = 8; Turned = $false; Target = 'HIVE Industrial' }
 )
 
 function Write-Step([string]$Text) { Write-Host "==> $Text" -ForegroundColor Cyan }

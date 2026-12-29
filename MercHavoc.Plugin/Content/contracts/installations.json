@@ -3,46 +3,46 @@
   "schemaVersion": 1,
   "templates": [
     {
-      "id": "checkpoint-strike", "name": "Checkpoint Strike", "mission": "OS_CanyonCheckpoint", "region": "Canyons", "map": "Canyon Checkpoint", "type": "installations",
+      "id": "checkpoint-strike", "name": "Checkpoint Strike", "mission": "OS_CanyonCheckpoint", "map": "Canyon Checkpoint", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_CanyonCheckpoint_SAM", "label": "Destroy SAM", "required": true },
         { "id": "Obj_CanyonCheckpoint_Cargo", "label": "Destroy Cargo", "required": false }
       ],
-      "difficulty": { "min": 1, "max": 3 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3000,
+      "difficulty": { "min": 1, "max": 3 }, "days": 1, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3000,
       "briefing": [
         "{employer.short} {employer:has|have} planes sitting on the ground because {target} put SAMs on {map}. Destroy the sites so they can fly over the canyon again.",
         "{employer.short} lost a supply plane to the SAMs at {map} two days ago, and the next one is due soon. Destroy what {target} has there before it takes off."
       ]
     },
     {
-      "id": "grounded-ships", "name": "Grounded Ships", "mission": "OS_StrandedShips", "region": "Outskirts", "map": "Forest Factory", "type": "installations",
+      "id": "grounded-ships", "name": "Grounded Ships", "mission": "OS_StrandedShips", "map": "Forest Factory", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OS01-OBJ01-Ships", "label": "Destroy Ship", "required": true },
         { "id": "OS01-OBJ02-Cargo", "label": "Destroy Cargo", "required": false }
       ],
-      "difficulty": { "min": 1, "max": 3 }, "days": 2, "basePay": 3000,
+      "difficulty": { "min": 1, "max": 3 }, "days": 1, "basePay": 3000,
       "briefing": [
         "One of the ships that came down at {map} is nearly ready to fly again, now that {target} has repair crews there. Destroy them all while they're still on the ground.",
         "{employer.short} shot these ships down once already. {target} is repairing them at {map}, and somebody has to go and finish the job."
       ]
     },
     {
-      "id": "road-sabotage", "name": "Road Sabotage", "mission": "SD_SandySabotage", "region": "Open Dunes", "map": "Sandy Road", "type": "installations",
+      "id": "road-sabotage", "name": "Road Sabotage", "mission": "SD_SandySabotage", "map": "Sandy Road", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "haulers"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_SandySabotage_Cargo", "label": "Destroy Cargo", "required": false },
         { "id": "Obj_SandySabotage_Machines", "label": "Destroy Machine", "required": true }
       ],
-      "difficulty": { "min": 1, "max": 3 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 3500,
+      "difficulty": { "min": 1, "max": 3 }, "days": 2, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 3500,
       "briefing": [
         "{target} is digging up {map} to make room for bigger convoys. {employer.short} {employer:has|have} enough trouble with the small ones and {employer:wants|want} the digging machines wrecked.",
         "Go to {map} and destroy the machines {target} has digging there. They run day and night, and every load ends up in a factory."
       ]
     },
     {
-      "id": "frozen-outpost-raid", "name": "Frozen Outpost Raid", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "installations",
+      "id": "frozen-outpost-raid", "name": "Frozen Outpost Raid", "mission": "FW_FrozenFire", "map": "Frozen Wastes", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "uee", "hive-broker"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_FrozenFire_Cargo", "label": "Destroy Cargo", "required": false },
@@ -50,40 +50,40 @@
         { "id": "Obj_FrozenFire_SAM", "label": "Destroy SAM", "required": true },
         { "id": "Obj_FrozenFire_Ships", "label": "Destroy Ship", "required": false }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000,
+      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000,
       "briefing": [
         "Nothing gets over the ice without the {target} outpost at {map} seeing it. {employer.short} {employer:has|have} something to fly past and {employer:wants|want} the outpost torn down first.",
         "There's a storm due over {map}, and {employer.short} {employer:wants|want} the {target} outpost there destroyed while you can still find it."
       ]
     },
     {
-      "id": "mill-artillery", "name": "Mill Artillery", "mission": "OS_ArtilleryTown", "region": "Outskirts", "map": "Mill", "type": "installations",
+      "id": "mill-artillery", "name": "Mill Artillery", "mission": "OS_ArtilleryTown", "map": "Mill", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OS01-OBJ01-Artillery", "label": "Destroy Artillery", "required": true },
         { "id": "OS01-OBJ02-Elimination", "label": "Elimination", "required": false }
       ],
-      "difficulty": { "min": 2, "max": 4 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500,
+      "difficulty": { "min": 2, "max": 4 }, "days": 1, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500,
       "briefing": [
         "Every evening around supper the valley gets shelled from the {map}. Find the {target} guns there and destroy them.",
         "{target} moved artillery up to the {map}, and people all over the valley now sleep in their cellars. {employer.short} {employer:wants|want} the guns destroyed so everyone can go back to bed."
       ]
     },
     {
-      "id": "depot-demolition", "name": "Depot Demolition", "mission": "SD_DuneDepot", "region": "Open Dunes", "map": "Depot", "type": "installations",
+      "id": "depot-demolition", "name": "Depot Demolition", "mission": "SD_DuneDepot", "map": "Depot", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "hive-broker", "coalition"], "targets": ["hive-industrial", "hive-haven", "uee", "militia"],
       "objectives": [
         { "id": "Obj_DuneDepot_Artillery", "label": "Destroy Artillery", "required": false },
         { "id": "Obj_DuneDepot_Ordnance", "label": "Destroy Ordnance", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
       "briefing": [
         "{target.short} {target:has|have} been filling the {map} with ordnance for weeks, and trucks have started taking it out again. {employer.short} {employer:wants|want} it blown up before more of it leaves.",
         "Everything {target.short} {target:fires|fire} in the dunes is stored at the {map} first, stacked closer together than it should be. Go in and blow it up."
       ]
     },
     {
-      "id": "gateway-raid", "name": "Gateway Raid", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "installations",
+      "id": "gateway-raid", "name": "Gateway Raid", "mission": "SD_DuneGateway", "map": "Dune Gateway", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "uee", "hive-broker"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_DuneGateway_Radar", "label": "Destroy Radar", "required": true },
@@ -91,14 +91,14 @@
         { "id": "Obj_DuneGateway_Ships", "label": "Destroy Ship", "required": false },
         { "id": "Obj_DuneGateway_Turrets", "label": "Destroy Turret", "required": true }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4000,
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4000,
       "briefing": [
         "Anything that crosses the dunes gets spotted from {map}. {employer.short} {employer:has|have} lost four shipments that way and {employer:wants|want} the {target} post there knocked out.",
         "{target} shot up a bus at {map} last week, along with everything else that tried to get through. {employer.short} {employer:wants|want} the post there destroyed."
       ]
     },
     {
-      "id": "barbican-assault", "name": "Barbican Assault", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican", "type": "installations",
+      "id": "barbican-assault", "name": "Barbican Assault", "mission": "FP_Barbican", "map": "Barbican", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_Barbican_Artillery", "label": "Destroy Artillery", "required": false },
@@ -106,14 +106,14 @@
         { "id": "Obj_Barbican_SAM", "label": "Destroy SAM", "required": true },
         { "id": "Obj_Barbican_Turret", "label": "Destroy Turret", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000,
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 5000,
       "briefing": [
         "{target} spent the winter turning the {map} into a fortress, and {employer.short} {employer:has|have} to get through that pass by the summer. Start taking the defences down.",
         "{employer.short} tried to get past the {map} twice this month and turned back both times. Destroy enough of the {target} emplacements that the third try gets through."
       ]
     },
     {
-      "id": "field-sabotage", "name": "Field Sabotage", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "installations",
+      "id": "field-sabotage", "name": "Field Sabotage", "mission": "SD_FieldSabotage", "map": "Lost Field", "type": "installations",
       "native": "hive-industrial", "employers": ["coalition", "hive-broker", "militia"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_FieldSabotage_Cargo", "label": "Destroy Cargo", "required": true, "count": 15, "need": 9 },
@@ -122,14 +122,14 @@
         { "id": "Obj_FieldSabotage_Artillery", "label": "Destroy Artillery", "required": false },
         { "id": "Obj_FieldSabotage_Airplane", "label": "Destroy Ship", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
       "briefing": [
         "{target} flies its supplies in through {map} and leaves them standing on the strip. Hit what's on the ground there.",
         "Planes land at {map} for {target} every night, and {employer.short} {employer:wants|want} that stopped. Hit the airstrip while it's full."
       ]
     },
     {
-      "id": "signal-jam", "name": "Signal Jam", "mission": "MC_SignalJam", "region": "Megacity", "map": "Grid Blocks", "type": "installations",
+      "id": "signal-jam", "name": "Signal Jam", "mission": "MC_SignalJam", "map": "Grid Blocks", "type": "installations",
       "native": "hive-haven", "employers": ["uee", "coalition"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_SignalJam_Jammer 1", "label": "Destroy Target", "required": true },
@@ -138,14 +138,14 @@
         { "id": "Obj_SignalJam_Jammer 3", "label": "Destroy Target", "required": true },
         { "id": "Obj_SignalJam_Collection 2", "label": "Collect Materials", "required": false }
       ],
-      "difficulty": { "min": 5, "max": 8 }, "days": 5, "basePay": 6500,
+      "difficulty": { "min": 5, "max": 8 }, "days": 4, "basePay": 6500,
       "briefing": [
         "Nobody in the {map} has had a working radio since {target} set up its jammers. {employer.short} {employer:has|have} people in there and {employer:needs|need} to talk to them. Knock the jammers out.",
         "{employer.short} lost touch with a patrol in the {map} the moment it passed the first {target} jammer. Destroy the jammers so the next patrol can call home."
       ]
     },
     {
-      "id": "outpost-offensive", "name": "Outpost Offensive", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "installations",
+      "id": "outpost-offensive", "name": "Outpost Offensive", "mission": "FW_FrozenFire", "map": "Frozen Wastes", "type": "installations",
       "native": "hive-industrial", "employers": ["uee", "coalition", "hive-broker"], "targets": ["hive-industrial", "coalition", "militia", "uee"],
       "objectives": [
         { "id": "Obj_FrozenFire_Cargo", "label": "Destroy Cargo", "required": false },
@@ -153,79 +153,79 @@
         { "id": "Obj_FrozenFire_SAM", "label": "Destroy SAM", "required": true },
         { "id": "Obj_FrozenFire_Ships", "label": "Destroy Ship", "required": false }
       ],
-      "difficulty": { "min": 6, "max": 8 }, "days": 6, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 7000,
+      "difficulty": { "min": 6, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 7000,
       "briefing": [
         "Every plane {target.short} {target:sends|send} over the ice is guided from the outpost at {map}. {employer.short} {employer:has|have} left it alone until now because it's so well defended, and {employer:is|are} sending you to finish it.",
         "{employer.short} sent two crews against the outpost at {map} in the autumn, and neither came back. {target.short} {target:has|have} dug in deeper since. Go in and wreck the place."
       ]
     },
     {
-      "id": "pass-breakthrough", "name": "Pass Breakthrough", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican", "type": "installations",
+      "id": "pass-breakthrough", "name": "Pass Breakthrough", "mission": "FP_Barbican", "map": "Barbican", "type": "installations",
       "native": "hive-industrial", "employers": ["haulers", "holdouts", "militia", "uee"], "targets": ["hive-industrial", "raiders", "coalition"],
       "objectives": [
         { "id": "Obj_Barbican_Radar", "label": "Destroy Radar", "required": false },
         { "id": "Obj_Barbican_SAM", "label": "Destroy SAM", "required": true }
       ],
-      "difficulty": { "min": 6, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 7000,
+      "difficulty": { "min": 6, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 7000,
       "briefing": [
         "The SAMs at the {map} have to go. {target.short} {target:holds|hold} the pass with them, and {employer.short} {employer:has|have} people stranded on both sides.",
         "The villages behind the {map} haven't had a supply flight in six weeks, because {target.short}{target:'s|'} SAMs cover the whole pass. {employer.short} {employer:has|have} a plane loaded and waiting. Clear the SAMs out of its way."
       ]
     },
     {
-      "id": "canyon-cargo", "name": "Canyon Cargo", "mission": "OS_CanyonCargo", "region": "Canyons", "map": "Forest Canyon", "type": "installations",
+      "id": "canyon-cargo", "name": "Canyon Cargo", "mission": "OS_CanyonCargo", "map": "Forest Canyon", "type": "installations",
       "native": "hive-industrial", "employers": ["coalition"], "targets": ["militia", "uee"],
       "objectives": [
         { "id": "Obj_CanyonCargo_Cargo", "label": "Destroy Cargo", "required": true }
       ],
-      "difficulty": { "min": 1, "max": 3 }, "days": 2, "basePay": 3000,
+      "difficulty": { "min": 1, "max": 3 }, "days": 1, "basePay": 3000,
       "briefing": [
         "{target.short} {target:has|have} crates stacked at {map}, waiting for a lift that's running late. Burn them before it comes.",
         "The patrols {target.short} {target:sends|send} through the canyon eat and refuel at a dump at {map}. {employer.short} {employer:has|have} to live with those patrols and {employer:wants|want} the dump destroyed."
       ]
     },
     {
-      "id": "path-blockade", "name": "Path Blockade", "mission": "OS_Distraction2", "region": "Outskirts", "map": "Outskirt Path", "type": "installations",
+      "id": "path-blockade", "name": "Path Blockade", "mission": "OS_Distraction2", "map": "Outskirt Path", "type": "installations",
       "native": "hive-industrial", "employers": ["coalition", "uee"], "targets": ["militia", "uee", "coalition"],
       "objectives": [
         { "id": "OBJ_Distraction2_Ordnance", "label": "Destroy Ordnance", "required": true },
         { "id": "OBJ_Distraction2_Radar", "label": "Destroy Radar", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4000,
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4000,
       "briefing": [
         "{target.short} {target:has|have} closed {map} with a radar post and a stack of ordnance to back it up. Destroy both so {employer.short} can use the road again.",
         "{employer.short} only {employer:moves|move} along {map} at night, and {employer:gets|get} caught anyway, because {target.short} {target:has|have} a radar there. Destroy it, and the ordnance they keep beside it."
       ]
     },
     {
-      "id": "battery-run", "name": "Battery Run", "mission": "OS_Distraction2", "region": "Outskirts", "map": "Outskirt Path", "type": "installations", "recipe": "dug-in",
+      "id": "battery-run", "name": "Battery Run", "mission": "OS_Distraction2", "map": "Outskirt Path", "type": "installations", "recipe": "dug-in",
       "native": "hive-industrial", "employers": ["militia", "haulers"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OBJ_Distraction2_Artillery", "label": "Destroy Artillery", "required": true },
         { "id": "OBJ_Distraction2_Turret", "label": "Destroy Turret", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 10, "max": 14 }, "basePay": 4500,
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 14 }, "basePay": 4500,
       "briefing": [
         "{employer.short} {employer:has|have} nine trucks waiting to use {map}, but {target} has artillery covering all of it and turrets covering the artillery. Destroy both.",
         "The last driver who tried {map} says the shelling starts at the first bend. {employer.short} {employer:wants|want} the {target} artillery there destroyed, and the turrets around it."
       ]
     },
     {
-      "id": "crossing-ordnance", "name": "Crossing Ordnance", "mission": "FP_Crossing", "region": "Fortress Pass", "map": "Crossing", "type": "installations", "recipe": "last-ring",
+      "id": "crossing-ordnance", "name": "Crossing Ordnance", "mission": "FP_Crossing", "map": "Crossing", "type": "installations", "recipe": "last-ring",
       "native": "hive-industrial", "employers": ["militia", "uee", "coalition", "hive-broker"],
       "targets": ["hive-industrial", "hive-haven", "coalition", "militia", "uee", "raiders"],
       "objectives": [
         { "id": "Obj_Respite_Main_Cargo", "label": "Destroy Ordnance", "required": true },
         { "id": "Obj_Respite_Secondary_Elimination", "label": "Elimination", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5000,
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 5000,
       "briefing": [
         "{target.short} {target:has|have} been putting shells by at the {map} for when the weather clears. {employer.short} {employer:wants|want} them blown up before then.",
         "The shells that land in the pass every morning come from a store at the {map}, and {target.short} {target:guards|guard} it well. {employer.short} {employer:wants|want} it blown up all the same."
       ]
     },
     {
-      "id": "gate-guns", "name": "Gate Guns", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "installations",
+      "id": "gate-guns", "name": "Gate Guns", "mission": "SD_DuneGateway", "map": "Dune Gateway", "type": "installations",
       "native": "hive-industrial", "employers": ["haulers", "militia", "uee"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"], "recipe": "gate",
       "site": { "x": 290, "y": 200 },
       "objectives": [
@@ -234,23 +234,111 @@
         { "id": "gate", "kind": "protect", "label": "Hold the Switch House", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 180, "place": "site",
           "guns": [{ "x": 276, "y": 147 }, { "x": 284, "y": 261 }, { "x": 320, "y": 180 }, { "x": 320, "y": 220 }], "stage": 2, "notice": "Guns are live." }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 5500,
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5500,
       "briefing": [
         "{employer.short} cut the lines to the gate guns at {map} on the way out, to keep {target.short} from using them, and now the guns are needed again. Splice both lines, which means staying put for a while, then hold the switch house.",
         "{target.short} {target:has|have} taken the yard at {map}, but the guns there are dead until two lines are spliced. Get somebody to cover you while you do it, then keep the switch house standing."
       ]
     },
     {
-      "id": "crusher-stop", "name": "Crusher Stop", "mission": "SD_SandySabotage", "region": "Open Dunes", "layout": "weighbridge", "type": "installations",
+      "id": "crusher-stop", "name": "Crusher Stop", "mission": "SD_SandySabotage", "layout": "weighbridge", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
         { "id": "Obj_SandySabotage_Cargo", "label": "Destroy Cargo", "required": false },
         { "id": "Obj_SandySabotage_Machines", "label": "Destroy Machine", "required": true }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 3500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 3500,
       "briefing": [
         "You can hear the crushers at the {map} from the next valley now that {target.short} {target:has|have} got them going again. {employer.short} {employer:wants|want} the machines destroyed.",
         "{employer.short} closed the pit at the {map} two years ago because of what it did to the wells, and {target.short} {target:has|have} opened it again. Break the machines so that it stays shut."
+      ]
+    },
+    {
+      "id": "shell-stock", "name": "Shell Stock", "mission": "SD_CompoundCombat", "layout": "tollgate", "type": "installations",
+      "native": "hive-industrial", "employers": ["militia", "uee", "holdouts"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
+      "objectives": [
+        { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true, "count": 13, "need": 8 },
+        { "id": "rest", "kind": "rest", "label": "Destroy More Ordnance", "required": false, "of": "Obj_CompoundCombat_Ordnance" },
+        { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4000,
+      "briefing": [
+        "{target.short} {target:has|have} filled the compound at {map} with shells, stacked wherever there was room. {employer.short} {employer:wants|want} most of them blown up before anyone starts loading.",
+        "For a week {employer.short} {employer:has|have} watched ordnance go into {map} by the truckload. Go in and destroy most of it. If the gate looks too busy, the compound's side wall has a hole in it that you can drive through."
+      ]
+    },
+    {
+      "id": "track-charges", "name": "Track Charges", "mission": "OS_StrandedShips", "layout": "sawpit", "type": "installations",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "points": [ { "name": "cut", "x": 344, "y": 222 }, { "name": "engine", "x": 326, "y": 431 } ],
+      "objectives": [
+        { "id": "rail", "kind": "work", "label": "Charge the Rail", "prompt": "Set the Charge", "required": true, "place": "point:cut", "seconds": 8 },
+        { "id": "engine", "kind": "work", "label": "Charge the Engine", "prompt": "Set the Charge", "required": true, "place": "point:engine", "seconds": 8 },
+        { "id": "OS01-OBJ02-Cargo", "label": "Destroy Cargo", "required": false }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3000,
+      "briefing": [
+        "{target.short} {target:has|have} the train at {map} almost ready to run. Put one charge on the rail in the cut and another under the engine in the works yard. {employer.short} will set them off once you're clear.",
+        "{employer.short} counted nine of {target.short}{target:'s|'} trains out of {map} last week. Set a charge on the rail in the cut and one under the engine. The cut leads into the works yard as well, if the front gate looks too busy."
+      ]
+    },
+    {
+      "id": "dead-air", "name": "Dead Air", "mission": "MC_SignalJam", "layout": "ropewalk", "type": "installations",
+      "native": "hive-haven", "employers": ["uee", "militia"], "targets": ["hive-haven", "coalition"],
+      "objectives": [
+        { "id": "Obj_SignalJam_Jammer 1", "label": "Destroy Target", "required": true },
+        { "id": "Obj_SignalJam_Jammer 2", "label": "Destroy Target", "required": true },
+        { "id": "Obj_SignalJam_Jammer 3", "label": "Destroy Target", "required": true },
+        { "id": "Obj_SignalJam_Jammer 4", "label": "Destroy Target", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5500,
+      "briefing": [
+        "Barges coming into {map} can't raise the harbour any more, because {target.short} {target:has|have} put jammers up in the quarter. One barge has already hit the pier. Destroy the jammers so the harbour can talk to the next one.",
+        "{employer.short} {employer:has|have} been sending messages across {map} by bicycle for five days. {target.short} {target:has|have} hidden jammers around the quarter, and {employer.short} {employer:has|have} finally worked out where. Destroy them."
+      ]
+    },
+    {
+      "id": "blasting-powder", "name": "Blasting Powder", "mission": "SD_DuneDepot", "layout": "overburden", "type": "installations",
+      "native": "hive-industrial", "employers": ["militia", "uee", "haulers"], "targets": ["coalition", "hive-industrial", "hive-haven", "raiders"],
+      "objectives": [
+        { "id": "Obj_DuneDepot_Ordnance", "label": "Destroy Ordnance", "required": true, "count": 10, "need": 6 },
+        { "id": "rest", "kind": "rest", "label": "Destroy More Ordnance", "required": false, "of": "Obj_DuneDepot_Ordnance" },
+        { "id": "Obj_DuneDepot_Artillery", "label": "Destroy Artillery", "required": false }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "briefing": [
+        "The mine at {map} keeps enough blasting charges to bring down a hillside, and {target.short} {target:has|have} started loading them into trucks. {employer.short} {employer:wants|want} them blown up. They're stored in the pit, at the works and in the walled magazine.",
+        "{employer.short} lost a bridge last month to blasting charges from {map}, and {target.short} {target:has|have} plenty more there. Blow up most of them. Two of the five stores are on the top bench, so you may not have to go all the way down."
+      ]
+    },
+    {
+      "id": "fuel-ashore", "name": "Fuel Ashore", "mission": "CA_TownTurmoil", "layout": "slipway", "type": "installations", "recipe": "picketed",
+      "native": "hive-industrial", "employers": ["militia", "uee", "haulers"], "targets": ["hive-industrial", "hive-haven", "coalition"],
+      "points": [ { "name": "slip", "x": 122, "y": 82 }, { "name": "fish-hall", "x": 396, "y": 130 }, { "name": "pier", "x": 500, "y": 46 } ],
+      "objectives": [
+        { "id": "slip-pump", "kind": "work", "label": "Stop the Slip Pump", "prompt": "Close the Valve", "required": true, "place": "point:slip", "seconds": 6 },
+        { "id": "hall-pump", "kind": "work", "label": "Stop the Hall Pump", "prompt": "Close the Valve", "required": true, "place": "point:fish-hall", "seconds": 6 },
+        { "id": "pier-pump", "kind": "work", "label": "Stop the Pier Pump", "prompt": "Close the Valve", "required": true, "place": "point:pier", "seconds": 6 }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 5500,
+      "briefing": [
+        "{target.short} {target:is|are} pumping fuel ashore at {map}. One pump is at a slip in the old town, one is in the fish hall and one is out on the pier. {employer.short} {employer:wants|want} all three shut off.",
+        "Four barges came into {map} low in the water last week and left riding high. {target.short} {target:has|have} three pumps there, two of them across the bridge. If the bridge looks bad, the coast road goes round the inlet."
+      ]
+    },
+    {
+      "id": "supply-flight", "name": "Supply Flight", "mission": "FW_FrozenFire", "layout": "overwinter", "type": "installations",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "coalition"],
+      "objectives": [
+        { "id": "Obj_FrozenFire_Radar", "label": "Destroy Radar", "required": true },
+        { "id": "Obj_FrozenFire_SAM", "label": "Destroy SAM", "required": true },
+        { "id": "Obj_FrozenFire_Ships", "label": "Destroy Ship", "required": false },
+        { "id": "Obj_FrozenFire_Cargo", "label": "Destroy Cargo", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5500,
+      "briefing": [
+        "{target.short} {target:flies|fly} supplies for the whole shelf in to {map}. The ships land in the middle of the station, and the cargo is carried into the halls around the field. {employer.short} {employer:wants|want} the place wrecked before the next flight.",
+        "Whatever {target.short} {target:burns or shoots|burn or shoot} on the ice this winter came in by way of {map}. {employer.short} {employer:has|have} been counting the flights for a month and {employer:has|have} seen enough. Go in and tear the station down."
       ]
     }
   ]

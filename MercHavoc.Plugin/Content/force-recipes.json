@@ -26,7 +26,7 @@
 // it has no reinforcements and isn't ambient, and a template that names it sets "maxSquadmates" to one less.
 // "recipes": a "label" (the force kind), the "missionTypes" it is a default of (a template of any type may name it),
 // its "weight" among them (times the target faction's factor, "recipes" in its file), a "payMultiplier" on the
-// contract's pay, "ambient" (the map's own spawning keeps running), and "start" spawns and "reinforcements" in the
+// contract's pay, a "budgetFactor" on the budget its shares are taken of, "ambient" (the map's own spawning keeps running), and "start" spawns and "reinforcements" in the
 // spawn grammar of forces.json ("tag", "speed", "column" and "onContact" included; what reacts to a theft has "when"
 // "objectiveTaken", as cargo is picked up or another objective completes, and "at" "ahead", on the way out with the cargo), with a "pattern" (or a list to pick from) or a faction
 // "squadTag" instead of a squad, and a budget "share" instead of a count: a spawn fields as many copies of its squad as its
@@ -123,7 +123,9 @@
   // the second stage), crossroads (the same without the held site), overrun, gate (guards, then a push) and marks (guards at
   // every spot, then pursuit). For escorted units: road-block (a post held on the way and squads sent at the head of the
   // file from the extraction) for walk-outs, and cut-off (squads on the road, sent for the stranded units, and more once
-  // the work is done). Duels have a recipe per size, named by their templates: one squad of that
+  // the work is done). For contracts with allies, on a larger budget: front-attack (guards and squads in the sectors, hunting
+  // parties while the gate stands, and a counterattack at the second stage) and front-defence (assaulting squads, more than a
+  // defence with turrets gets). Duels have a recipe per size, named by their templates: one squad of that
   // many single-unit entries that hunts the player, with nothing else in the mission.
   "recipes": [
     {
@@ -447,6 +449,33 @@
           "delaySeconds": 3 },
         { "pattern": ["patrol", "picket"], "share": 0.45, "when": { "objectiveGroup": 2 }, "at": "sectors", "order": "hunt", "delaySeconds": 20 },
         { "pattern": ["strike", "patrol"], "share": 0.6, "when": { "objectiveGroup": 2 }, "at": "nearExtraction", "order": "defend" }
+      ]
+    },
+    {
+      "id": "front-attack", "label": "Held compound", "missionTypes": [], "budgetFactor": 1.6,
+      "start": [
+        { "pattern": ["patrol", "picket"], "share": 0.35, "at": "objectives", "order": "guard" },
+        { "pattern": ["firebase", "vanguard", "strike"], "share": 0.65, "at": "sectors", "order": "defend" }
+      ],
+      "reinforcements": [
+        { "pattern": ["patrol", "picket"], "share": 0.25, "maxCopies": 1, "when": { "everySeconds": 75 }, "times": { "min": 2, "max": 4 }, "at": "sectors",
+          "order": "hunt", "notice": "More of them, heading for the gate." },
+        { "pattern": ["strike", "wave"], "share": 0.4, "when": { "objectiveGroup": 2 }, "at": "sectors", "order": "hunt", "delaySeconds": 20,
+          "notice": "They want the yard back." },
+        { "pattern": "heavy", "share": 0.4, "maxCopies": 1, "minDifficulty": 5, "when": { "objectiveGroup": 2 }, "at": "sectors", "order": "hunt",
+          "delaySeconds": 45, "notice": "Heavy unit inbound." }
+      ]
+    },
+    {
+      "id": "front-defence", "label": "Attack in strength", "missionTypes": [], "budgetFactor": 1.6,
+      "start": [ { "pattern": ["picket", "patrol"], "share": 0.55, "order": "assault" } ],
+      "reinforcements": [
+        { "pattern": ["wave", "patrol"], "share": 0.3, "when": { "afterSeconds": 40 }, "at": "waveArea", "order": "assault" },
+        { "pattern": "heavy", "share": 0.5, "maxCopies": 1, "minDifficulty": 4, "when": { "afterSeconds": 90 }, "at": "waveArea", "order": "assault",
+          "notice": "Heavy unit inbound." },
+        { "pattern": ["strike", "wave"], "share": 0.45, "when": { "afterSeconds": 75 }, "at": "sectors", "order": "assault", "notice": "They're trying another way in." },
+        { "pattern": ["strike", "wave"], "share": 0.45, "when": { "afterSeconds": 130 }, "at": "sectors", "order": "assault" },
+        { "pattern": ["wave", "patrol"], "share": 0.3, "minDifficulty": 3, "when": { "afterSeconds": 170 }, "at": "waveArea", "order": "assault" }
       ]
     },
     {

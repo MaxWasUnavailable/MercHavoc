@@ -12,29 +12,34 @@ using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Squads;
+using MercHavoc.Core.Worlds;
 using MercHavoc.Plugin.Debriefs;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.Units;
+using MercHavoc.Plugin.Worlds;
 using UnityEngine.SceneManagement;
 
 namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
-///     The active outfit's contracts (<see cref="ContractsDocument.FileName" /> in its slot): the board, offering a
-///     contract for the squad selection, accepting it with the chosen squad and launching its mission, and settling it
-///     into the company once the mission is over. The document is
-///     written on every change.
+///     The active outfit's contracts (<see cref="ContractsDocument.FileName" /> in its slot): the board, accepting a contract
+///     and setting out for it (<see cref="OutfitWorld.Follow" />), giving it up, launching its mission with the chosen squad
+///     once the outfit is there, and settling it into the company once the mission is over. The document is written on every
+///     change.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         How a mission ended is written to the contracts document before its end screen shows it (<see cref="Conclude" />).
-///         A settlement is written there too and then applied to the company: its debrief
-///         (<see cref="OutfitDebrief.Resolve" />), then the ledger entry referencing the contract
-///         (<see cref="ContractBook.ApplyLastTo" />). Whenever the contracts are used, and when the main game menu loads,
-///         they are reconciled with the company: a settled contract the company lacks is applied, and a contract still
-///         accepted with no mission running is settled by how its mission ended, or as abandoned if the game was closed
-///         during it.
+///         A settlement is written there too, then counted in the war (<see cref="OutfitWar.CatchUp" />), then ends the trip
+///         (<see cref="OutfitWorld.Follow" />) and is applied to the company: its debrief
+///         (<see cref="OutfitDebrief.Resolve" />), which a contract given up has none of, then the ledger entry referencing
+///         the contract (<see cref="ContractBook.ApplyLastTo" />). Whenever the contracts are used, and when the main game
+///         menu loads, the other documents are brought up to them: a settled contract the company lacks is applied, and one
+///         whose mission was launched (<see cref="ContractBook.Launched" />) with none running is settled by how its mission
+///         ended, or as abandoned if the game was closed during it. One accepted but not launched waits. The changes of the
+///         last encounter are applied in the same order before that. While an encounter waits for a choice, the actions on
+///         the accepted contract and on offers are refused.
 ///     </para>
 ///     <para>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</para>
 /// </remarks>
@@ -58,13 +63,23 @@ internal static class OutfitContracts
         };
     }
 
-    /// <summary>The active outfit's contracts, with standing recovered up to today, reconciled with its company.</summary>
+    /// <summary>
+    ///     The active outfit's contracts, with standing recovered up to today, a board that is too old cleared and the changes
+    ///     of the last encounter (<see cref="OutfitEncounters" />), reconciled with the war, the outfit's place and its company.
+    /// </summary>
     public static ContractBook Book()
     {
         var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
         var book = Load(company);
-        if (book.Reputation.Recover(company.Date))
+        var changed = book.Reputation.Recover(company.Date);
+        if (ContractRules.Content is { } content && !company.HasEnded)
+            changed |= book.Expire(company.Date, content.Board.RenewDays);
+        if (OutfitWorld.Encounters?.Last is { } encounter)
+            changed |= book.Apply(encounter);
+        if (changed)
             Save(book);
+        OutfitWar.CatchUp(book, company);
+        OutfitWorld.Follow(book);
         Reconcile(book, company);
         return book;
     }
@@ -95,15 +110,23 @@ internal static class OutfitContracts
         _reconciling = true;
         try
         {
-            if (book.Accepted != null)
+            var before = company.Date;
+            OutfitEncounters.ApplyTo(company, upkeep);
+            if (company.Date != before)
+                OutfitWar.CatchUp(book, company);
+            if (company.HasEnded)
+                return;
+
+            if (book.Launched)
             {
-                _logger.Warn($"Contract '{book.Accepted.Name}' is accepted but no mission is running; settling it as {(book.Concluded == null ? "abandoned" : "its mission concluded")}");
+                _logger.Warn($"The mission of contract '{book.Accepted!.Name}' was launched but isn't running; settling it as {(book.Concluded == null ? "abandoned" : "its mission concluded")}");
                 Settle(book, company, upkeep);
             }
             else if (book.History.LastOrDefault() is { } last && !company.Ledger.HasReference(last.ContractId))
             {
                 _logger.Warn($"Applying settled contract '{last.Name}' to the company, which lacks it");
                 Apply(book, last, company, upkeep);
+                OutfitWar.CatchUp(book, company);
             }
         }
         finally
@@ -125,34 +148,59 @@ internal static class OutfitContracts
     }
 
     /// <summary>
-    ///     The contracts on offer, posting a new board if there is none. Contracts without a briefing, such as those
-    ///     saved before briefings existed, get one.
+    ///     The contracts on offer, posting a new board if there is none and the offers encounters promised
+    ///     (<see cref="ContractBook.PostPromised" />). Offers on a map without a place on the strategic map are dropped.
+    ///     Contracts without a briefing, such as those saved before briefings existed, get one.
     /// </summary>
     public static IReadOnlyList<Contract> Board()
     {
         var book = Book();
-        var changed = false;
-        if (book.Accepted == null && book.Board.Count == 0)
-        {
-            var content = Installed();
-            book.PostBoard(Generator(content, ActiveOutfit.Company!.SquadLimit), content.BoardSize);
-            changed = true;
-            _logger.Info($"Posted a board of {book.Board.Count} contract(s) from seed {book.Seed}");
-            foreach (var contract in book.Board)
-                _logger.Info($"  {contract.Name} vs {contract.TargetName}, difficulty {contract.Difficulty}: " + (contract.Force switch
-                {
-                    { Origin: { } o } => $"{o.Kind} ({o.Recipe}), {o.StartSquads} squad(s), {o.StartUnits} unit(s), threat {o.StartThreat}",
-                    { } force => $"force '{force.Id}'",
-                    null => "the map's own spawning"
-                }) + (contract.Hostility == Hostility.None ? "" : $", hostility {contract.Hostility}")
-                   + (contract.Twist == null ? "" : $", twist {contract.Twist.Id}"));
-        }
+        var changed = ContractRules.World is { } world && book.Drop(c => world.SectorOf(c.Map, c.Layout) == null);
+        if (changed)
+            _logger.Warn($"Dropped offers on maps without a place on the strategic map; {book.Board.Count} are left");
+        if (book.Accepted == null && (book.Board.Count == 0 || book.Promised.Count > 0))
+            changed |= Post(book);
 
         if (ContractRules.Content is { } contracts && ContractRules.Briefings is { } briefings)
             changed |= book.Brief(contract => briefings.Write(contract, contracts));
         if (changed)
             Save(book);
         return book.Board;
+    }
+
+    // Posts a board if there is none, and the promised offers beside it. Offers that can't be generated are an error for an
+    // empty board; a board that is there stays as it is, and what was promised is tried again.
+    private static bool Post(ContractBook book)
+    {
+        var before = book.Board.Count;
+        try
+        {
+            var content = Installed();
+            var company = ActiveOutfit.Company!;
+            var war = OutfitWar.Current;
+            var generator = Generator(content, company.SquadLimit);
+            Func<ContractTemplate, int> days = t => OutfitWorld.DaysTo(t.Map, t.Layout)!.Value;
+            Func<ContractTemplate, SectorState>? sectors = war == null ? null : t => war.Of(t.Map, t.Layout)!;
+            if (before == 0)
+                book.PostBoard(generator, content.Board, company.Date, days, sectors);
+            book.PostPromised(generator, content.Board, days, sectors);
+        }
+        catch (InvalidOperationException e) when (before > 0)
+        {
+            _logger.Warn($"The offers encounters promised can't be posted: {e.Message}");
+            return false;
+        }
+
+        _logger.Info($"Posted {book.Board.Count - before} contract(s) from seed {book.Seed} on {ActiveOutfit.Company!.Date} in {OutfitWorld.Sector.Name}");
+        foreach (var contract in book.Board.Skip(before))
+            _logger.Info($"  {contract.Name} vs {contract.TargetName}, {OutfitWorld.DaysTo(contract.Map, contract.Layout)} days away, difficulty {contract.Difficulty}: " + (contract.Force switch
+            {
+                { Origin: { } o } => $"{o.Kind} ({o.Recipe}), {o.StartSquads} squad(s), {o.StartUnits} unit(s), threat {o.StartThreat}",
+                { } force => $"force '{force.Id}'",
+                null => "the map's own spawning"
+            }) + (contract.Hostility == Hostility.None ? "" : $", hostility {contract.Hostility}")
+               + (contract.Twist == null ? "" : $", twist {contract.Twist.Id}"));
+        return true;
     }
 
     /// <summary>
@@ -242,39 +290,92 @@ internal static class OutfitContracts
     }
 
     /// <summary>
-    ///     The board's contract at <paramref name="index" />, once it is checked that a squad can be chosen for it now:
-    ///     contracts are available, no mission runs, the outfit is running in the main game menu, its after-action report
-    ///     is closed, and the contract's mission can be played. Nothing changes.
+    ///     Accepts the board's contract <paramref name="contractId" /> and sets out for it; no day passes yet. Refused, changing
+    ///     nothing, while another is accepted, a mission runs, the outfit isn't in the main game menu or has ended, its
+    ///     after-action report is open, or the contract's mission can't be played.
     /// </summary>
-    public static Contract Offer(int index)
+    public static Contract Accept(string contractId)
     {
-        RequireCanAccept();
-        var board = Board();
-        if (index < 0 || index >= board.Count)
-            throw new InvalidOperationException($"Pick a contract from 0 to {board.Count - 1}.");
-        var contract = board[index];
-        var problems = MissionTemplates.Problems(contract);
-        if (problems.Count > 0)
-            throw new InvalidOperationException($"Contract '{contract.Name}' can't be played: {string.Join("; ", problems)}.");
+        RequireReady();
+        var contract = Board().FirstOrDefault(c => c.Id == contractId)
+                       ?? throw new InvalidOperationException("The contract is no longer on the board.");
+        RequirePlayable(contract);
+        var book = Book();
+        if (book.Accepted is { } other)
+            throw new InvalidOperationException($"'{other.Name}' is under way.");
+
+        book.Accept(contract.Id);
+        Save(book);
+        _logger.Info($"Accepted contract '{contract.Name}' ({contract.Id}) for {contract.EmployerName}");
+        OutfitWorld.Follow(book);
+        return contract;
+    }
+
+    /// <summary>The jobs done on the latest <see cref="TravelDay" />.</summary>
+    public static IReadOnlyList<ScheduledJob> DoneOnTheWay { get; private set; } = [];
+
+    /// <summary>The accepted contract or the board's with the id <paramref name="contractId" />, or null.</summary>
+    public static Contract? Find(string? contractId) =>
+        Book().Accepted is { } accepted && accepted.Id == contractId ? accepted : Board().FirstOrDefault(c => c.Id == contractId);
+
+    /// <summary>
+    ///     Lets a day of the trip to the accepted contract pass, with everything due on it, and tells whether the trip stops
+    ///     there (<see cref="Journey.StopAfter" />). Without <paramref name="encounters" /> none comes up.
+    /// </summary>
+    public static TravelStop TravelDay(bool encounters = true)
+    {
+        RequireReady();
+        Book();
+        var company = ActiveOutfit.Company!;
+        var journey = OutfitWorld.Journey ?? throw new InvalidOperationException("No contract is accepted.");
+        if (journey.HasArrived(company.Date))
+            throw new InvalidOperationException("The outfit has arrived.");
+        var day = ActiveOutfit.Wait(1, encounters);
+        DoneOnTheWay = day.Completed;
+        var stop = journey.StopAfter(day, company, OutfitEncounters.Waiting != null);
+        _logger.Info($"Outfit '{ActiveOutfit.Name}', {company.Date}: {journey.DaysLeft(company.Date)} day(s) to {journey.Site.Map}{(stop == TravelStop.None ? "" : $", {stop}")}");
+        return stop;
+    }
+
+    /// <summary>Gives the accepted contract up, on the way or on arrival: a failed contract without its work days. The outfit stays where it is.</summary>
+    public static ContractRecord GiveUp()
+    {
+        RequireReady();
+        var company = ActiveOutfit.Company!;
+        var book = Book();
+        var contract = book.Accepted ?? throw new InvalidOperationException("No contract is accepted.");
+        var record = book.GiveUp(company.Date, OutfitWar.MoveOf(contract, false));
+        Finish(book, record, company, EconomyRates.Upkeep!);
+        return record;
+    }
+
+    /// <summary>
+    ///     The accepted contract, once it is checked that a squad can be chosen for it now: the outfit has arrived, no mission
+    ///     runs, the outfit is running in the main game menu, and the contract's mission can be played. Nothing changes.
+    /// </summary>
+    public static Contract RequireArrived()
+    {
+        RequireReady();
+        var contract = Book().Accepted ?? throw new InvalidOperationException("No contract is accepted.");
+        RequirePlayable(contract);
+        if (OutfitWorld.Journey is { } journey && !journey.HasArrived(ActiveOutfit.Company!.Date))
+            throw new InvalidOperationException("The outfit is still on its way.");
         return contract;
     }
 
     /// <summary>
-    ///     Accepts the board's contract <paramref name="contractId" /> and loads its mission with the squad in
-    ///     <paramref name="slots" />: the main unit is swapped into the active loadout, its squadmates deploy beside it,
-    ///     and the squad is remembered (<see cref="OutfitSquad" />). Everything is checked before anything changes: the contract,
+    ///     Loads the mission of the accepted contract <paramref name="contractId" />, at which the outfit has arrived, with the
+    ///     squad in <paramref name="slots" />: the main unit is swapped into the active loadout, its squadmates deploy beside
+    ///     it, and the squad is remembered (<see cref="OutfitSquad" />). Everything is checked before anything changes: the contract,
     ///     the slots (<see cref="SquadSlots.Check" />: their number, the main unit, every unit able to deploy) and the
     ///     active loadout, which must hold no pending refit (<see cref="UnitBay.PendingRefusal" />). A refusal after the
-    ///     swap (a backstop) swaps the previous unit back in.
+    ///     swap (a backstop) swaps the previous unit back in. The contract is saved as launched before the scene loads.
     /// </summary>
     public static Contract Deploy(string contractId, SquadSlots slots)
     {
-        RequireCanAccept();
-        var contract = Board().FirstOrDefault(c => c.Id == contractId)
-                       ?? throw new InvalidOperationException("The contract is no longer on the board.");
-        var problems = MissionTemplates.Problems(contract);
-        if (problems.Count > 0)
-            throw new InvalidOperationException($"Contract '{contract.Name}' can't be played: {string.Join("; ", problems)}.");
+        var contract = RequireArrived();
+        if (contract.Id != contractId)
+            throw new InvalidOperationException("The contract is over.");
         RequireDeployable(contract, slots);
         if (UnitBay.PendingRefusal() is { } pending)
             throw new InvalidOperationException(pending);
@@ -296,7 +397,7 @@ internal static class OutfitContracts
         }
 
         var book = Book();
-        book.Accept(contract.Id);
+        book.Launch();
         Save(book);
         try
         {
@@ -304,7 +405,7 @@ internal static class OutfitContracts
         }
         catch
         {
-            book.CancelAcceptance();
+            book.CancelLaunch();
             Save(book);
             throw;
         }
@@ -318,12 +419,28 @@ internal static class OutfitContracts
             _logger.Error("Could not keep the deployed squad for the next selection", e);
         }
 
-        _logger.Info($"Accepted contract '{contract.Name}' ({contract.Id}) for {contract.EmployerName} with main unit #{squad.Main}" +
+        _logger.Info($"Launched contract '{contract.Name}' ({contract.Id}) with main unit #{squad.Main}" +
                      (squad.Squadmates.Count == 0 ? "" : $" and squadmates {string.Join(", ", squad.Squadmates.Select(id => $"#{id}"))}"));
         return contract;
     }
 
-    private static void RequireCanAccept()
+    private static void RequirePlayable(Contract contract)
+    {
+        var problems = MissionTemplates.Problems(contract);
+        if (problems.Count > 0)
+            throw new InvalidOperationException($"Contract '{contract.Name}' can't be played: {string.Join("; ", problems)}.");
+    }
+
+    private static void RequireReady()
+    {
+        RequireInHub();
+        OutfitEncounters.RequireAnswered();
+        if (OutfitDebrief.AcceptRefusal(ActiveOutfit.Company!) is { } refusal)
+            throw new InvalidOperationException(refusal);
+    }
+
+    /// <summary>Refuses unless the outfit is running in the main game menu, without a mission, and contracts are available.</summary>
+    internal static void RequireInHub()
     {
         if (!ContractRun.Available)
             throw new InvalidOperationException("Contracts are unavailable; see the log.");
@@ -336,8 +453,6 @@ internal static class OutfitContracts
             throw new InvalidOperationException($"The outfit has ended. {Slot.Describe(company.End)}.");
         if (EconomyRates.Upkeep == null)
             throw new InvalidOperationException("The economy rates are unavailable; see the log.");
-        if (OutfitDebrief.AcceptRefusal(company) is { } refusal)
-            throw new InvalidOperationException(refusal);
     }
 
     // Refuses unless the slots can deploy for the contract now; unit states may have changed since they were placed.
@@ -378,22 +493,30 @@ internal static class OutfitContracts
         Settle(book, company, upkeep);
     }
 
-    // Settles the accepted contract by how its mission concluded: writes the contracts, then applies it to the company.
+    // Settles the accepted contract by how its mission concluded, by the fronts as they stand today.
     private static void Settle(ContractBook book, Company company, UpkeepRates upkeep)
     {
-        var record = book.SettleConcluded(company.Date);
+        OutfitWar.CatchUp(book, company);
+        Finish(book, book.SettleConcluded(company.Date, OutfitWar.MoveOf), company, upkeep);
+    }
+
+    // Writes the settlement the book has just booked, counts it in the war, ends the trip and applies it to the company.
+    private static void Finish(ContractBook book, ContractRecord record, Company company, UpkeepRates upkeep)
+    {
         Save(book);
+        OutfitWar.CatchUp(book, company);
+        OutfitWorld.Follow(book);
         _logger.Info($"Settled contract '{record.Name}': {record.Ending}, {record.Pay} Scrip, " +
                      $"standing with {record.EmployerName} {record.StandingChange:+0;-0;0}, notoriety {record.NotorietyChange:+0;-0;0}" +
                      (record.Opposition is { } opposition ? $", standing with {opposition.Name} {opposition.Change:+0;-0;0}" : ""));
         Apply(book, record, company, upkeep);
     }
 
-    // Resolves the debrief of the contract settled last into the company, books the contract there and saves the company,
-    // unless it has the contract already.
+    // Resolves the debrief of the contract settled last into the company, unless it was given up, books the contract there
+    // and saves the company, unless it has the contract already.
     private static void Apply(ContractBook book, ContractRecord record, Company company, UpkeepRates upkeep)
     {
-        if (!company.Ledger.HasReference(record.ContractId))
+        if (!record.GivenUp && !company.Ledger.HasReference(record.ContractId))
         {
             try
             {
@@ -408,6 +531,17 @@ internal static class OutfitContracts
         if (book.ApplyLastTo(company, upkeep) is { } days)
             LogDays(days);
         ActiveOutfit.Save();
+    }
+
+    /// <summary>
+    ///     The first upkeep on the rest of the trip to the board's or the accepted contract <paramref name="contractId" /> that
+    ///     the funds don't cover (<see cref="Company.BankruptingUpkeep" />), or null.
+    /// </summary>
+    public static UpkeepForecast? BankruptingUpkeep(string contractId)
+    {
+        var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
+        var days = Find(contractId) is { } contract ? OutfitWorld.DaysTo(contract) : 0;
+        return EconomyRates.Upkeep is { } upkeep ? company.BankruptingUpkeep(days, upkeep) : null;
     }
 
     /// <summary>The record <see cref="Settle" /> would book for the accepted contract by <paramref name="report" /> today; nothing changes.</summary>

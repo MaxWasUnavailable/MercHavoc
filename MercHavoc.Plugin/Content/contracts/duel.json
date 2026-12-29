@@ -3,13 +3,13 @@
   "schemaVersion": 1,
   "templates": [
     {
-      "id": "arena-duel", "name": "Arena Duel", "mission": "MHQ_Arena_Industrial", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-1",
+      "id": "arena-duel", "name": "Arena Duel", "mission": "MHQ_Arena_Industrial", "map": "Arena", "type": "duel", "recipe": "duel-1",
       "native": "hive-industrial", "employers": ["militia", "uee", "coalition", "holdouts"],
       "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition", "raiders"],
       "objectives": [
         { "id": "Obj_Arena_Industrial_Elimination 1", "label": "Elimination", "required": true }
       ],
-      "difficulty": { "min": 1, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 8, "max": 12 }, "basePay": 2500, "maxSquadmates": 0,
+      "difficulty": { "min": 1, "max": 8 }, "days": 1, "timeLimitMinutes": { "min": 8, "max": 12 }, "basePay": 2500, "maxSquadmates": 0,
       "briefing": [
         "{employer.short} {employer:has|have} money on you against one machine from {target.short} at the {map}. Even numbers, and nobody else joins in.",
         "{employer.short} put a unit into the {map} against a machine from {target.short}, and the unit lasted half a minute. You're up next, one against one.",
@@ -17,26 +17,26 @@
       ]
     },
     {
-      "id": "arena-pairs", "name": "Arena Pairs", "mission": "MHQ_Arena_Haven", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-2",
+      "id": "arena-pairs", "name": "Arena Pairs", "mission": "MHQ_Arena_Haven", "map": "Arena", "type": "duel", "recipe": "duel-2",
       "native": "hive-haven", "employers": ["militia", "uee", "coalition", "hive-broker"],
       "targets": ["hive-haven", "militia", "uee", "coalition", "raiders"],
       "objectives": [
         { "id": "Obj_Arena_Haven_Elimination 1", "label": "Elimination", "required": true }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500, "maxSquadmates": 1,
+      "difficulty": { "min": 2, "max": 8 }, "days": 1, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3500, "maxSquadmates": 1,
       "briefing": [
         "{employer.short} {employer:is|are} paying for a match at the {map}, two against two. You and a squadmate fight a pair from {target.short}.",
         "{target.short} {target:sends|send} the same pair to the {map} every time, and they haven't lost yet. {employer.short} {employer:thinks|think} you and a squadmate can change that."
       ]
     },
     {
-      "id": "arena-skirmish", "name": "Arena Skirmish", "mission": "MHQ_Arena_Industrial #2", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-4",
+      "id": "arena-skirmish", "name": "Arena Skirmish", "mission": "MHQ_Arena_Industrial #2", "map": "Arena", "type": "duel", "recipe": "duel-4",
       "native": "hive-industrial", "employers": ["militia", "uee", "coalition", "holdouts"],
       "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition", "raiders"],
       "objectives": [
         { "id": "Obj_Arena_Industrial_Elimination 1", "label": "Elimination", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000, "maxSquadmates": 3,
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000, "maxSquadmates": 3,
       "briefing": [
         "{employer.short} {employer:wants|want} a squad on the field at the {map}, against four from {target.short}. The gates stay shut until one side is down.",
         "Seats for the four-a-side at the {map} sold out in an hour, mostly to people who have lost someone to {target.short}. You're fighting for {employer.short}.",
@@ -44,13 +44,13 @@
       ]
     },
     {
-      "id": "arena-trios", "name": "Arena Trios", "mission": "MHQ_Arena_Haven #2", "region": "Militia HQ", "map": "Arena", "type": "duel", "recipe": "duel-3",
+      "id": "arena-trios", "name": "Arena Trios", "mission": "MHQ_Arena_Haven #2", "map": "Arena", "type": "duel", "recipe": "duel-3",
       "native": "hive-haven", "employers": ["militia", "uee", "coalition", "hive-broker"],
       "targets": ["hive-haven", "militia", "uee", "coalition", "raiders"],
       "objectives": [
         { "id": "Obj_Arena_Haven2_Elimination 1", "label": "Elimination", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 4500, "maxSquadmates": 2,
+      "difficulty": { "min": 3, "max": 8 }, "days": 1, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 4500, "maxSquadmates": 2,
       "briefing": [
         "{employer.short} {employer:has|have} arranged a three-on-three at the {map}, and {target.short} {target:has|have} already named a squad. Bring two squadmates, because no other help is allowed in.",
         "The bookmakers at the {map} have three machines from {target.short} down as favourites tonight. {employer.short} bet against them, on you and two squadmates."

@@ -8,7 +8,7 @@ namespace MercHavoc.Core.Maps;
 
 /// <summary>
 ///     The picture of a layout (<see cref="MapLayout" />) for the tac map and the contract board, a pixel a unit: ground, roads,
-///     floors, and what is solid.
+///     floors, water, and what is solid.
 /// </summary>
 public static class MapPicture
 {
@@ -24,9 +24,13 @@ public static class MapPicture
     private static readonly (byte R, byte G, byte B) Floor = (128, 120, 112);
     private static readonly (byte R, byte G, byte B) Solid = (38, 34, 34);
     private static readonly (byte R, byte G, byte B) Rock = (12, 10, 10);
+    private static readonly (byte R, byte G, byte B) Water = (42, 74, 96);
 
-    /// <summary>The pixels of <paramref name="layout" /> on <paramref name="shell" /> as RGBA bytes, in rows from the bottom left.</summary>
-    public static byte[] Draw(MapLayout layout, MapShell shell)
+    /// <summary>
+    ///     The pixels of <paramref name="layout" /> on <paramref name="shell" />, with wrecks of <paramref name="units" />, as RGBA
+    ///     bytes, in rows from the bottom left.
+    /// </summary>
+    public static byte[] Draw(MapLayout layout, MapShell shell, IReadOnlyDictionary<string, MapUnit> units)
     {
         var picture = new Canvas(layout.Width, layout.Height);
         picture.Fill(Parse(layout.Ground));
@@ -37,8 +41,13 @@ public static class MapPicture
             if (shell.Roads.TryGetValue(piece.Name, out var size))
                 picture.Box(piece, size[0], size[1], road);
 
-        foreach (var building in layout.Buildings)
+        foreach (var paving in layout.Buildings.Where(b => b.Template == MapShell.Ground))
+            if (paving.Tiles().Any(shell.RoadTiles.Contains))
+                picture.Paint(paving, "floor", road);
+        foreach (var building in layout.Buildings.Where(b => b.Template != MapShell.Ground))
             picture.Paint(building, "floor", Floor);
+        foreach (var water in layout.Water)
+            picture.Polygon(water.Points, Water);
         foreach (var building in layout.Buildings)
         {
             picture.Paint(building, "wall", Solid);
@@ -46,10 +55,12 @@ public static class MapPicture
         }
 
         foreach (var piece in layout.Pieces)
-            if (shell.Pieces.TryGetValue(piece.Name, out var size) && size.Count == 2)
-                picture.Box(piece, size[0] * piece.Scale, size[1] * piece.Scale, Solid);
+            if (shell.Pieces.TryGetValue(piece.Name, out var size) && size.Count >= 2)
+                picture.Box(piece, size[0] * piece.Scale, size[1] * piece.Scale, Solid, size.Count > 2 ? size[2] * piece.Scale : 0);
         foreach (var gun in layout.Guns)
             picture.Box(gun, GunSize, GunSize, Solid);
+        foreach (var wreck in layout.Wrecks)
+            picture.Box(wreck, units[wreck.Unit].Size[0], units[wreck.Unit].Size[1], Solid);
         foreach (var rock in layout.Rocks)
             picture.Polygon(rock.Points, Rock);
         return picture.Pixels;
@@ -72,8 +83,12 @@ public static class MapPicture
                 Set(x, y, colour);
         }
 
-        public void Box(MapPlace place, float w, float h, (byte, byte, byte) colour) =>
-            Cells(w, h, (x, y) => Set(place.Place(new Vector2(x - w / 2, y - h / 2)), colour));
+        public void Box(MapPlace place, float w, float h, (byte, byte, byte) colour, float opening = 0) =>
+            Cells(w, h, (x, y) =>
+            {
+                if (Math.Abs(x - w / 2) >= opening / 2)
+                    Set(place.Place(new Vector2(x - w / 2, y - h / 2)), colour);
+            });
 
         public void Paint(MapBuilding building, string kind, (byte, byte, byte) colour)
         {

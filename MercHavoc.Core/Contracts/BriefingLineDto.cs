@@ -16,64 +16,29 @@ internal sealed class BriefingLineDto
     /// <summary>
     ///     The line, whose text can use <paramref name="placeholders" /> and whose conditions the values of
     ///     <paramref name="known" /> (<see cref="BriefingCondition.Known(ContractContent)" />); null, with the problems added
-    ///     to <paramref name="errors" />, if it has any.
+    ///     to <paramref name="errors" />, if it has any. Its forms can agree with <paramref name="agreeing" /> (default
+    ///     <see cref="BriefingText.Agreeing" />).
     /// </summary>
-    public BriefingLine? ToLine(IReadOnlyDictionary<string, HashSet<string>?> known, IReadOnlyCollection<string> placeholders, List<string> errors)
+    public BriefingLine? ToLine(IReadOnlyDictionary<string, HashSet<string>?> known, IReadOnlyCollection<string> placeholders, List<string> errors,
+        IReadOnlyCollection<string>? agreeing = null) => ToLine(new KnownFacts(known), placeholders, errors, agreeing);
+
+    /// <summary>The line as above, whose conditions can ask for the facts of <paramref name="known" />.</summary>
+    public BriefingLine? ToLine(KnownFacts known, IReadOnlyCollection<string> placeholders, List<string> errors, IReadOnlyCollection<string>? agreeing = null)
     {
         var problems = new List<string>();
         if (Text == null)
             problems.Add("text is required");
         else
-            problems.AddRange(BriefingText.Problems(Text, placeholders));
+            problems.AddRange(BriefingText.Problems(Text, placeholders, agreeing));
 
-        var when = Condition(When, known, problems);
+        var when = known.Read(When, problems);
         errors.AddRange(problems);
         return problems.Count > 0 ? null : new BriefingLine(when, Text!);
     }
 
     /// <summary>The conditions of <paramref name="when" /> on the values of <paramref name="known" />; their problems are added to <paramref name="problems" />.</summary>
-    internal static BriefingCondition Condition(Dictionary<string, JToken>? when, IReadOnlyDictionary<string, HashSet<string>?> known, List<string> problems)
-    {
-        var values = new Dictionary<string, IReadOnlyList<string>>();
-        IntRange? difficulty = null;
-        foreach (var condition in when ?? [])
-        {
-            if (condition.Key == BriefingCondition.DifficultyKey)
-                difficulty = Difficulty(condition.Value, problems);
-            else if (!known.TryGetValue(condition.Key, out var allowed))
-                problems.Add($"unknown condition '{condition.Key}'");
-            else if (Strings(condition.Value) is not { } list)
-                problems.Add($"condition '{condition.Key}' must be a text or a list of texts");
-            else
-            {
-                problems.AddRange(list.Where(v => allowed?.Contains(v) == false).Select(v => $"condition '{condition.Key}': no contract has '{v}'"));
-                values[condition.Key] = list;
-            }
-        }
-
-        return new BriefingCondition(values, difficulty);
-    }
-
-    private static IReadOnlyList<string>? Strings(JToken token) => token.Type switch
-    {
-        JTokenType.String => [token.Value<string>()!],
-        JTokenType.Array when token.Children().All(t => t.Type == JTokenType.String) && token.HasValues =>
-            token.Values<string>().Select(s => s!).ToList(),
-        _ => null
-    };
-
-    private static IntRange? Difficulty(JToken token, List<string> errors)
-    {
-        if (token is JObject range && range.Properties().All(p => p.Name is "min" or "max" && p.Value.Type == JTokenType.Integer))
-        {
-            var result = new IntRange(range.Value<int?>("min") ?? 1, range.Value<int?>("max") ?? 10);
-            if (result.Min >= 1 && result.Max <= 10 && result.Min <= result.Max)
-                return result;
-        }
-
-        errors.Add("condition 'difficulty' must be { \"min\": n, \"max\": n } within 1 to 10, either one optional");
-        return null;
-    }
+    internal static FactCondition Condition(Dictionary<string, JToken>? when, IReadOnlyDictionary<string, HashSet<string>?> known, List<string> problems) =>
+        new KnownFacts(known).Read(when, problems);
 
     private sealed class Converter : JsonConverter<BriefingLineDto>
     {

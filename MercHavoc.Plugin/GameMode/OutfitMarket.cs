@@ -12,10 +12,12 @@ using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
+using MercHavoc.Core.Worlds;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.Items;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Plugin.Units;
+using MercHavoc.Plugin.Worlds;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using ILogger = MercHavoc.Common.Logging.ILogger;
@@ -28,8 +30,9 @@ namespace MercHavoc.Plugin.GameMode;
 ///     unlock them; it also trades the item variants (<see cref="ItemVariants" />) and sells the variants
 ///     (<see cref="UnitVariants" />) that appear on it, as far as the outfit's stock goes: the basics in the stock rules of
 ///     the same file, and the offers, drawn anew at the outfit's contract ceiling when the main game menu loads, when days
-///     pass and when the market is used, once a restock has come (<see cref="Stocked" />). The research notes are loaded
-///     from the main game menu on, so the market opens there.
+///     pass and when the market is used, once a restock has come or the outfit is in another sector (<see cref="Stocked" />).
+///     What it sells and some prices go by the sector the outfit stands in and who holds it in the war. The research notes
+///     are loaded from the main game menu on, so the market opens there.
 /// </summary>
 /// <remarks>
 ///     Every trade saves the company. Actions throw <see cref="InvalidOperationException" /> with a player-facing message
@@ -37,6 +40,8 @@ namespace MercHavoc.Plugin.GameMode;
 /// </remarks>
 [Feature(FeatureName)]
 [RequiresMember(typeof(ItemsData), nameof(ItemsData.Items))]
+[RequiresMember(typeof(ItemData), nameof(ItemData.ItemType))]
+[RequiresMember(typeof(ItemTypeData), nameof(ItemTypeData.TypeName))]
 [RequiresMember(typeof(ResearchNoteData), nameof(ResearchNoteData.Unlocks))]
 [RequiresMember(typeof(ResearchNoteData), nameof(ResearchNoteData.ResourceCost))]
 [RequiresMember(typeof(PlayerResource), nameof(PlayerResource.ResourceData))]
@@ -115,8 +120,8 @@ internal static class OutfitMarket
     }
 
     /// <summary>
-    ///     The market, or null with the reason in <paramref name="unavailable" /> when it can't open: the feature is
-    ///     disabled, the pricing rules didn't load, or the game's research notes aren't loaded yet.
+    ///     The market in no sector, for list prices, or null with the reason in <paramref name="unavailable" /> when it can't
+    ///     open: the feature is disabled, the pricing rules didn't load, or the game's research notes aren't loaded yet.
     /// </summary>
     public static Market? Current(out string unavailable)
     {
@@ -151,13 +156,13 @@ internal static class OutfitMarket
     }
 
     /// <summary>
-    ///     The market, as <see cref="Current" />, with the active outfit's stock and candidates for hire drawn anew if a
-    ///     restock has come since they were last drawn; the outfit is saved when they are. A stock that can't be drawn, as the outfit's contract ceiling is
-    ///     unavailable, is logged and kept as it is.
+    ///     The market, as <see cref="Current" />, where the active outfit stands, with its stock there and candidates for hire
+    ///     drawn anew if they haven't been since the last restock; the outfit is saved when they are. A stock that can't be
+    ///     drawn, as the outfit's contract ceiling is unavailable, is logged and kept as it is.
     /// </summary>
     public static Market? Stocked(out string unavailable)
     {
-        var market = Current(out unavailable);
+        var market = Current(out unavailable)?.At(Place());
         if (market == null || ActiveOutfit.Company is not { HasEnded: false } company)
             return market;
 
@@ -177,6 +182,26 @@ internal static class OutfitMarket
         return market;
     }
 
+    /// <summary>What repairs cost where the active outfit stands, as a factor.</summary>
+    public static double RepairFactor => _rules?.Sectors.RepairsAt(Place()) ?? 1;
+
+    // The sector the active outfit stands in, as the war has it today, or as on the founding day without a war; nowhere
+    // without an outfit, the strategic map or contracts.
+    private static MarketPlace Place()
+    {
+        if (ActiveOutfit.Company == null || ContractRules.World == null)
+            return MarketPlace.Nowhere;
+        try
+        {
+            var sector = OutfitWorld.Sector;
+            return MarketPlace.In(OutfitWar.Current?.Of(sector) ?? new SectorState(sector, sector.Holder, sector.Contest));
+        }
+        catch (InvalidOperationException)
+        {
+            return MarketPlace.Nowhere;
+        }
+    }
+
     /// <summary>Draws the next restock of the active outfit's stock now, for testing, and saves the outfit.</summary>
     public static void RestockNext()
     {
@@ -192,7 +217,8 @@ internal static class OutfitMarket
     private static void Saved(Company company)
     {
         _logger.Info($"Outfit '{ActiveOutfit.Name}': market stock of restock {company.Market.RestockNumber} (day {company.Market.RestockDay}, every " +
-                     $"{company.Market.RestockDays} days), {company.Market.Entries.Count} entries, {company.Pilots.Hiring.Candidates.Count} pilots for hire");
+                     $"{company.Market.RestockDays} days), {string.Join(", ", company.Market.Sectors.Select(sector => $"{sector.Value.Count} entries in {sector.Key}"))}, " +
+                     $"{company.Pilots.Hiring.Candidates.Count} pilots for hire");
         ActiveOutfit.Save();
     }
 
@@ -297,7 +323,8 @@ internal static class OutfitMarket
             .Where(item => item != null && !string.IsNullOrEmpty(item.UnlockGuid) && !isSupport(item) &&
                            !ModRequirement.IsExcluded(!GameContent.IsVanilla(item), item.UnlockGuid, optedIn))
             .Select(item => GameContent.KindOf(item) is { } kind
-                ? new PriceBasis(item.UnlockGuid, GameItems.DisplayName(item), kind, costs[item.UnlockGuid].ToList())
+                ? new PriceBasis(item.UnlockGuid, GameItems.DisplayName(item), kind, costs[item.UnlockGuid].ToList(),
+                    item.ItemType != null ? item.ItemType.TypeName : null)
                 : null)
             .Where(basis => basis != null)
             .Select(basis => basis!);

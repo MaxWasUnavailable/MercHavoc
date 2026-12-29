@@ -16,7 +16,8 @@ namespace MercHavoc.Plugin.UI.Native;
 ///     height reserved, so a refusal doesn't move the page) and the page. While it is open the tabs take no input
 ///     (<see cref="MenuTabs.Blocked" />, its own <see cref="CanvasGroup" /> ignores the parent groups) and it is in the
 ///     block list of every <see cref="PanelNavigation" />, so Escape and Back neither close a panel under it nor open the
-///     escape menu; a screen that handles them itself subscribes to the game's input events. Like a tab root it builds
+///     escape menu, unless it opens under the escape menu (<see cref="EscapeMenu" />); a screen that handles them itself
+///     subscribes to the game's input events. Like a tab root it builds
 ///     its page at the end of a frame after an action (<see cref="Run" />, refusals on its own line), keeps its scroll
 ///     lists where they were and the control under the pointer lit (<see cref="HoverState" />). A page that throws is logged
 ///     and replaced by its fallback. A subclass declares <c>PanelNavigation._blockList</c> as a requirement of its feature.
@@ -49,10 +50,12 @@ internal abstract class ModalScreen : MonoBehaviour
     ///     Opens a screen of type <typeparamref name="T" /> named <paramref name="name" /> over the tabs, its window spanning
     ///     <paramref name="min" /> to <paramref name="max" /> of the screen, set up by <paramref name="setUp" /> before its
     ///     first build. With <paramref name="over" /> it opens over that root canvas instead, whose other controls take no
-    ///     input meanwhile.
+    ///     input meanwhile. With <paramref name="underMenu" />, the escape menu of its canvas, it leaves Escape and Back to the
+    ///     menu and stays behind that.
     /// </summary>
     /// <exception cref="InvalidOperationException">The tabs aren't installed, or the screen couldn't be built; nothing is left open.</exception>
-    protected static T Open<T>(string name, Vector2 min, Vector2 max, ILogger logger, Action<T> setUp, Canvas? over = null) where T : ModalScreen
+    protected static T Open<T>(string name, Vector2 min, Vector2 max, ILogger logger, Action<T> setUp, Canvas? over = null,
+        UiEscapeMenuManager? underMenu = null) where T : ModalScreen
     {
         var canvas = over != null ? over : MenuTabs.Canvas ?? throw new InvalidOperationException("The merc menu tabs are not installed.");
         var host = new GameObject(name, typeof(RectTransform));
@@ -66,12 +69,10 @@ internal abstract class ModalScreen : MonoBehaviour
             image.color = DimColor;
             image.raycastTarget = true;
             host.AddComponent<CanvasGroup>().ignoreParentGroups = true;
-            // Drawn and hit-tested above the menu's panels, some of which sort above their canvas's last child.
-            var layer = host.AddComponent<Canvas>();
-            layer.overrideSorting = true;
-            layer.sortingLayerID = canvas.sortingLayerID;
-            layer.sortingOrder = canvas.sortingOrder + SortingOrder;
-            host.AddComponent<GraphicRaycaster>();
+            if (underMenu != null)
+                dim.SetSiblingIndex(ChildHolding(canvas.transform, underMenu.transform).GetSiblingIndex());
+            else
+                Raise(host, canvas);
 
             var window = (RectTransform)new GameObject($"{name}Window", typeof(RectTransform)).transform;
             window.SetParent(dim, false);
@@ -92,12 +93,9 @@ internal abstract class ModalScreen : MonoBehaviour
             screen._notice = notice;
             screen._pageRoot = page;
             setUp(screen);
-            foreach (var navigation in Object.FindObjectsByType<PanelNavigation>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
-                navigation._blockList.Add(host);
-                screen._navigation.Add(navigation);
-            }
-
+            screen.EscapeMenu = underMenu;
+            if (underMenu == null)
+                screen.HoldEscape();
             MenuTabs.Blocked = true;
             if (over != null)
                 screen.Cover(over);
@@ -112,6 +110,15 @@ internal abstract class ModalScreen : MonoBehaviour
             throw;
         }
     }
+
+    /// <summary>The escape menu that opens in front of the screen, or null when Escape and Back stay with the screen.</summary>
+    protected UiEscapeMenuManager? EscapeMenu { get; private set; }
+
+    /// <summary>Whether the refusal line keeps its height while it is empty.</summary>
+    protected virtual bool KeepsRefusalLine => true;
+
+    /// <summary>Whether another modal screen is open over or under this one.</summary>
+    protected static bool SharesTheMenu => _openScreens > 1;
 
     /// <summary>Builds the page into <paramref name="context" />'s root, which is empty.</summary>
     protected abstract void Build(PageContext context);
@@ -146,7 +153,8 @@ internal abstract class ModalScreen : MonoBehaviour
             if (navigation != null)
                 navigation._blockList.Remove(gameObject);
         _navigation.Clear();
-        MenuTabs.Blocked = false;
+        // Another screen can be open under this one.
+        MenuTabs.Blocked = _openScreens > 1;
         Uncover();
         try
         {
@@ -209,7 +217,38 @@ internal abstract class ModalScreen : MonoBehaviour
             HoverState.Restore(_pageRoot);
     }
 
-    private void ShowRefusal() => _notice.text = _actions.Refusal ?? "";
+    private void ShowRefusal()
+    {
+        _notice.text = _actions.Refusal ?? "";
+        _notice.gameObject.SetActive(KeepsRefusalLine || _actions.Refusal != null);
+    }
+
+    // Drawn and hit-tested above the menu's panels, some of which sort above their canvas's last child.
+    private static void Raise(GameObject host, Canvas canvas)
+    {
+        var layer = host.AddComponent<Canvas>();
+        layer.overrideSorting = true;
+        layer.sortingLayerID = canvas.sortingLayerID;
+        layer.sortingOrder = canvas.sortingOrder + SortingOrder;
+        host.AddComponent<GraphicRaycaster>();
+    }
+
+    // The child of root that part is, or is in.
+    private static Transform ChildHolding(Transform root, Transform part)
+    {
+        while (part.parent != root)
+            part = part.parent;
+        return part;
+    }
+
+    private void HoldEscape()
+    {
+        foreach (var navigation in Object.FindObjectsByType<PanelNavigation>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            navigation._blockList.Add(gameObject);
+            _navigation.Add(navigation);
+        }
+    }
 
     private void Cover(Canvas canvas)
     {

@@ -1,6 +1,16 @@
-// The scenes maps are built in and the pieces the layouts use of each. See maps/_format.md.
+// The scenes maps are built in and the pieces the layouts use of each, and the chassis they place wrecks of. See maps/_format.md.
 {
   "schemaVersion": 1,
+  "units": {
+    "C Truck": { "size": [3.6, 2], "parts": ["Turret", "Wheel - Back Left", "Wheel - Back Right", "Wheel - Front Left", "Wheel - Front Right"] },
+    "Conqueror": { "size": [7.4, 4.6], "parts": ["TrackLeft", "TrackRight", "Turret", "Cupola"] },
+    "Marauder": { "size": [7.5, 3.9], "parts": ["Torso", "Turret", "LegTarget_1", "LegTarget_2", "LegTarget_3", "LegTarget_4", "Limb1", "Limb2", "Limb3", "Limb4"] },
+    "Mathilde": { "size": [8.1, 4.3], "parts": ["TrackLeft", "TrackRight", "Turret", "Cupola", "DozerBlade", "DozerObject"] },
+    "Mathilde-H": { "size": [8, 4.3], "parts": ["TrackLeft", "TrackRight", "RocketTurret", "Turret", "DozerBlade", "DozerObject"] },
+    "Photon": { "size": [6.1, 2.9], "parts": ["Body", "LowerBody", "Torso", "ChassisSprite", "TurretMount 0", "TurretMount"] },
+    "Raider LT": { "size": [6.3, 3.4], "parts": ["TrackLeft", "TrackRight", "Turret", "Turret-Cupola"] },
+    "Tortoise-C1b": { "size": [11.6, 5.8], "parts": ["Torso", "TurretMount 0", "TurretMount 2", "TurretMount 3", "AblativeArmor_Left", "AblativeArmor_Right", "Limb1", "Limb2", "Limb3", "Limb4"] }
+  },
   "shells": {
     "M_SandyRoad": {
       "pieces": {
@@ -61,8 +71,8 @@
         "Industrial_Storage_Generic_Medium5": [5.5, 2.5],
         "Industrial_Storage_Generic_Medium9": [5.5, 2.5],
         "Industrial_Wall_Small_End": [4, 2.5],
-        "Industrial_Wall_Small_Gate10x2": [14, 3],
-        "Industrial_Wall_Small_Gate20x2": [24, 2.5],
+        "Industrial_Wall_Small_Gate10x2": [14, 3, 10],
+        "Industrial_Wall_Small_Gate20x2": [24, 2.5, 20],
         "Industrial_Wall_Small_Straight": [10, 2.5],
         "O_Industrial_Generator_Medium1": [3.5, 2.2],
         "O_Industrial_Generator_Medium2": [3.5, 2.2],
@@ -82,6 +92,37 @@
         "GrayScaleBuilding_0",
         "GrayScaleBuilding_8",
         "SimpleTile32x32"
+      ]
+    },
+    "M_FrozenOutpost": {
+      "pieces": {
+        "Building_Industrial_A": [21.5, 12],
+        "Building_Industrial_Narrow": [10, 23.5],
+        "Decal_Number16x16_0 1": [],
+        "Decal_Number16x16_2": [],
+        "HazardStripes16x16": [],
+        "Industrial_Wall_Small_Corner": [6, 6],
+        "Industrial_Wall_Small_End": [4, 2.5],
+        "Industrial_Wall_Small_Gate10x2": [14, 2.5, 11],
+        "Industrial_Wall_Small_Straight": [10, 2.5],
+        "O_Industrial_Generator_Medium1": [3.3, 2.2],
+        "O_Industrial_Storage_Fuel_Medium": [5.2, 2],
+        "SmallLandingZone": [],
+        "Stamp_DeepSnow_64": [],
+        "Stamp_PackedSnow_64": [],
+        "Stamp_TopSnow_64": []
+      },
+      "lines": [
+        "HazardStripe Big Shape#FFF200",
+        "HazardStripe Shape#FFF200",
+        "Path1_PackedSnow"
+      ],
+      "tiles": [
+        "Concrete32x32",
+        "GrayScaleBuilding_0",
+        "GrayScaleBuilding_8",
+        "SimpleTile32x32",
+        "Tile32x32"
       ]
     },
     "M_MilitiaOutpost": {
@@ -119,6 +160,236 @@
         "SimpleTile32x32",
         "Tile_Industrial_FactoryFloor",
         "Tile_Industrial_HazardStripe_Large2"
+      ]
+    },
+    "M_DuneCompound": {
+      "pieces": {
+        "Building_Industrial_B": [27.5, 16],
+        "Building_Industrial_MediumFactory": [50, 60.8],
+        "Building_Industrial_Narrow": [10, 23.5],
+        "Decal_Arrow16x16_Straight_OneDirection": [],
+        "Decal_Arrow16x16_Turn_Left": [],
+        "Decal_Number16x16_1 1": [],
+        "Decal_Number16x16_2": [],
+        "Decal_Number16x16_3 1": [],
+        "FloorLight - Industrial": [],
+        "FloorLight - Industrial - Small": [],
+        "Industrial_Storage_Generic_Medium1": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium2": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium4": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium5": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium6": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium9": [5.5, 2.5],
+        "Industrial_Wall_Large_Corner": [12, 12],
+        "Industrial_Wall_Large_Gate": [35, 12, 12],
+        "Industrial_Wall_Large_Straight": [10, 8.5],
+        "Industrial_Wall_Small_Corner": [6, 6],
+        "Industrial_Wall_Small_End": [4, 2.5],
+        "Industrial_Wall_Small_Straight": [10, 2.5],
+        "O_Industrial_Generator_Medium1": [3.3, 2.2],
+        "O_Industrial_Light_Deck2": [],
+        "O_Industrial_Machine_Medium": [10, 4],
+        "O_Industrial_Storage_Fuel_Medium": [5.2, 2],
+        "SmallLandingZone": [],
+        "Stamp_Mud_16": [],
+        "Stamp_Mud_64": []
+      },
+      "lines": [
+        "Line Shape#FFF200",
+        "Line Shape#FFFFFF",
+        "Path1_DesertMud",
+        "Path1_DesertPath"
+      ],
+      "tiles": [
+        "Concrete32x32",
+        "GrayScaleBuilding_0",
+        "GrayScaleBuilding_2",
+        "GrayScaleBuilding_3",
+        "GrayScaleBuilding_4",
+        "GrayScaleBuilding_8",
+        "SimpleTile32x32",
+        "Tile_Industrial_FactoryFloor",
+        "Tile_Industrial_HazardStripe_Large2",
+        "Tile_Industrial_Road"
+      ]
+    },
+    "M_DuneDepot": {
+      "pieces": {
+        "Building_Industrial_C": [27.5, 16.5],
+        "Building_Industrial_Narrow": [10, 23.5],
+        "Building_Industrial_Observation_A": [20.3, 13.5],
+        "Decal_Arrow16x16_Straight_OneDirection": [],
+        "Decal_Number16x16_1 1": [],
+        "Decal_Number16x16_2": [],
+        "Decal_Number16x16_3 1": [],
+        "Industrial_Storage_Generic_Medium1": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium2": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium3": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium9": [5.5, 2.5],
+        "Industrial_Wall_Small_Corner": [6, 6],
+        "Industrial_Wall_Small_Straight": [10, 2.5],
+        "O_Industrial_Generator_Medium3": [3.7, 2.1],
+        "O_Industrial_Storage_Fuel_Medium": [5.2, 2],
+        "Stamp_Mud_32": [],
+        "Stamp_Mud_64": []
+      },
+      "lines": [
+        "Line Shape#FFF200",
+        "Line Shape#FFFFFF",
+        "Path1_DesertMud",
+        "Path1_DesertPath",
+        "Path1_DesertTopMud"
+      ],
+      "tiles": [
+        "Concrete32x32",
+        "GrayScaleBuilding_0",
+        "GrayScaleBuilding_8",
+        "Tile_Industrial_HazardStripe_Large2",
+        "Tile_Industrial_Road"
+      ]
+    },
+    "M_ForestFactory": {
+      "pieces": {
+        "Building_Industrial_LargeFactory": [67.6, 98.2],
+        "Building_Industrial_Narrow": [],
+        "Building_Outskirts_WestC": [21.5, 12],
+        "Building_Outskirts_WestE": [10, 23.5],
+        "Decal_Arrow16x16_Straight_OneDirection": [],
+        "Decal_Number16x16_1 1": [],
+        "Decal_Number16x16_2": [],
+        "Decal_Number16x16_3 1": [],
+        "Decal_Number16x16_4": [],
+        "FloorLight - Industrial": [],
+        "Industrial_Storage_Generic_Medium1": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium10": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium2": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium3": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium4": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium5": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium6": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium9": [5.5, 2.5],
+        "Industrial_Wall_Large_Corner": [12, 12],
+        "Industrial_Wall_Large_Gate": [35, 12, 12],
+        "Industrial_Wall_Large_Straight": [10, 8.5],
+        "Industrial_Wall_Small_Straight": [10, 2.5],
+        "LeaveGroupSpawner_Blue": [],
+        "LeaveGroupSpawner_Green": [],
+        "O_Industrial_Generator_Medium1": [3.3, 2.2],
+        "O_Industrial_Generator_Medium2": [3.3, 2.2],
+        "O_Industrial_Generator_Medium3": [3.7, 2.1],
+        "O_Industrial_Light_Deck2": [],
+        "O_Industrial_Machine_Medium": [10, 4],
+        "O_Industrial_Storage_Fuel_Medium": [5.2, 2],
+        "SmallLandingZone": [],
+        "Stamp_Mud_64": [],
+        "Stamp_Path_16": [],
+        "Stamp_TopMud_16": [],
+        "Stamp_Undergrowth_32": []
+      },
+      "lines": [
+        "HazardStripe Shape#FFF200",
+        "Line Shape#545454",
+        "Path1_Basic",
+        "Path1_Mud",
+        "RoadLine_Solid#FFAA00",
+        "RoadLine_Solid#FFFFFF"
+      ],
+      "tiles": [
+        "Concrete32x32",
+        "SimpleTile32x32",
+        "Tile_Industrial_FactoryFloor",
+        "Tile_Industrial_HazardStripe_Large2",
+        "Tile_Industrial_Road"
+      ]
+    },
+    "M_MegaCity_Grid": {
+      "pieces": {
+        "Destructible_MegaCity_10x10_House_A": [20.3, 20.8],
+        "Destructible_MegaCity_10x10_House_L_A": [20.7, 20],
+        "Destructible_MegaCity_10x10_House_L_B": [20, 20.2],
+        "Destructible_MegaCity_10x10_House_L_C": [20.3, 21.4],
+        "Destructible_MegaCity_10x15_Apartments_A": [21.2, 31.3],
+        "Destructible_MegaCity_10x5_House_A": [10.5, 20.5],
+        "Destructible_MegaCity_10x5_Store_A": [10.9, 20.2],
+        "Destructible_MegaCity_4x4_Kiosk": [7.6, 8],
+        "Destructible_MegaCity_4x4_Kiosk 1 A": [7.9, 7.7],
+        "Destructible_MegaCity_4x4_Kiosk_A": [6, 7.2],
+        "Destructible_MegaCity_4x4_Kiosk_B": [7.5, 8],
+        "Destructible_MegaCity_5x10_LineHouse_A": [10.6, 21.1],
+        "Destructible_MegaCity_5x10_LineHouse_B": [10.6, 20],
+        "Destructible_MegaCity_5x10_LineHouse_C": [10.3, 20],
+        "Destructible_MegaCity_5x10_Store_Corner_A": [10.4, 20.6],
+        "Destructible_MegaCity_5x5_CornerStore_A": [10.7, 10],
+        "Destructible_MegaCity_Wall_Big_Corner_5x5": [9.8, 9.7],
+        "Destructible_MegaCity_Wall_Big_End_5x5": [9.8, 8],
+        "Destructible_MegaCity_Wall_Big_Straight_10x5": [20, 8],
+        "Destructible_MegaCity_Wall_Big_Straight_5x5": [10, 8],
+        "Destructible_MegaCity_Wall_Small_Straight_5x1": [10, 1.5],
+        "GroundTilemap": [],
+        "Megacity_Vehicles_Taxi": [],
+        "O_Town_AdvertisingSign_Medium": [],
+        "O_Town_AdvertisingSign_Rotating": [],
+        "Sign_Megacity_4x2_ALERT_Evacuation": [],
+        "Sign_Megacity_4x2_ALERT_Quarantine": [],
+        "Sign_Megacity_4x2_MechBurgers": [],
+        "Sign_Megacity_4x2_TaxiPoint": []
+      },
+      "lines": [
+        "Line Shape#FCEA10",
+        "SpriteShapeProfile_MegaCity_Concrete_Medium_2",
+        "SpriteShapeProfile_MegaCity_Concrete_Medium_3",
+        "SpriteShapeProfile_MegaCity_Concrete_Medium_4",
+        "SpriteShapeProfile_MegaCity_Stripes_Hazard"
+      ],
+      "tiles": [
+        "BuildingTileSheet_1",
+        "GrayScaleBuilding_0",
+        "Tile_MegaCity-Sheet 1_0",
+        "Tile_MegaCity-Sheet 1_2",
+        "Tile_Megacity_Concrete_Medium_0"
+      ],
+      "roadTiles": [
+        "Tile_MegaCity-Sheet 1_0",
+        "Tile_MegaCity-Sheet 1_2"
+      ]
+    },
+    "M_CanyonTown": {
+      "pieces": {
+        "City_Building_10x20_RowHouse": [10, 20.2],
+        "City_Building_10x20_RowHouseEndLeft": [10.7, 20.1],
+        "City_Building_10x20_RowHouseEndRight": [10, 20],
+        "City_Building_30x30_HouseL": [31.4, 30],
+        "City_Building_Apartment_Modular10X30_Apartments": [10, 30.5],
+        "City_Building_Apartment_Modular10X30_ApartmentsEndLeft": [10.6, 30.3],
+        "City_Building_Apartment_Modular10X30_ApartmentsEndRight": [10, 30.5],
+        "City_Building_Apartment_Modular10X30_EntranceCentral": [10, 30],
+        "City_Building_Apartment_SmallL": [32, 32],
+        "City_ParkingLot": [],
+        "GroundTilemap": [],
+        "O_Drone_Traffic_StreetLight_Blue": [],
+        "O_Drone_Traffic_StreetLight_Green": [],
+        "O_Drone_Traffic_StreetLight_Orange": [],
+        "O_House_Bed_SleepingPod_Comfort": [2.1, 2.3],
+        "O_House_Bed_SleepingPod_Sleep4K": [2.4, 2.6],
+        "O_House_Workspace_Server_Variant1": [1, 1],
+        "O_Town_Storage_Fuel_Medium": [5.2, 2],
+        "O_VendingMachine_Small": [1.6, 0.8],
+        "Road_City_10x10_Stripes2": []
+      },
+      "roads": {
+        "Road_City_10x10_Corner": [8, 8],
+        "Road_City_10x10_Crossing2": [10, 8],
+        "Road_City_10x10_TSplit_Line1": [8, 10]
+      },
+      "lines": [
+        "Road10x10_Straight#FFFFFF",
+        "RoadLine_Solid#FFAA00",
+        "RoadLine_Solid#FFFFFF"
+      ],
+      "tiles": [
+        "Concrete32x32",
+        "GrayScaleBuilding_8",
+        "SimpleTile32x32"
       ]
     }
   }

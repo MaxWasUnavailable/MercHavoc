@@ -39,8 +39,8 @@ public sealed record ScheduleTick(
 ///         again only after being false in between.
 ///     </para>
 ///     <para>
-///         A spawn whose delay is over is held while the force's living units (<see cref="MissionSnapshot.ForceLiving" />)
-///         plus its size would pass the <see cref="LivingCap" />. It stays pending, so the schedule stays <see cref="Armed" />,
+///         A spawn whose delay is over is held while the force's living units (<see cref="MissionSnapshot.ForceLiving" />),
+///         the contract's allies (<see cref="MissionSnapshot.AlliesLiving" />) and its size together would pass the <see cref="LivingCap" />. It stays pending, so the schedule stays <see cref="Armed" />,
 ///         and spawns on the first tick with room for it; held spawns go in the order they were due. A reinforcement has at
 ///         most one held spawn: while it has one, its further occurrences are skipped and don't count against its
 ///         <see cref="ForceReinforcement.Times" />, and an <see cref="ForceTriggerKind.EverySeconds" /> interval counts again
@@ -129,7 +129,7 @@ public sealed class ForceSchedule
         foreach (var pending in _pending.Where(p => p.At <= mission.Time).OrderBy(p => p.At).ToList())
         {
             var size = _sizeOf(pending.Reinforcement.Spawn);
-            if (!blocked && _cap.Admits(living, size))
+            if (!blocked && _cap.Admits(living, size, mission.AlliesLiving))
             {
                 living += size;
                 _pending.Remove(pending);

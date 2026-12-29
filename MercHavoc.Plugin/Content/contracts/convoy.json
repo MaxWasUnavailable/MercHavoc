@@ -3,27 +3,27 @@
   "schemaVersion": 1,
   "templates": [
     {
-      "id": "supply-trucks", "name": "Supply Trucks", "mission": "OS_StrandedShips", "region": "Outskirts", "map": "Forest Factory", "type": "convoy", "recipe": "convoy",
+      "id": "supply-trucks", "name": "Supply Trucks", "mission": "OS_StrandedShips", "map": "Forest Factory", "type": "convoy", "recipe": "convoy",
       "native": "hive-industrial", "employers": ["militia", "coalition", "uee", "haulers"], "targets": ["raiders", "coalition", "militia"],
       "objectives": [
-        { "id": "trucks", "kind": "destroy", "label": "Stop Two Marked Trucks", "tag": "marked", "need": 2, "required": true },
+        { "id": "trucks", "kind": "destroy", "label": "Stop Two Trucks", "tag": "marked", "need": 2, "required": true },
         { "id": "all-trucks", "kind": "destroy", "label": "Stop All Marked Trucks", "tag": "marked", "required": false },
         { "id": "escorts", "kind": "destroy", "label": "Destroy the Escorts", "tag": "escort", "required": false }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 1, "basePay": 4500,
       "briefing": [
         "{target.short} {target:is|are} sending trucks through {map} today, under guard. {employer.short} {employer:has|have} marked the ones with ammunition in them. Stop those before they get across.",
         "Somebody at the depot told {employer.short} which of {target.short}{target:'s|'} trucks are loaded and that they go through {map} today. Stop the marked ones. A truck that gets across is gone."
       ]
     },
     {
-      "id": "convoy-intercept", "name": "Convoy Intercept", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "convoy",
+      "id": "convoy-intercept", "name": "Convoy Intercept", "mission": "SD_DuneGateway", "map": "Dune Gateway", "type": "convoy",
       "native": "hive-industrial", "employers": ["militia", "coalition", "haulers"], "targets": ["hive-industrial"],
       "objectives": [
         { "id": "convoy", "kind": "destroy", "label": "Destroy the Convoy", "tag": "convoy", "required": true },
         { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the Escorts", "tag": "convoy-guard", "required": false }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 1, "basePay": 4500,
       "forces": ["industrial-convoy"],
       "briefing": [
         "{target} crawlers are hauling cargo through {map} today, under guard. A crawler that reaches the far side is gone for good, so stop them all before that.",
@@ -31,13 +31,13 @@
       ]
     },
     {
-      "id": "twin-columns", "name": "Twin Columns", "mission": "SD_DuneGateway", "region": "Open Dunes", "map": "Dune Gateway", "type": "convoy",
+      "id": "twin-columns", "name": "Twin Columns", "mission": "SD_DuneGateway", "map": "Dune Gateway", "type": "convoy",
       "native": "hive-industrial", "employers": ["militia", "coalition", "haulers"], "targets": ["hive-industrial"],
       "objectives": [
         { "id": "first", "kind": "destroy", "label": "Destroy the First Column", "tag": "convoy", "required": true },
         { "id": "second", "kind": "destroy", "label": "Destroy the Second Column", "tag": "convoy-2", "required": true }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 6000,
+      "difficulty": { "min": 4, "max": 8 }, "days": 2, "basePay": 6000,
       "forces": ["industrial-twin-convoy"],
       "briefing": [
         "{target} has split its convoy and is sending the halves through {map} a few minutes apart. Anything that gets across is lost, so finish the first before the second turns up.",
@@ -45,13 +45,13 @@
       ]
     },
     {
-      "id": "ore-column", "name": "Ore Column", "mission": "SD_SandySabotage", "region": "Open Dunes", "layout": "weighbridge", "type": "convoy",
+      "id": "ore-column", "name": "Ore Column", "mission": "SD_SandySabotage", "layout": "weighbridge", "type": "convoy",
       "native": "hive-industrial", "employers": ["militia", "coalition", "haulers"], "targets": ["hive-industrial"],
       "objectives": [
         { "id": "convoy", "kind": "destroy", "label": "Destroy the Convoy", "tag": "convoy", "required": true },
         { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the Escorts", "tag": "convoy-guard", "required": false }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 1, "basePay": 4500,
       "forces": ["industrial-convoy"],
       "briefing": [
         "{target} is bringing ore out through the cutting at the {map}, and that ore comes back as machines. Destroy the column before it's away down the road.",
@@ -59,17 +59,73 @@
       ]
     },
     {
-      "id": "winter-road", "name": "Winter Road", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "convoy",
+      "id": "winter-road", "name": "Winter Road", "mission": "FW_Guardnt", "layout": "cold-fork", "type": "convoy",
       "native": "hive-industrial", "employers": ["militia", "coalition", "haulers"], "targets": ["hive-industrial"],
       "objectives": [
         { "id": "convoy", "kind": "destroy", "label": "Destroy the Convoy", "tag": "convoy", "required": true },
         { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the Escorts", "tag": "convoy-guard", "required": false }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000,
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
       "forces": ["industrial-convoy"],
       "briefing": [
         "A {target} column is taking the winter road through {map} and could turn either way at the fork. Hit it early, because you won't catch anything that gets away down the road.",
         "The ice on the winter road will carry crawlers again, and {target} already has a convoy on it. {employer.short} {employer:wants|want} it destroyed at {map}, before it's out of reach."
+      ]
+    },
+    {
+      "id": "pass-traffic", "name": "Pass Traffic", "mission": "SD_CompoundCombat", "layout": "tollgate", "type": "convoy", "recipe": "convoy",
+      "native": "hive-industrial", "employers": ["militia", "coalition", "uee", "haulers"], "targets": ["raiders", "coalition", "militia"],
+      "objectives": [
+        { "id": "trucks", "kind": "destroy", "label": "Stop Two Trucks", "tag": "marked", "need": 2, "reveal": { "fromDifficulty": 4, "within": 90 }, "required": true },
+        { "id": "all-trucks", "kind": "destroy", "label": "Stop All Marked Trucks", "tag": "marked", "reveal": { "fromDifficulty": 4, "within": 90 }, "required": false },
+        { "id": "escorts", "kind": "destroy", "label": "Destroy the Escorts", "tag": "escort", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "{target.short} {target:is|are} moving ammunition down from the pass today, on three marked trucks with an escort. They have to go in one gate at {map} and out the other. Stop at least two of the three.",
+        "One of the loaders at the pass works for {employer.short} and has put a mark on each of {target.short}{target:'s|'} trucks that carries ammunition. The convoy comes through {map} today. Stop those trucks before they're across."
+      ]
+    },
+    {
+      "id": "scrap-run", "name": "Scrap Run", "mission": "OS_StrandedShips", "layout": "sawpit", "type": "convoy",
+      "native": "hive-industrial", "employers": ["militia", "coalition", "haulers"], "targets": ["hive-industrial"],
+      "objectives": [
+        { "id": "convoy", "kind": "destroy", "label": "Destroy the Convoy", "tag": "convoy", "required": true },
+        { "id": "convoy-guard", "kind": "destroy", "label": "Destroy the Escorts", "tag": "convoy-guard", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
+      "forces": ["industrial-convoy"],
+      "briefing": [
+        "{target} is taking scrap through {map} today. The crawlers come in by the rear gate, cross the works yard and leave by the front gate and the road over the trenches. Destroy them all before they're gone.",
+        "{target} has been cutting up the wrecks in front of the works at {map}, and a convoy is due through there today with the metal. {employer.short} {employer:wants|want} it stopped before it gets past the trenches and out on the road."
+      ]
+    },
+    {
+      "id": "round-the-walls", "name": "Round the Walls", "mission": "MC_SignalJam", "layout": "ropewalk", "type": "convoy", "recipe": "convoy",
+      "native": "hive-haven", "employers": ["uee", "militia"], "targets": ["coalition", "raiders"],
+      "objectives": [
+        { "id": "trucks", "kind": "destroy", "label": "Stop Two Trucks", "tag": "marked", "need": 2, "reveal": { "fromDifficulty": 4, "within": 90 }, "required": true },
+        { "id": "all-trucks", "kind": "destroy", "label": "Stop All Marked Trucks", "tag": "marked", "reveal": { "fromDifficulty": 4, "within": 90 }, "required": false },
+        { "id": "escorts", "kind": "destroy", "label": "Destroy the Escorts", "tag": "escort", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "{target.short} {target:is|are} running ammunition through {map} today in the same trucks the harbour uses. {employer.short} had three of them marked at the last weighbridge. Stop two of those before they're round the walls and out of the quarter.",
+        "A night watchman in {map} counted the same trucks going round the walls four nights in a row. {employer.short} had three of them marked and {employer:knows|know} they carry ammunition for {target.short}. Stop at least two before they're gone."
+      ]
+    },
+    {
+      "id": "cross-street", "name": "Cross Street", "mission": "CA_TownTurmoil", "layout": "slipway", "type": "convoy", "recipe": "convoy",
+      "native": "hive-industrial", "employers": ["militia", "uee", "haulers"], "targets": ["raiders", "coalition"],
+      "objectives": [
+        { "id": "trucks", "kind": "destroy", "label": "Stop Two Trucks", "tag": "marked", "need": 2, "reveal": { "fromDifficulty": 4, "within": 90 }, "required": true },
+        { "id": "all-trucks", "kind": "destroy", "label": "Stop All Marked Trucks", "tag": "marked", "reveal": { "fromDifficulty": 4, "within": 90 }, "required": false },
+        { "id": "escorts", "kind": "destroy", "label": "Destroy the Escorts", "tag": "escort", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "{target.short} {target:is|are} driving three marked trucks of guns through {map} today. The trucks will take the bridge or the coast road, but both ways end in the cross street of the old town. Stop at least two of them.",
+        "Three trucks loaded with guns from the boats at {map} leave by the old town today, and a welder in the yard has marked them for {employer.short}. {target.short} {target:is|are} sending an escort along. Stop two of the three before they're out of town."
       ]
     }
   ]

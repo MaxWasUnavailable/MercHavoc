@@ -40,7 +40,7 @@ public class MarketListingsTests
     {
         var market = Market();
 
-        Of(market, "piece:mech-guid").Should().Be(new Listing("piece:mech-guid", ListingKind.Piece, 1, 1));
+        Of(market, "piece:mech-guid").Should().Be(new Listing("piece:mech-guid", ListingKind.Piece, 1, 1, Mech));
         Of(market, "piece:brute-guid").Grade.Should().Be(3);
     }
 

@@ -18,8 +18,8 @@ public sealed record StockEntry(string List, string Key, ListingKind Kind, int C
 }
 
 /// <summary>
-///     Draws the market's stock at a restock. The draw is seeded by the outfit's founding seed and the restock's number,
-///     so a reloaded save draws the same stock and only days passing change it.
+///     Draws the market's stock in a sector at a restock. The draw is seeded by the outfit's founding seed, the restock's
+///     number and the sector, so a reloaded save draws the same stock and only days passing change it.
 /// </summary>
 public static class StockDraw
 {
@@ -29,13 +29,14 @@ public static class StockDraw
     /// <summary>
     ///     The general offers of restock <paramref name="number" />: for each kind, its slots in <paramref name="rules" />
     ///     drawn from its pool in <paramref name="pools" />, each listing weighed by its grade's weight at the contract
-    ///     <paramref name="ceiling" /> times its rarity, and a piece of a chassis <paramref name="held" /> has plain pieces
-    ///     of by the held-piece factor.
+    ///     <paramref name="ceiling" /> times its rarity and its <paramref name="lean" /> in the sector
+    ///     <paramref name="sector" /> (1 without), and a piece of a chassis <paramref name="held" /> has plain pieces of by the
+    ///     held-piece factor.
     /// </summary>
     public static IReadOnlyList<StockEntry> Offers(IReadOnlyDictionary<ListingKind, IReadOnlyList<Listing>> pools, StockRules rules, int ceiling,
-        ChassisPieceStock held, long seed, int number)
+        ChassisPieceStock held, long seed, int number, string sector = "", Func<Listing, double>? lean = null)
     {
-        var random = Random(seed, number, StockEntry.Offers);
+        var random = Random(seed, number, StockEntry.Offers, sector);
         var grades = rules.GradeWeightsAt(ceiling);
         return Enum.GetValues(typeof(ListingKind)).Cast<ListingKind>()
             .SelectMany(kind => Draw(pools.TryGetValue(kind, out var pool) ? pool : [], rules.SlotsOf(kind), Weight,
@@ -43,7 +44,7 @@ public static class StockDraw
             .ToList();
 
         double Weight(Listing listing) =>
-            grades[listing.Grade - 1] * listing.Rarity *
+            grades[listing.Grade - 1] * listing.Rarity * (lean?.Invoke(listing) ?? 1) *
             (listing.Kind == ListingKind.Piece && held.Count(new ChassisPiece(ListingKeys.Piece(listing.Key)!)) > 0 ? rules.HeldPieceFactor : 1);
     }
 
@@ -72,6 +73,10 @@ public static class StockDraw
         return drawn;
     }
 
-    /// <summary>The random sequence of the list <paramref name="list" /> at restock <paramref name="number" /> of an outfit founded with <paramref name="seed" />.</summary>
-    public static SeededRandom Random(long seed, int number, string list) => SeededRandom.From(FormattableString.Invariant($"market {seed} {number} {list}"));
+    /// <summary>
+    ///     The random sequence of the list <paramref name="list" /> at restock <paramref name="number" /> of an outfit founded
+    ///     with <paramref name="seed" />, in the sector <paramref name="sector" /> or for a list that is the same everywhere.
+    /// </summary>
+    public static SeededRandom Random(long seed, int number, string list, string sector = "") =>
+        SeededRandom.From(FormattableString.Invariant($"market {seed} {number} {list}{(sector == "" ? "" : "/")}{sector}"));
 }

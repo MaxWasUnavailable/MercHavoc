@@ -33,7 +33,7 @@ public sealed record ObjectiveOption(string Id, string Label, bool Required, Obj
 /// <param name="Id">Content id.</param>
 /// <param name="Name">Contract name for the player.</param>
 /// <param name="Mission">The game's mission asset name the contract is played on.</param>
-/// <param name="Region">The strategic-map region.</param>
+/// <param name="Region">The name of the sector its map lies in (<see cref="Worlds.World.SectorOf" />).</param>
 /// <param name="Map">The map's name.</param>
 /// <param name="Native">Id of the faction whose units the map fields by itself.</param>
 /// <param name="Employers">Ids of the employer factions that post it.</param>
@@ -66,13 +66,19 @@ public sealed record ContractTemplate(
     ///     selecting a default force recipe and weighing the standing a failure costs.
     /// </summary>
     public static readonly IReadOnlyList<string> MissionTypes =
-        ["strike", "installations", "assassination", ConvoyType, "recovery", "defence", "escort", DuelType];
+        ["strike", "installations", "assassination", ConvoyType, "recovery", "defence", "escort", DuelType, FrontlineType];
 
     /// <summary>The mission type of stopping a column (<see cref="MissionTypes" />).</summary>
     public const string ConvoyType = "convoy";
 
     /// <summary>The mission type of a fight against a squad matched to the player's own (<see cref="MissionTypes" />).</summary>
     public const string DuelType = "duel";
+
+    /// <summary>
+    ///     The mission type of fighting beside the employer's own troops (<see cref="Allies" />) in a contested sector, for one
+    ///     of its two sides against the other (<see cref="MissionTypes" />).
+    /// </summary>
+    public const string FrontlineType = "frontline";
 
     /// <summary>The <see cref="Recipe" /> that keeps the map's own spawning.</summary>
     public const string NoRecipe = "none";
@@ -107,6 +113,9 @@ public sealed record ContractTemplate(
     /// <summary>The points of its map its objectives and forces can name, one of which is drawn per contract.</summary>
     public IReadOnlyList<ContractPoint> Points { get; init; } = [];
 
+    /// <summary>The employer's troops its contracts field beside the outfit; null for any type but <see cref="FrontlineType" />.</summary>
+    public AllyTerms? Allies { get; init; }
+
     /// <summary>What <paramref name="placement" /> names that the template doesn't have, such as <c>the site</c>; null when it has it.</summary>
     public string? Lacks(ForcePlacement? placement) => placement switch
     {
@@ -140,9 +149,9 @@ public sealed record ContractTemplate(
 
     /// <summary>
     ///     True when the objective <paramref name="id" /> is one the game mode adds without a place of its own (survive,
-    ///     destroy, spare), so a <see cref="ForcePlacementKind.NearObjective" /> placement can't name it.
+    ///     destroy, spare, allies), so a <see cref="ForcePlacementKind.NearObjective" /> placement can't name it.
     /// </summary>
-    public bool HasNoPlace(string id) => Objectives.Any(o => o.Id == id && o.Spec is { Kind: ObjectiveKind.Survive or ObjectiveKind.Destroy or ObjectiveKind.Spare or ObjectiveKind.Escort or ObjectiveKind.Rest });
+    public bool HasNoPlace(string id) => Objectives.Any(o => o.Id == id && o.Spec is { Kind: ObjectiveKind.Survive or ObjectiveKind.Destroy or ObjectiveKind.Spare or ObjectiveKind.Escort or ObjectiveKind.Rest or ObjectiveKind.Allies });
 
     /// <summary>
     ///     The kind of the objective <paramref name="id" /> as content writes it, such as <c>survive</c>; empty for one of
@@ -176,22 +185,28 @@ public sealed record PayScale(int PerDifficulty, int BonusPerObjective, int Roun
 
     /// <summary>The part of its pay the pieces beyond the share earn on top, spread evenly over them.</summary>
     public double RestFactor { get; init; }
+
+    /// <summary>The factor on the pay and bonuses of a contract in a contested sector.</summary>
+    public double ContestedFactor { get; init; } = 1;
+
+    /// <summary>The factor on the pay and bonuses of a frontline contract, in place of <see cref="ContestedFactor" />.</summary>
+    public double FrontlineFactor { get; init; } = 1;
 }
 
 /// <summary>How the enemy force scales with difficulty above 1, on top of the game's own scaling by mission difficulty.</summary>
 public sealed record EnemyScaling(double SpawnModifierPerDifficulty, double PointLimitModifierPerDifficulty);
 
-/// <summary>The contract content: board size, pay and enemy scaling, factions (employers and targets alike) and templates.</summary>
+/// <summary>The contract content: the board's rules, pay and enemy scaling, factions (employers and targets alike) and templates.</summary>
 public sealed class ContractContent(
-    int boardSize,
+    BoardRules board,
     PayScale pay,
     EnemyScaling enemies,
     IReadOnlyList<Faction> factions,
     IReadOnlyList<ContractTemplate> templates,
     bool isPartial = false)
 {
-    /// <summary>The number of contracts posted at a time.</summary>
-    public int BoardSize { get; } = boardSize;
+    /// <summary>What a contract board holds.</summary>
+    public BoardRules Board { get; } = board;
 
     /// <summary>How pay scales.</summary>
     public PayScale Pay { get; } = pay;
@@ -218,7 +233,7 @@ public sealed class ContractContent(
     public ContractContent Without(IReadOnlyCollection<TemplateProblem> problems)
     {
         var broken = problems.Select(p => p.Template.Id).ToHashSet();
-        return broken.Count == 0 ? this : new ContractContent(BoardSize, Pay, Enemies, Factions, Templates.Where(t => !broken.Contains(t.Id)).ToList(), true);
+        return broken.Count == 0 ? this : new ContractContent(Board, Pay, Enemies, Factions, Templates.Where(t => !broken.Contains(t.Id)).ToList(), true);
     }
 
     /// <summary>
@@ -251,7 +266,7 @@ public sealed class ContractContent(
         notes = changed.SelectMany(c => c.Notes).ToList();
         return changed.Zip(Factions, (c, faction) => ReferenceEquals(c.Faction, faction)).All(same => same)
             ? this
-            : new ContractContent(BoardSize, Pay, Enemies, changed.Select(c => c.Faction).ToList(), Templates, IsPartial);
+            : new ContractContent(Board, Pay, Enemies, changed.Select(c => c.Faction).ToList(), Templates, IsPartial);
     }
 
     /// <summary>The faction with <paramref name="id" /> if it hires the outfit, or null.</summary>

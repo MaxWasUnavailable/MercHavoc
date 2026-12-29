@@ -3,14 +3,14 @@
   "schemaVersion": 1,
   "templates": [
     {
-      "id": "road-depot-defence", "name": "Road Depot Defence", "mission": "SD_SandySabotage", "region": "Open Dunes", "map": "Sandy Road", "type": "defence",
+      "id": "road-depot-defence", "name": "Road Depot Defence", "mission": "SD_SandySabotage", "map": "Sandy Road", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
       "objectives": [
         { "id": "Obj_SandySabotage_Cargo", "label": "Destroy Cargo", "required": false },
         { "id": "depots", "kind": "protect", "label": "Protect the Depots", "required": true, "sites": 3, "lose": 2, "until": 300,
           "place": "nearExtraction", "turrets": { "min": 2, "max": 6 }, "artillery": { "min": 0, "max": 2 } }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "briefing": [
         "The depots at {map} are the last place to fill up before the dunes, and {target.short} {target:wants|want} them gone. Guard them so {employer.short} can get the next convoy through.",
         "Somebody told {target.short} that {employer.short} {employer:has|have} every spare drum of fuel and crate of food at {map} this week. Guard the depots, because an attack is on its way.",
@@ -19,13 +19,13 @@
       ]
     },
     {
-      "id": "relief-stores", "name": "Relief Stores", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "defence",
+      "id": "relief-stores", "name": "Relief Stores", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "defence",
       "native": "hive-industrial", "employers": ["militia"], "targets": ["coalition", "raiders"],
       "objectives": [
         { "id": "stores", "kind": "protect", "label": "Protect the Stores", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 180,
           "place": "nearExtraction", "turrets": { "min": 6, "max": 7 } }
       ],
-      "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3500,
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3500,
       "briefing": [
         "The town's food for the season is sitting in {map}, and {target.short} {target:knows|know} it. Guard the stores until the trucks arrive.",
         "{target.short} tried the lock on the relief stores in {map} two nights ago, and next time {target:it|they} will bring machines. Guard the building until the trucks have come and gone.",
@@ -33,13 +33,13 @@
       ]
     },
     {
-      "id": "shelter-defence", "name": "Shelter Defence", "mission": "FP_Respite-Holdout", "region": "Fortress Pass", "map": "Respite", "type": "defence",
+      "id": "shelter-defence", "name": "Shelter Defence", "mission": "FP_Respite-Holdout", "map": "Respite", "type": "defence",
       "native": "hive-industrial", "employers": ["holdouts", "coalition"], "targets": ["raiders", "militia", "uee"],
       "objectives": [
         { "id": "shelters", "kind": "protect", "label": "Hold the Shelters", "required": true, "sites": 2, "health": 800, "lose": "any", "until": 300,
           "place": "nearExtraction", "turrets": { "min": 1, "max": 4 } }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "briefing": [
         "{target.short} {target:calls|call} the shelters at {map} a rebel camp and {target:has|have} sent a column to flatten them. Most of the people inside are children. Keep both shelters standing.",
         "{employer.short} {employer:has|have} two shelters full of people at {map} and nowhere else to put them. {target.short} {target:wants|want} the place pulled down. Don't let them near it.",
@@ -48,72 +48,72 @@
       ]
     },
     {
-      "id": "checkpoint-watch", "name": "Checkpoint Watch", "mission": "OS_CanyonCheckpoint", "region": "Canyons", "map": "Canyon Checkpoint", "type": "defence",
+      "id": "checkpoint-watch", "name": "Checkpoint Watch", "mission": "OS_CanyonCheckpoint", "map": "Canyon Checkpoint", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["raiders", "hive-industrial"],
       "objectives": [
         { "id": "shipment", "kind": "protect", "label": "Protect the Shipment", "required": true, "sites": 1, "health": 1200, "lose": "any", "until": 200,
           "place": "nearExtraction", "turrets": { "min": 3, "max": 5 } }
       ],
-      "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3500,
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3500,
       "briefing": [
         "{employer.short} {employer:has|have} had a shipment stuck at {map} since the truck broke an axle. Guard it from {target.short} until another truck gets there.",
         "The crew at {map} signed for a shipment, stacked it in the open and went home. {target.short} {target:has|have} seen it too. Protect it until {employer.short} can pick it up."
       ]
     },
     {
-      "id": "mill-watch", "name": "Grain Stores", "mission": "OS_Cleanup", "region": "Outskirts", "map": "Mill", "type": "defence",
+      "id": "mill-watch", "name": "Grain Stores", "mission": "OS_Cleanup", "map": "Mill", "type": "defence",
       "native": "hive-industrial", "employers": ["holdouts", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
         { "id": "grain", "kind": "protect", "label": "Protect the Grain Stores", "required": true, "sites": 2, "health": 900, "lose": "any", "until": 240,
           "place": "nearExtraction", "turrets": { "min": 1, "max": 4 } }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "briefing": [
         "This year's grain is in two stores at the {map}, and there won't be any more until next autumn. Keep {target.short} away from both.",
         "{employer.short} only finished filling the grain stores at the {map} yesterday, after a late harvest, and {target.short} {target:is|are} on the road there today. Guard both of them."
       ]
     },
     {
-      "id": "airstrip-guard", "name": "Airstrip Guard", "mission": "SD_FieldSabotage", "region": "Open Dunes", "map": "Lost Field", "type": "defence",
+      "id": "airstrip-guard", "name": "Airstrip Guard", "mission": "SD_FieldSabotage", "map": "Lost Field", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "coalition", "militia"], "targets": ["hive-industrial", "raiders"],
       "objectives": [
         { "id": "fuel", "kind": "protect", "label": "Protect the Fuel", "required": true, "sites": 3, "health": 800, "lose": 2, "until": 240,
           "place": "nearExtraction", "turrets": { "min": 2, "max": 5 } }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "briefing": [
         "There are planes on the ground at {map}, with just enough fuel in the tanks to get them out. Hold off {target.short} until the last one is up.",
         "{employer.short} {employer:flies|fly} medicine out of {map} twice a week on the fuel that's stored there. {target.short} {target:means|mean} to burn it. Drive them off."
       ]
     },
     {
-      "id": "pass-watch", "name": "Pump House", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican", "type": "defence",
+      "id": "pass-watch", "name": "Pump House", "mission": "FP_Barbican", "map": "Barbican", "type": "defence",
       "native": "hive-industrial", "employers": ["militia", "haulers"], "targets": ["hive-industrial", "hive-haven", "coalition", "raiders"],
       "objectives": [
         { "id": "pump", "kind": "protect", "label": "Protect the Pump", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 300,
           "place": "nearExtraction", "turrets": { "min": 2, "max": 6 } }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 6000,
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 6000,
       "briefing": [
         "Every post in the pass drinks from one pump at the {map}. {target.short} {target:has|have} worked that out, so {employer.short} {employer:wants|want} it guarded.",
         "The new pump at the {map} took eleven days to carry up the pass, and {target.short} {target:is|are} marching on it now. {employer.short} would rather not do that again. Protect the pump."
       ]
     },
     {
-      "id": "outpost-relief", "name": "Cold Outpost", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "defence",
+      "id": "outpost-relief", "name": "Cold Outpost", "mission": "FW_FrozenFire", "map": "Frozen Wastes", "type": "defence",
       "native": "hive-industrial", "employers": ["uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "coalition"],
       "objectives": [
         { "id": "heaters", "kind": "protect", "label": "Protect the Heaters", "required": true, "sites": 3, "health": 800, "lose": 2, "until": 300,
           "place": "nearExtraction", "turrets": { "min": 3, "max": 7 } }
       ],
-      "difficulty": { "min": 6, "max": 8 }, "days": 5, "basePay": 7500,
+      "difficulty": { "min": 6, "max": 8 }, "days": 4, "basePay": 7500,
       "briefing": [
         "Relief is on its way to the outpost at {map}, but {target.short} will get there first. Protect the heaters until it's there, because the crew won't last a night without them.",
         "It was forty below at {map} last night. {target.short} {target:has|have} squads on the way to wreck the heaters, and {employer.short} {employer:has|have} a crew there that won't last long without them."
       ]
     },
     {
-      "id": "burn-the-stores", "name": "Burn the Stores", "mission": "FW_FrozenFire", "region": "Frozen Wastes", "map": "Frozen Wastes", "type": "defence",
+      "id": "burn-the-stores", "name": "Burn the Stores", "mission": "FW_FrozenFire", "map": "Frozen Wastes", "type": "defence",
       "native": "hive-industrial", "employers": ["uee", "coalition", "militia"], "targets": ["hive-industrial", "hive-haven", "militia", "coalition"], "recipe": "overrun",
       "site": { "x": 225, "y": 66 },
       "objectives": [
@@ -123,49 +123,117 @@
           "place": "nearObjective:stores", "stage": 2, "notice": "Signed off. Burn them." },
         { "id": "out", "kind": "reach", "label": "Get Out", "required": true, "place": "nearExtraction", "within": 75, "stage": 3, "notice": "Charges are running." }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 5, "basePay": 6500,
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 6500,
       "briefing": [
         "{employer.short} {employer:is|are} pulling out of {map} and can't take {employer:its|their} stores along. Hold them until everyone is out, then set the charges and leave.",
         "There's a winter of fuel and rations at {map}, and {employer.short} would rather burn it than let {target.short} have it. Hold the stores until the order comes, then set the charges. Know your way out before you light them."
       ]
     },
     {
-      "id": "fuel-stop", "name": "Fuel Stop", "mission": "SD_SandySabotage", "region": "Open Dunes", "layout": "weighbridge", "type": "defence",
+      "id": "fuel-stop", "name": "Fuel Stop", "mission": "SD_SandySabotage", "layout": "weighbridge", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
         { "id": "tanks", "kind": "protect", "label": "Protect the Fuel Tanks", "required": true, "sites": 3, "lose": 2, "until": 300,
           "place": "nearExtraction", "turrets": { "min": 2, "max": 6 } }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "briefing": [
         "{target.short} {target:has|have} come to burn the tanks at the {map}, where every truck on this road fills up. The next fuel is a day's drive away, so keep them standing.",
         "The tanks at the {map} were filled last night, and {target.short} must have heard. The crew isn't leaving all that fuel behind and could use some help holding out."
       ]
     },
     {
-      "id": "camp-stores", "name": "Camp Stores", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "defence",
+      "id": "camp-stores", "name": "Camp Stores", "mission": "FW_Guardnt", "layout": "cold-fork", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
         { "id": "stores", "kind": "protect", "label": "Protect the Stores", "required": true, "sites": 3, "lose": 2, "until": 300,
           "place": "nearExtraction", "turrets": { "min": 2, "max": 6 } }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 5000,
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000,
       "briefing": [
         "{target.short} {target:has|have} found the road camp at {map}. The crew has its whole winter in three stores there, food and fuel both, and can't guard them alone.",
         "The crew at {map} is loading its stores onto sledges as fast as frozen fingers allow. Keep {target.short} off them until it's done."
       ]
     },
     {
-      "id": "yard-stores", "name": "Yard Stores", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "layout": "holloway", "type": "defence",
+      "id": "yard-stores", "name": "Yard Stores", "mission": "OS_MilitiaOutpost", "layout": "holloway", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
       "objectives": [
         { "id": "stores", "kind": "protect", "label": "Protect the Stores", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240,
           "place": "sector:Sector_Yard", "turrets": { "min": 2, "max": 5 } }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000,
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
       "briefing": [
         "{employer.short} {employer:has|have} paid for the stores in the yard at {map}, but the trucks to fetch them are running late. Keep {target.short} out until the trucks get there.",
         "The yard at {map} has good walls and nobody left to man them, since the garrison was sent elsewhere. {employer.short} {employer:wants|want} the stores inside guarded before {target.short} {target:gets|get} there."
+      ]
+    },
+    {
+      "id": "toll-house", "name": "Toll House", "mission": "SD_CompoundCombat", "layout": "tollgate", "type": "defence",
+      "native": "hive-industrial", "employers": ["militia", "haulers", "uee"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
+      "objectives": [
+        { "id": "rations", "kind": "protect", "label": "Protect the Rations", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240,
+          "place": "sector:Sector_Yard", "turrets": { "min": 1, "max": 4 }, "guns": [{ "x": 288, "y": 236 }, { "x": 288, "y": 172 }] }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "{employer.short} {employer:has|have} a month of rations in the yard at {map}, and {target.short} {target:is|are} on the way there. The two guns outside the front gate still work. They won't cover the rear gate or the hole in the wall.",
+        "The yard at {map} has two gates and a hole in the wall, too much for the few people {employer.short} left there to watch. Help them keep {target.short} off the rations until relief comes."
+      ]
+    },
+    {
+      "id": "yard-freight", "name": "Yard Freight", "mission": "OS_StrandedShips", "layout": "sawpit", "type": "defence",
+      "native": "hive-industrial", "employers": ["haulers", "militia", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "objectives": [
+        { "id": "freight", "kind": "protect", "label": "Hold the Freight", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240,
+          "place": "sector:Sector_Yard", "turrets": { "min": 1, "max": 4 }, "guns": [{ "x": 164, "y": 288 }, { "x": 216, "y": 288 }] }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "The engine at {map} broke down, so the freight is standing in the works yard until another engine comes. {target.short} {target:has|have} heard. The guns at the front gate will help you, but the rail runs through a gap in each wall.",
+        "{employer.short} {employer:has|have} four loaders at {map} and a yard full of freight, and {target.short} {target:is|are} on the way to take it. Keep the freight in one piece until the loaders have it on the wagons."
+      ]
+    },
+    {
+      "id": "late-barge", "name": "Late Barge", "mission": "MC_SignalJam", "layout": "ropewalk", "type": "defence",
+      "native": "hive-haven", "employers": ["uee", "haulers"], "targets": ["hive-haven", "raiders", "coalition"],
+      "objectives": [
+        { "id": "cargo", "kind": "protect", "label": "Hold the Cargo", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240,
+          "place": "sector:Sector_Quay", "turrets": { "min": 2, "max": 5 } }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "The cargo on the quay at {map} should have left this morning, but the barge is late and {target.short} {target:has|have} heard about it. It's stacked in three places along the water, too far apart to stand beside all of it.",
+        "{employer.short} {employer:has|have} seven dockers and three stacks of cargo on the quay at {map}, and {target.short} {target:is|are} on the way. Keep the cargo in one piece until the barge gets in."
+      ]
+    },
+    {
+      "id": "both-banks", "name": "Both Banks", "mission": "CA_TownTurmoil", "layout": "slipway", "type": "defence",
+      "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["hive-industrial", "hive-haven", "coalition"],
+      "objectives": [
+        { "id": "steel", "kind": "protect", "label": "Hold the Steel", "required": true, "sites": 2, "health": 1200, "lose": "all", "until": 180,
+          "place": "sector:Sector_Bridge", "turrets": { "min": 2, "max": 5 } }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "{employer.short} {employer:has|have} steel for the bridge at {map} at last, one stack on each bank, and {target.short} {target:is|are} coming to blow it up. One stack is enough to mend the deck, so don't lose both.",
+        "A Tortoise cracked the bridge at {map} last month. {employer.short} {employer:has|have} put a stack of steel on each side to mend it, and {target.short} {target:is|are} on the way. One stack has to be left when it's over."
+      ]
+    },
+    {
+      "id": "bags-packed", "name": "Bags Packed", "mission": "FW_FrozenFire", "layout": "overwinter", "type": "defence",
+      "native": "hive-industrial", "employers": ["uee", "haulers", "militia"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "points": [ { "name": "crew-hall", "x": 202, "y": 124 }, { "name": "fuel-yard", "x": 142, "y": 146 } ],
+      "objectives": [
+        { "id": "hall", "kind": "protect", "label": "Hold the Crew Hall", "required": true, "sites": 1, "health": 1500, "lose": "any", "until": 240,
+          "place": "point:crew-hall", "turrets": { "min": 1, "max": 3 } },
+        { "id": "fuel", "kind": "protect", "label": "Save the Fuel", "required": false, "sites": 1, "health": 900, "lose": "any",
+          "place": "point:fuel-yard", "turrets": { "min": 1, "max": 2 } }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "The crew of {map} is sitting in the crew hall with its bags packed, and {target.short} will get there before the plane does. Hold the hall until the plane is down. It needs the fuel by the main gate to leave again.",
+        "There are eighteen people in the crew hall at {map} and one plane coming for them, if the wind lets it. Keep {target.short} out of the hall until then. The plane's fuel is in the yard by the main gate."
       ]
     }
   ]

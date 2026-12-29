@@ -8,7 +8,8 @@ Run a company of mech pilots: take contracts, keep your units patched up between
 
 ## Features
 - Replaces the campaign: the title screen's Continue, New Game and Load Game run your mercenary outfits, in multiple save slots. The vanilla campaign isn't reachable while the mod is installed, and your regular MechHavoc save is never touched.
-- Contracts across the strategic map's regions, generated from content files: employers, targets, objectives, pay and difficulty by your reputation and standing.
+- Contracts across the strategic map's sectors, generated from content files: employers, targets, objectives, pay and difficulty by your reputation and standing.
+- A strategic map four factions fight over: the outfit's walker travels to its contracts, encounters come up on the way, contracts move the fronts, and the market depends on the sector.
 - Owned units with per-section damage, repair time and costs, and refits that show their cost before you confirm.
 - Permadeath for totaled units, and salvage whose chassis pieces you assemble into new units.
 - Named chassis variants and weapon variants with traits, jams and heat.
@@ -16,7 +17,7 @@ Run a company of mech pilots: take contracts, keep your units patched up between
 - AI squadmates with orders, and pilots to hire who get better by completing contracts and can be killed.
 - Comms from your base and your employers.
 
-Planned: regional markets, world events and a campaign layer.
+Planned: a campaign layer.
 
 ## Compatibility
 MechHavoc build `2b4ae374d3814488a43855089391f1f5` (Unity 6000.0.59), BepInEx 5.4.23.6.

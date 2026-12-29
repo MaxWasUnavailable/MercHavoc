@@ -368,7 +368,7 @@ public class ForceRecipeFileTests
     private static string HitTemplate(string? tag, string? recipe = "hit") => ContractFixtures.Json.Replace("\"templates\": [", $$"""
         "templates": [
             {
-              "id": "hit", "name": "Hit", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "strike",{{(recipe == null ? "" : $" \"recipe\": \"{recipe}\",")}}
+              "id": "hit", "name": "Hit", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "strike",{{(recipe == null ? "" : $" \"recipe\": \"{recipe}\",")}}
               "native": "industrial", "employers": ["broker"], "targets": ["haven"],
               "objectives": [
                 { "id": "Obj_Radar", "label": "Destroy Radar", "required": false }, //1
@@ -487,16 +487,19 @@ public class ForceRecipeFileTests
     [Test]
     public void ShippedFile_ParsesAgainstTheShippedContracts()
     {
-        var file = ForceRecipeFixtures.Shipped(ContractFixtures.Shipped().Content!);
+        var contracts = ContractFixtures.Shipped().Content!;
+        var file = ForceRecipeFixtures.Shipped(contracts);
+        // A recipe for allies' contracts is fielded only by the templates that name it.
+        int Lowest(ForceRecipe recipe) => recipe.Id == "front-attack" ? contracts.Templates.Where(t => t.Recipe == recipe.Id).Min(t => t.Difficulty.Min) : 1;
 
         file.Errors.Should().BeEmpty();
         file.Content!.Recipes.Select(r => r.Id).Should().BeEquivalentTo("garrison", "dug-in", "picketed", "hunters", "counterattack", "last-ring", "rolling",
-            "drops", "pit", "assassination", "assassination-visit", "assassination-leader", "assassination-elite", "convoy", "ambush", "endless-waves", "waves", "siege-guns", "landings", "road-block", "gauntlet", "cut-off", "relay", "crossroads", "overrun", "gate", "marks", "duel-1", "duel-2", "duel-3", "duel-4");
+            "drops", "pit", "assassination", "assassination-visit", "assassination-leader", "assassination-elite", "convoy", "ambush", "endless-waves", "waves", "siege-guns", "landings", "road-block", "gauntlet", "cut-off", "relay", "crossroads", "overrun", "gate", "marks", "front-attack", "front-defence", "duel-1", "duel-2", "duel-3", "duel-4");
         file.Content.Difficulty.Should().HaveCount(10);
         var generator = new ForceGenerator(file.Content);
         foreach (var faction in FactionFixtures.ShippedFactions().Where(f => f.Units.Count > 0))
         foreach (var recipe in file.Content.Recipes.Where(r => (r.Id != "convoy" || faction.FieldsVariants) && (r.Id != "siege-guns" || faction.Units.Any(u => u.Roles.Contains("gun")))))
-        foreach (var difficulty in Enumerable.Range(1, 10))
+        foreach (var difficulty in Enumerable.Range(1, 10).Where(d => d >= Lowest(recipe)))
             Enumerable.Range(0, 50).Should().OnlyContain(seed => generator.Generate(recipe, faction, difficulty, new SeededRandom(seed)) != null,
                 $"{faction.Id} fields {recipe.Id} at difficulty {difficulty}");
     }

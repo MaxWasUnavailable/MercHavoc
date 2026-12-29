@@ -1,0 +1,68 @@
+// The news of the war, one line per event, under the offers of the strategic map:
+// "opened"    a front opened: {attacker} attacks {sector}, which {holder} holds.
+// "taken"     {attacker} took {sector}, which {holder} held until then.
+// "held"      the attack is over, and {holder} still holds {sector}.
+// "contract"  the outfit completed {contract} in {sector}, which {attacker} attacks and {holder} holds.
+// "encounter" the outfit helped one of the two sides in {sector} in an encounter; the line doesn't say which.
+// "quiet"     a week without any of these: {sector} is one that nobody attacks, held by {holder}.
+//
+// A line is a text alone, or an object with its "text" and "when". Placeholders are {sector}, {holder}, {attacker} (not in
+// "quiet"), {contract} (only in "contract") and {outfit}. Names stand without an article, as in a headline: "Militia",
+// "Open Dunes". A verb can agree with a side: {holder:holds|hold}, as in briefings (contracts/_format.md).
+// "when" can ask for "sector", "biome", "holder" and "attacker" by their ids in world.json, each a text or a list of which
+// one must match. One of all the lines that fit is picked, with or without a "when", but none of the three that kind of
+// event had last while there are others. A line that gets longer than 60 characters isn't picked, which only {outfit}
+// should bring about: it can have 40.
+// Each kind has at least two lines without a "when" and without {outfit}.
+//
+// Lines are written by the rules for briefing lines, but as headlines, without a full stop. They say what someone there
+// would have seen. No person has a name, nobody is praised for a contract, and nothing says what a market sells.
+{
+  "schemaVersion": 1,
+  "opened": [
+    "{attacker} moved into {sector} overnight",
+    "{attacker} and {holder} fighting over {sector}",
+    "{holder} lost contact with two posts in {sector}",
+    { "when": { "holder": ["militia", "coalition", "uee"] }, "text": "Families packed up in {sector} as {attacker} came in" }
+  ],
+  "taken": [
+    "{attacker} took {sector} from {holder}",
+    "{holder} pulled out of {sector}",
+    "{attacker} checkpoints all over {sector}",
+    { "when": { "attacker": "hive" }, "text": "Last trucks left {sector} before {attacker} got in" }
+  ],
+  "held": [
+    "{holder} still {holder:holds|hold} {sector}",
+    "{attacker} gave up on {sector}",
+    "No shelling in {sector} since {attacker} left",
+    "{holder} towing {attacker} wrecks out of {sector}"
+  ],
+  "contract": [
+    "{outfit} finished up in {sector}",
+    "{contract} job wrapped up in {sector}",
+    "Hired crew left {sector} this morning",
+    "Somebody was paid to fight in {sector} today"
+  ],
+  "encounter": [
+    "{outfit} took a side in {sector}",
+    "Hired walker spotted at the front in {sector}",
+    "Front in {sector} moved during the night",
+    "Outfit passing through {sector} got into the fight"
+  ],
+  "quiet": [
+    "Power was out in {sector} until noon",
+    { "when": { "holder": ["militia", "coalition", "uee"] }, "text": "Drivers in {sector} complain about the potholes" },
+    "{holder} put its patrols back on night shifts",
+    { "when": { "holder": ["coalition", "uee", "hive"] }, "text": "{holder} moved its checkpoints in {sector} again" },
+    { "when": { "holder": ["coalition", "uee"] }, "text": "Somebody stole a {holder} fuel truck in {sector}" },
+    { "when": { "holder": "hive" }, "text": "No radio from {sector} for three days" },
+    { "when": { "biome": ["forest", "desert"] }, "text": "Goats on the road in {sector}, columns delayed" },
+    { "when": { "biome": "forest" }, "text": "Rain in {sector} for the ninth day running" },
+    { "when": { "biome": "desert" }, "text": "Sand got into every engine in {sector} this week" },
+    { "when": { "biome": "desert", "holder": ["militia", "coalition", "uee"] }, "text": "{holder} drilled for water in {sector}, found rock" },
+    { "when": { "biome": "snow" }, "text": "Snow up to the cab windows in {sector}" },
+    { "when": { "biome": "snow" }, "text": "Two {holder} trucks went through the ice in {sector}" },
+    { "when": { "biome": "city", "holder": ["militia", "coalition", "uee"] }, "text": "Lifts in {sector} still out of order" },
+    { "when": { "biome": "city", "holder": ["militia", "coalition", "uee"] }, "text": "Rent went up again in {sector}" }
+  ]
+}

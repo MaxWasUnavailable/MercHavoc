@@ -31,6 +31,7 @@ internal static class MapLayouts
     private static readonly HashSet<string> Refused = [];
     private static readonly Dictionary<string, Sprite> Pictures = new();
     private static IReadOnlyDictionary<string, MapShell> _shells = new Dictionary<string, MapShell>();
+    private static IReadOnlyDictionary<string, MapUnit> _units = new Dictionary<string, MapUnit>();
 
     /// <summary>The layouts without problems.</summary>
     public static IReadOnlyList<MapLayout> All { get; private set; } = [];
@@ -54,8 +55,8 @@ internal static class MapLayouts
         if (ContentFolder.Read(Path.Combine(contentFolder, FolderName), "map layouts", logger) is not { } files)
             return;
 
-        _shells = shells.Shells;
-        var layouts = MapLayoutFile.Parse(files, _shells);
+        (_shells, _units) = (shells.Shells, shells.Units);
+        var layouts = MapLayoutFile.Parse(files, shells);
         foreach (var error in layouts.Errors)
             logger.Error($"{FolderName}/{error}");
         All = layouts.Layouts;
@@ -135,7 +136,7 @@ internal static class MapLayouts
         if (Pictures.TryGetValue(layout.Id, out var image) && image != null)
             return image;
         var texture = new Texture2D(layout.Width, layout.Height, TextureFormat.RGBA32, false) { name = $"Map {layout.Id}", wrapMode = TextureWrapMode.Clamp };
-        texture.LoadRawTextureData(MapPicture.Draw(layout, _shells[layout.Shell]));
+        texture.LoadRawTextureData(MapPicture.Draw(layout, _shells[layout.Shell], _units));
         texture.Apply(false, true);
         image = Sprite.Create(texture, new Rect(0, 0, layout.Width, layout.Height), new Vector2(0.5f, 0.5f), 100);
         image.name = texture.name;

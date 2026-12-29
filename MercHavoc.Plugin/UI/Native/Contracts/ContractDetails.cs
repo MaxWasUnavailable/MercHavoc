@@ -3,6 +3,7 @@ using System.Linq;
 using MercHavoc.Common.Gui;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Reputations;
+using MercHavoc.Core.Worlds;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.Maps;
 using MercHavoc.Plugin.UI.Native.Hub;
@@ -42,12 +43,14 @@ internal static class ContractDetails
     /// <summary>
     ///     Builds <paramref name="contract" /> into <paramref name="root" />, a column, with what the outfit's
     ///     <paramref name="reputation" /> has to do with it, for a squad of up to <paramref name="squadLimit" /> units, and
-    ///     what its sensors tell of the force, <paramref name="intel" />. The satellite image's grid is a copy of <paramref name="grid" />.
+    ///     what its sensors tell of the force, <paramref name="intel" />, and what completing it moves the front of its sector,
+    ///     <paramref name="front" />, <paramref name="travelDays" /> away from the outfit. The satellite image's grid is a copy of <paramref name="grid" />.
     /// </summary>
-    public static void Build(RectTransform root, Contract contract, Reputation reputation, int squadLimit, IReadOnlyList<SheetRow> intel, UIGridRenderer? grid)
+    public static void Build(RectTransform root, Contract contract, Reputation reputation, int squadLimit, IReadOnlyList<SheetRow> intel,
+        (Holder Side, int Segments)? front, int travelDays, UIGridRenderer? grid)
     {
-        var sheet = ContractSheet.Of(contract, MissionTemplates.ObjectiveLines(contract), reputation, squadLimit, intel).ToDictionary(section => section.Kind);
-        Title(root, sheet[SheetSectionKind.Contract]);
+        var sheet = ContractSheet.Of(contract, MissionTemplates.ObjectiveLines(contract), reputation, squadLimit, intel, front, travelDays).ToDictionary(section => section.Kind);
+        Title(root, sheet[SheetSectionKind.Contract].Title, sheet[SheetSectionKind.Contract].Rows);
 
         var middle = Panes(root);
         NativeWidgets.Layout(middle).flexibleHeight = 1f;
@@ -74,8 +77,8 @@ internal static class ContractDetails
                 Rows(outcomes, section);
     }
 
-    // Fills its section and shrinks to fit it, so a long text takes no height from the sections around it.
-    private static void Briefing(Transform section, string text)
+    /// <summary>A text that fills its section and shrinks to fit it, so a long one takes no height from the sections around it.</summary>
+    internal static void Briefing(Transform section, string text)
     {
         var label = Text(section, text, BriefingSize);
         label.enableAutoSizing = true;
@@ -86,14 +89,17 @@ internal static class ContractDetails
         layout.flexibleHeight = 1f;
     }
 
-    // The name, and at the right each fact over its caption, set off by a rule as in the status bar.
-    private static void Title(Transform root, SheetSection section)
+    /// <summary>
+    ///     A window's title line: <paramref name="title" />, and at the right each of <paramref name="facts" /> over its name,
+    ///     set off by a rule as in the status bar.
+    /// </summary>
+    internal static void Title(Transform root, string title, IEnumerable<SheetRow> facts)
     {
         var line = NativeWidgets.Row(root, Spacing, false);
         line.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
         NativeWidgets.Layout(line).flexibleHeight = 0f;
-        NativeWidgets.Layout(NativeWidgets.Title(line, section.Title)).flexibleWidth = 1f;
-        foreach (var row in section.Rows)
+        NativeWidgets.Layout(NativeWidgets.Title(line, title)).flexibleWidth = 1f;
+        foreach (var row in facts)
         {
             var layout = NativeWidgets.Layout(NativeWidgets.Fill(line, "MercHavoc.Rule", NativeWidgets.RuleColor));
             layout.minWidth = layout.preferredWidth = FrameWidth;
@@ -176,16 +182,22 @@ internal static class ContractDetails
     }
 
     /// <summary>A window like the game's, a white header over a white frame filled dark, sharing its row's width; returns the frame's column.</summary>
-    internal static RectTransform Section(Transform parent, string title)
+    internal static RectTransform Section(Transform parent, string title) => Framed(parent, title);
+
+    /// <summary>The frame of a <see cref="Section" /> without a header; returns its column.</summary>
+    internal static RectTransform Frame(Transform parent) => Framed(parent, null);
+
+    private static RectTransform Framed(Transform parent, string? title)
     {
         var window = HubRows.Pane(parent, 1f);
-        window.name = $"MercHavoc.Section {title}";
+        window.name = title == null ? "MercHavoc.Frame" : $"MercHavoc.Section {title}";
         var group = window.GetComponent<VerticalLayoutGroup>();
         group.spacing = 0f;
         var width = (int)FrameWidth;
-        group.padding = new RectOffset(width, width, 0, width);
+        group.padding = new RectOffset(width, width, title == null ? width : 0, width);
         window.gameObject.AddComponent<Image>().color = Color.white;
-        NativeWidgets.Header(window, title);
+        if (title != null)
+            NativeWidgets.Header(window, title);
 
         var body = NativeWidgets.Column(window, RowSpacing);
         NativeWidgets.Layout(body).flexibleHeight = 1f;

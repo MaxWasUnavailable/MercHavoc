@@ -2,13 +2,13 @@ using System;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace MercHavoc.Damage.Pictures;
+namespace MercHavoc.Common.Gui;
 
 /// <summary>
 ///     Reads a sprite's pixels and makes sprites from pixels. The game's sprite textures are not readable from the CPU, so
 ///     the texture is drawn into a render texture and read back from there.
 /// </summary>
-internal static class SpritePixels
+public static class SpritePixels
 {
     /// <summary>
     ///     The RGBA32 pixels of <paramref name="sprite" />'s rect, row by row from the bottom, or null for a sprite packed

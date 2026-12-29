@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "flags": {
+    "opened-crate": "The outfit opened a crate it kept for the HIVE Broker",
+    "took-boots": "It took UEE army boots from the Coalition",
+    "played-enemy": "It was the enemy in a militia exercise"
+  },
+  "encounters": [
+    {
+      "id": "loaded-catapult", "title": "Loaded Catapult",
+      "at": ["travel", "arrival", "waiting"], "weight": 2,
+      "when": { "water": "no" },
+      "text": [
+        "One of the catapults has wound itself up during the night, all the way to the stop. The brake is holding for now. Breakfast has been moved to the other side of the walker."
+      ],
+      "choices": [
+        { "text": "Let it off", "outcomes": [
+          { "text": "It throws a toolbox over the next hill. After that it winds and stops the way it should." },
+          { "text": "The arm goes out, comes back and takes a piece out of the unit bay wall.", "effects": [ { "kind": "damage", "hull": 0.15 } ] } ] },
+        { "text": "Take it apart", "outcomes": [
+          { "text": "There's a bent pin in the winch. Finding it takes ten minutes, and getting to it and back out takes the day.", "effects": [ { "kind": "days", "days": 1 } ] } ] },
+        { "text": "Send for a new brake and winch", "when": { "scrip": { "min": 600 } }, "outcomes": [
+          { "text": "The fitter who brings them the same afternoon has seen this before and works from the side.", "effects": [ { "kind": "scrip", "amount": -600 } ] } ] }
+      ]
+    },
+    {
+      "id": "rats", "title": "Rats",
+      "at": ["arrival", "waiting"], "weight": 2,
+      "text": [
+        "There are rats in the store next to the engineering bay. They've finished the rice, and since last night they've been at the cables."
+      ],
+      "choices": [
+        { "text": "Put down poison", "when": { "scrip": { "min": 400 } }, "outcomes": [
+          { "text": "It works within hours. The store has to be emptied, scrubbed and filled with new rice.", "effects": [ { "kind": "scrip", "amount": -400 } ] } ] },
+        { "text": "Fetch a cat from a settlement", "outcomes": [
+          { "text": "The settlement has eleven, and the crew spends the day repairing a roof for one of them. She has the store to herself by the next morning.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "holdouts", "change": 3 } ] } ] },
+        { "text": "Leave them to it", "outcomes": [
+          { "text": "They move out by themselves. The farm down the road has just brought in its grain." },
+          { "text": "They get to the cables of the crane in the unit bay, and it drops what it was holding.", "effects": [ { "kind": "damage", "hull": 0.08 } ] } ] }
+      ]
+    },
+    {
+      "id": "warm-crate", "title": "Warm Crate", "with": "hive-broker",
+      "at": ["travel", "arrival", "waiting"], "weight": 2,
+      "text": [
+        "A drone puts a crate down on the deck and plays a message. The HIVE Broker will pay us to keep it on board until this evening and not open it. The crate is warm.",
+        { "when": { "employer": "hive-broker" }, "text": "A drone puts a crate down on the deck and plays a message. The HIVE Broker has another small job for us, on top of the one we're on: keep this on board until the evening and don't open it. The crate is warm." }
+      ],
+      "choices": [
+        { "text": "Keep it closed until evening", "outcomes": [
+          { "weight": 3, "text": "The drone is back at dusk. It weighs the crate and leaves the money on the deck.",
+            "effects": [ { "kind": "scrip", "amount": 1200 }, { "kind": "standing", "faction": "hive-broker", "change": 1 } ] },
+          { "weight": 2, "text": "Around four it opens by itself, and what was inside goes through half the unit bay before the crew has it over the side. The drone still leaves the money.",
+            "effects": [ { "kind": "scrip", "amount": 1200 }, { "kind": "damage", "hull": 0.2 } ] } ] },
+        { "text": "Open it", "outcomes": [
+          { "text": "Under a layer of warm sand there are two machine guns. The drone comes back, weighs what's left and flies off with it.",
+            "effects": [ { "kind": "stock", "item": "b6583316-5def-4a66-820a-3666f0d4ed30", "count": 2 }, { "kind": "standing", "faction": "hive-broker", "change": -4 }, { "kind": "flag", "set": "opened-crate" } ] },
+          { "text": "It's an incubator with forty eggs in it. They're chicken eggs, and they're cold by the time the drone comes back.",
+            "effects": [ { "kind": "standing", "faction": "hive-broker", "change": -4 }, { "kind": "flag", "set": "opened-crate" } ] } ] },
+        { "text": "Send the drone away with it", "outcomes": [
+          { "text": "The drone plays the message once more, a bit louder, and then picks up the crate." } ] }
+      ]
+    },
+    {
+      "id": "three-drones", "title": "Three Drones", "with": "hive-broker",
+      "at": ["travel", "arrival", "waiting"], "weight": 5,
+      "when": { "flags": "opened-crate" },
+      "text": [
+        "Three drones have landed on the deck, and the one in the middle plays a message. We once opened a crate that belonged to the HIVE Broker. The Broker wants 1,500 Scrip for it, or the crate as it was."
+      ],
+      "choices": [
+        { "text": "Pay the 1,500", "when": { "scrip": { "min": 1500 } }, "outcomes": [
+          { "text": "The drone thanks us in the voice of somebody who sells tyres. All three take off.",
+            "effects": [ { "kind": "scrip", "amount": -1500 }, { "kind": "standing", "faction": "hive-broker", "change": 4 }, { "kind": "flag", "clear": "opened-crate" } ] } ] },
+        { "text": "Nail up a crate of old spanners", "outcomes": [
+          { "weight": 2, "text": "They weigh it, turn it round once and carry it off between them.", "effects": [ { "kind": "flag", "clear": "opened-crate" } ] },
+          { "text": "They get it as high as the mast and let go of it. It misses the cook.",
+            "effects": [ { "kind": "standing", "faction": "hive-broker", "change": -3 }, { "kind": "flag", "clear": "opened-crate" } ] } ] },
+        { "text": "Shoot them down", "outcomes": [
+          { "text": "Two get away. The third had a machine gun under it that only needs cleaning.",
+            "effects": [ { "kind": "stock", "item": "b6583316-5def-4a66-820a-3666f0d4ed30", "count": 1 }, { "kind": "standing", "faction": "hive-broker", "change": -6 }, { "kind": "flag", "clear": "opened-crate" } ] } ] }
+      ]
+    },
+    {
+      "id": "free-boots", "title": "Free Boots", "with": "coalition",
+      "at": ["arrival", "waiting"], "weight": 5,
+      "when": { "holder": "coalition" },
+      "text": [
+        "The Coalition has captured a warehouse full of UEE army boots and is giving them away all over the {sector} area. Everybody gets one pair, after the speech."
+      ],
+      "choices": [
+        { "text": "Listen to the speech", "outcomes": [
+          { "text": "It lasts an hour and ten minutes. The whole crew gets boots, and somebody takes a photograph with the walker in it.",
+            "effects": [ { "kind": "standing", "faction": "coalition", "change": 3 }, { "kind": "standing", "faction": "uee", "change": -2 }, { "kind": "flag", "set": "took-boots" } ] } ] },
+        { "text": "Queue three times and sell the spares", "outcomes": [
+          { "text": "The next village buys every pair we don't need. The Coalition was going to give them out there tomorrow.",
+            "effects": [ { "kind": "scrip", "amount": 700 }, { "kind": "standing", "faction": "coalition", "change": -3 }, { "kind": "flag", "set": "took-boots" } ] } ] },
+        { "text": "Walk past", "outcomes": [ { "text": "The loudspeakers can be heard for another three kilometres." } ] }
+      ]
+    },
+    {
+      "id": "army-boots", "title": "Army Boots", "with": "uee",
+      "at": ["travel", "arrival", "waiting"], "weight": 6,
+      "when": { "flags": "took-boots", "holder": "uee", "water": "no" },
+      "text": [
+        "A UEE patrol wants to look round the walker. The sergeant hasn't got further than the ladder, where the crew's boots are drying. They're UEE army boots, all in a row, and all new."
+      ],
+      "choices": [
+        { "text": "Say they were a gift", "outcomes": [
+          { "text": "The sergeant asks who from. Then the rest of the patrol comes up and looks under every bunk.",
+            "effects": [ { "kind": "standing", "faction": "uee", "change": -3 }, { "kind": "flag", "clear": "took-boots" } ] },
+          { "text": "The sergeant bought a pair at a market last month and would like to know if they stretch.", "effects": [ { "kind": "flag", "clear": "took-boots" } ] } ] },
+        { "text": "Give them back and buy new ones", "when": { "scrip": { "min": 600 } }, "outcomes": [
+          { "text": "The patrol leaves with a sack of boots. The crew goes shopping in socks.",
+            "effects": [ { "kind": "scrip", "amount": -600 }, { "kind": "standing", "faction": "uee", "change": 2 }, { "kind": "flag", "clear": "took-boots" } ] } ] },
+        { "text": "Offer to help at their post", "outcomes": [
+          { "text": "Their barrier has been stuck open since the spring. The crew works on it all day and is the first to be stopped at it.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "uee", "change": 4 }, { "kind": "flag", "clear": "took-boots" } ] } ] }
+      ]
+    },
+    {
+      "id": "militia-exercise", "title": "Enemy Wanted", "with": "militia",
+      "at": ["arrival", "waiting"], "weight": 3,
+      "when": { "holder": "militia", "contested": "no", "standing": { "militia": { "min": -19 } } },
+      "text": [
+        "The Militia is holding an exercise a few hills away, and the unit that was going to be the enemy has the flu. An officer has come over to ask if we'd do it."
+      ],
+      "choices": [
+        { "text": "Lose the way they planned it", "outcomes": [
+          { "text": "The walker is captured at four in the afternoon, as the plan says, and there's soup for both sides afterwards.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "militia", "change": 5 }, { "kind": "flag", "set": "played-enemy" } ] } ] },
+        { "text": "Try to win", "outcomes": [
+          { "text": "We've taken their headquarters by nine in the morning. The officers get out a map and ask to be shown how.",
+            "effects": [ { "kind": "standing", "faction": "militia", "change": 4 }, { "kind": "flag", "set": "played-enemy" } ] },
+          { "text": "We've taken their headquarters by nine in the morning, with a general in it who had come to watch.",
+            "effects": [ { "kind": "standing", "faction": "militia", "change": -2 }, { "kind": "flag", "set": "played-enemy" } ] } ] },
+        { "text": "Do it for a fee", "outcomes": [
+          { "text": "They pay in advance. The exercise runs until dark, and one of the practice shells that hit the unit bay wasn't a practice shell.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "scrip", "amount": 1500 }, { "kind": "damage", "hull": 0.1 }, { "kind": "flag", "set": "played-enemy" } ] } ] }
+      ]
+    }
+  ]
+}

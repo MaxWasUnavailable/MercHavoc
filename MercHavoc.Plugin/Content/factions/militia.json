@@ -1,7 +1,21 @@
 // A faction that hires the outfit and fields player-catalogue variants. See hive-industrial.json for the format.
 {
   "schemaVersion": 1,
-  "id": "militia", "name": "Planetary Militia", "short": "the Militia", "kind": "military", "drawsModdedUnits": true, "vehicleDamage": { "5": 0.07, "8": 0.14 }, "fightingDistance": 36,
+  "id": "militia", "name": "Planetary Militia", "short": "the Militia", "kind": "military", "holds": "militia", "drawsModdedUnits": true, "vehicleDamage": { "5": 0.07, "8": 0.14 }, "fightingDistance": 36,
+  "colour": "#1B3F8C", "stripe": "#2A62D8",
+  "emblem": [
+    "###########",
+    "###########",
+    "#####.#####",
+    "####...####",
+    "###..#..###",
+    "##..###..##",
+    "##.#####.##",
+    ".#########.",
+    "..#######..",
+    "...#####...",
+    ".....#....."
+  ],
   "employment": { "payMultiplier": 1.0, "standingGain": 3 },
   "market": {
     "exclusiveFromTier": 3,

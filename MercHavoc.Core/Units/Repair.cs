@@ -14,8 +14,9 @@ namespace MercHavoc.Core.Units;
 /// <param name="HullCost">Scrip to restore the hull from nothing to full condition; a damaged hull costs its share of it.</param>
 /// <param name="HullDays">Days to restore the hull from nothing; a damaged hull takes its share of them, at least one.</param>
 /// <param name="LockedItemShare">The share of its price a locked item on a destroyed section costs to restore.</param>
+/// <param name="Factor">The factor on every cost where the repair is done.</param>
 public sealed record RepairRates(int SectionCost, int ArmorCost, int DamagedSectionDays, int DestroyedSectionDays, int HullCost, int HullDays,
-    double LockedItemShare = 0);
+    double LockedItemShare = 0, double Factor = 1);
 
 /// <summary>One part of a repair: a section or the hull, with its cost and days.</summary>
 public sealed record RepairLine(string Part, int Cost, int Days);
@@ -35,6 +36,9 @@ public sealed record RepairQuote(IReadOnlyList<RepairLine> Lines)
     /// <summary>True if the unit has nothing to repair.</summary>
     public bool IsEmpty => Lines.Count == 0;
 
+    /// <summary>Whether <paramref name="unit" /> has anything to repair.</summary>
+    public static bool IsNeeded(UnitInstance unit) => unit.Condition < 1 || unit.Wrecked || unit.Sections.Any(s => s.Structure < 1 || s.Armor < 1);
+
     /// <summary>
     ///     The repair of <paramref name="unit" /> at <paramref name="rates" />: each damaged or destroyed section, and the
     ///     hull if its condition is below full or the unit is a wreck. A destroyed section's line includes restoring the
@@ -43,7 +47,7 @@ public sealed record RepairQuote(IReadOnlyList<RepairLine> Lines)
     /// </summary>
     public static RepairQuote For(UnitInstance unit, RepairRates rates, Func<string, int>? itemPrice = null)
     {
-        var factor = TraitRules.Factor(unit.Changes.Traits, TraitEffectKind.RepairCost);
+        var factor = rates.Factor * TraitRules.Factor(unit.Changes.Traits, TraitEffectKind.RepairCost);
         var lines = unit.Sections
             .Where(s => s.Structure < 1 || s.Armor < 1)
             .Select(s => new RepairLine(s.Section,

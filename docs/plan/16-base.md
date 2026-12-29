@@ -179,14 +179,14 @@ No squad size: a force is bought from `budget` (70 + 20 per difficulty above 1),
 
 | Difficulty | Pay | Days | Start units (10th to 90th percentile) | Start threat | Reinforcements, all firings |
 |---|---|---|---|---|---|
-| 1 | 5,100 | 2.1 | 4.3 (3 to 6) | 43 | 4.0 units, threat 34 |
-| 2 | 8,400 | 2.9 | 5.0 (3 to 7) | 54 | 5.6, 53 |
-| 3 | 10,500 | 3.3 | 6.1 (3 to 9) | 68 | 5.8, 65 |
-| 4 | 12,800 | 3.6 | 6.5 (3 to 11) | 83 | 8.1, 126 |
-| 5 | 14,800 | 3.8 | 6.9 (3 to 12) | 95 | 8.6, 149 |
-| 6 | 16,700 | 3.8 | 7.2 (3 to 12) | 106 | 9.6, 174 |
+| 1 | 5,100 | 1.1 | 4.3 (3 to 6) | 43 | 4.0 units, threat 34 |
+| 2 | 8,400 | 1.9 | 5.0 (3 to 7) | 54 | 5.6, 53 |
+| 3 | 10,500 | 2.3 | 6.1 (3 to 9) | 68 | 5.8, 65 |
+| 4 | 12,800 | 2.6 | 6.5 (3 to 11) | 83 | 8.1, 126 |
+| 5 | 14,800 | 2.8 | 6.9 (3 to 12) | 95 | 8.6, 149 |
+| 6 | 16,700 | 2.8 | 7.2 (3 to 12) | 106 | 9.6, 174 |
 
-The average contract pays 6,700 in 2.4 days at ceiling 2, 8,600 at 3, 9,800 at 4, 11,800 at 5 and 13,600 in 3.5 days at 6.
+The average contract pays 6,700 in 1.4 days at ceiling 2, 8,600 at 3, 9,800 at 4, 11,800 at 5 and 13,600 in 2.5 days at 6. The days are the work alone, without the trip ([17](17-strategic-map.md)).
 
 ### Starting with a squad of 2
 Both scenarios start with two units, so the limit costs nothing at founding. It binds with the third unit, which 8,500 Scrip buys on day 1. Ceiling 3 comes after two completed contracts at the ceiling and 4 after four, so the third catapult has to be within reach there: a start at difficulty 3 has half as much threat again as one at difficulty 1.
@@ -201,10 +201,10 @@ Two units back from a contract wait one after the other. Waiting costs nothing b
 | 45%, and a destroyed section | 16 | 8 |
 | The founding condition of Scraping By | 7 | 5 |
 
-In the second row an outfit at ceiling 2 that never fails does 2.9 contracts a month with one berth against 4.7 with four. The repair days stay as they are, so the second berth is the upgrade that is felt first.
+In the second row an outfit at ceiling 2 that never fails does 2.9 contracts a month with one berth against 4.7 with four, at 2.4 days a contract. The repair days stay as they are, so the second berth is the upgrade that is felt first.
 
 ### The first two months
-*(3,000 seeds per row, on the shipped content and Core's own rules for boards, reputation, repairs, salvage and upkeep; means.)*
+*(3,000 seeds per row, on the shipped content and Core's own rules for boards, reputation, repairs, salvage and upkeep; five offers without trips, contracts a day longer than their work; means. [17](17-strategic-map.md), Simulated, has the same outfit with trips.)*
 
 | Scenario | Start | Contracts in month 1 | Days waited | Funds on day 31, before and after the upkeep | Bankrupt in month 1 / by the end of month 2 | Can pay the second berth in month 1 / 2 |
 |---|---|---|---|---|---|---|

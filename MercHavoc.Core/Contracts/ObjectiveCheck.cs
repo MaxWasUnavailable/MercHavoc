@@ -132,7 +132,7 @@ public abstract class ObjectiveCheck
             { Kind: ObjectiveKind.Destroy } spec => new DestroyCheck(objective.Label, spec.Need),
             { Kind: ObjectiveKind.Recover } spec => new RecoverCheck(objective.Label, spec.DeliverLabel ?? objective.Label, spec.Radius),
             { Kind: ObjectiveKind.Protect, Protect: { } terms } => new ProtectCheck(objective.Label, terms),
-            { Kind: ObjectiveKind.Spare } spec => new SpareCheck(objective.Label, spec.Losses),
+            { Kind: ObjectiveKind.Spare or ObjectiveKind.Allies } spec => new SpareCheck(objective.Label, spec.Losses),
             { Kind: ObjectiveKind.Escort, Escort: { } terms } => new EscortCheck(objective.Label, terms),
             { Kind: ObjectiveKind.Rest, Rest: { } terms } => new RestCheck(objective.Label, terms),
             { Kind: ObjectiveKind.Work } spec => new WorkCheck(objective.Label, spec.Sites, spec.Seconds,

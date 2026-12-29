@@ -11,7 +11,8 @@ namespace MercHavoc.Core.Economy;
 ///     A parsed market content file: JSON with a <c>schemaVersion</c>, the Scrip value of each research resource
 ///     (<c>resourceValues</c>), a price factor per kind of item (<c>kindFactors</c>: vehicle, equipment, module), the
 ///     rounding step (<c>roundTo</c>), the share of the price the market pays (<c>sellFraction</c>), fixed <c>prices</c>
-///     per item, the share of its chassis's price a full set of chassis pieces costs (<c>pieceSetFactor</c>) and the
+///     per item, the share of its chassis's price a full set of chassis pieces costs (<c>pieceSetFactor</c>), what
+///     differs by sector (<c>sectors</c>, <see cref="SectorMarketRules" />) and the
 ///     <c>stock</c> rules (<see cref="StockRules" />). Comments are allowed and unknown fields are errors, so a misspelt
 ///     field doesn't silently fall back to a default.
 /// </summary>
@@ -40,9 +41,10 @@ public sealed class MarketFile
 
     /// <summary>
     ///     Parses a market file. Problems are reported in <see cref="Errors" />, never thrown. Besides each value's range,
-    ///     the file must close the loops between buying and selling: the faction discount leaves a price at or above what
-    ///     the market pays (<c>discount</c> at most 1 - <c>sellFraction</c>), and a full set of pieces costs at least what
-    ///     the market pays for the unit they assemble (<c>pieceSetFactor</c> at least <c>sellFraction</c>).
+    ///     the file must close the loops between buying and selling: the faction's and the holder's discount each leave a price
+    ///     at or above the most any market pays (at most 1 - <c>sellFraction</c> times <c>contestedWeapons</c>), and a full
+    ///     set of pieces costs at least what the market pays for the unit they assemble, at the holder's discount too
+    ///     (<c>pieceSetFactor</c> at least <c>sellFraction</c> / (1 - <c>holderDiscount</c>)).
     /// </summary>
     public static MarketFile Parse(string json)
     {
@@ -81,23 +83,40 @@ public sealed class MarketFile
         var sellFractionValid = file.SellFraction is >= 0 and <= 1;
         if (!sellFractionValid)
             errors.Add("sellFraction must be between 0 and 1");
-        else if (file.PieceSetFactor < file.SellFraction)
-            errors.Add($"pieceSetFactor must be at least sellFraction ({file.SellFraction.ToString(CultureInfo.InvariantCulture)})");
+        var sectors = file.Sectors ?? new SectorsDto();
+        if (sectors.HolderWeight < 0)
+            errors.Add("sectors.holderWeight can't be negative");
+        if (sectors.ContestedWeapons < 1 || sectors.ContestedRepairs < 1)
+            errors.Add("sectors.contestedWeapons and contestedRepairs must be at least 1");
+        var mostPaid = sellFractionValid ? file.SellFraction * Math.Max(1, sectors.ContestedWeapons) : 0;
+        CheckDiscount("sectors.holderDiscount", sectors.HolderDiscount, mostPaid, errors);
+        if (sellFractionValid && sectors.HolderDiscount < 1 && file.PieceSetFactor * (1 - sectors.HolderDiscount) < file.SellFraction)
+            errors.Add("pieceSetFactor, less sectors.holderDiscount, must be at least sellFraction " +
+                       $"({file.SellFraction.ToString(CultureInfo.InvariantCulture)})");
         var prices = file.Prices ?? new Dictionary<string, int>();
         errors.AddRange(prices.Where(price => price.Value < 0).Select(price => $"prices '{price.Key}' can't be negative"));
 
-        var stock = file.Stock == null ? null : ParseStock(file.Stock, sellFractionValid ? file.SellFraction : 0, errors);
+        var stock = file.Stock == null ? null : ParseStock(file.Stock, mostPaid, errors);
         if (file.Stock == null)
             errors.Add("stock is missing");
 
         return errors.Count > 0
             ? new MarketFile(null, null, errors)
-            : new MarketFile(new PricingRules(values, factors, file.RoundTo, file.SellFraction, prices, file.PieceSetFactor), stock, []);
+            : new MarketFile(new PricingRules(values, factors, file.RoundTo, file.SellFraction, prices, file.PieceSetFactor)
+            {
+                Sectors = new SectorMarketRules(sectors.HolderWeight, sectors.HolderDiscount, sectors.ContestedWeapons, sectors.ContestedRepairs)
+            }, stock, []);
     }
 
-    private static StockRules ParseStock(StockDto dto, double sellFraction, List<string> errors)
+    // A discount leaves at least mostPaid, the largest share of its price any market pays for something.
+    private static void CheckDiscount(string path, double discount, double mostPaid, List<string> errors)
     {
+        if (discount < 0 || discount > 1 - mostPaid)
+            errors.Add($"{path} must be from 0 to 1 - sellFraction x sectors.contestedWeapons ({(1 - mostPaid).ToString("0.###", CultureInfo.InvariantCulture)})");
+    }
 
+    private static StockRules ParseStock(StockDto dto, double mostPaid, List<string> errors)
+    {
         var slotsDto = dto.Slots ?? new SlotsDto();
         var slots = new Dictionary<ListingKind, int>
         {
@@ -155,8 +174,7 @@ public sealed class MarketFile
         var faction = dto.FactionStock ?? new FactionStockDto();
         if (faction.Slots < 0)
             errors.Add("stock.factionStock.slots can't be negative");
-        if (faction.Discount < 0 || faction.Discount > 1 - sellFraction)
-            errors.Add($"stock.factionStock.discount must be from 0 to 1 - sellFraction ({(1 - sellFraction).ToString(CultureInfo.InvariantCulture)})");
+        CheckDiscount("stock.factionStock.discount", faction.Discount, mostPaid, errors);
         if (faction.ExclusiveWeight < 0)
             errors.Add("stock.factionStock.exclusiveWeight can't be negative");
 
@@ -205,6 +223,15 @@ public sealed class MarketFile
         public Dictionary<string, int>? Prices { get; set; }
         public StockDto? Stock { get; set; }
         public double PieceSetFactor { get; set; }
+        public SectorsDto? Sectors { get; set; }
+    }
+
+    private sealed class SectorsDto
+    {
+        public double HolderWeight { get; set; } = SectorMarketRules.None.HolderWeight;
+        public double HolderDiscount { get; set; } = SectorMarketRules.None.HolderDiscount;
+        public double ContestedWeapons { get; set; } = SectorMarketRules.None.ContestedWeapons;
+        public double ContestedRepairs { get; set; } = SectorMarketRules.None.ContestedRepairs;
     }
 
     private sealed class StockDto

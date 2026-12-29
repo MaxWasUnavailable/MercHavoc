@@ -6,6 +6,7 @@ using AI.Commanding;
 using Cinemachine;
 using Destructible;
 using FunkyCode;
+using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Maps;
 using Pathfinding;
@@ -25,16 +26,26 @@ namespace MercHavoc.Plugin.Maps;
 internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHandler mission)
 {
     // What draws the old map on the shell's kept ground.
-    private static readonly Regex GroundMarks = new("^(Paths?|Stamps?|Sprite Shapes|GritShapes?|Rocks?|RockShapes|CliffTrees?|TreeShapes?|Folliage)$");
+    private static readonly Regex GroundMarks = new("^(Paths?|Stamps?|Sprite Shapes|GritShapes?|Rocks?|RockShapes|CliffTrees?|TreeShapes?|Folliage|HighWay)$");
 
     // The least way of a collection's drones.
     private const float DroneFlight = 60f;
+
+    // How far the ground goes on beyond the map's edge, as far as the rocks that close a map off reach, and how far the dark
+    // beyond it.
+    private const float OpenEdge = 10f;
+    private const float Dark = 1000f;
+
+    private static Sprite? _square;
 
     // The mission's objectives whose targets the layout places.
     private readonly IReadOnlyList<MissionObjective> _objectives =
         mission._objectives.Where(o => o != null && o.MissionObjectiveData != null && layout.Targets.ContainsKey(o.MissionObjectiveData.name)).ToList();
 
     private readonly Transform _root = new GameObject("MercHavoc map").transform;
+
+    // The shell's own houses that stand for pieces of the layout.
+    private readonly Dictionary<MapPiece, GameObject> _moved = new();
 
     /// <summary>What the layout names that the shell lacks or no unit is imported for, and the objectives it has too few places for.</summary>
     public IEnumerable<string> Missing() =>
@@ -43,10 +54,12 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             .Concat(layout.Buildings.SelectMany(b => b.Tiles()).Distinct().Where(n => shell.Tile(n) == null).Select(n => $"tile '{n}'"))
             .Concat(layout.Rocks.Count > 0 && shell.Rock == null ? ["a rock"] : [])
             .Concat(layout.Imports.Keys.Where(n => PieceImports.Find(n) == null).Select(n => $"unit '{n}'"))
+            .Concat(UnitWrecks.Missing(layout))
+            .Concat(GroundLamps.Missing(layout))
             .Concat(_objectives.Where(o => TargetsOf(o).Count > PlacesOf(o).Count).Select(o => $"places for the targets of '{o.MissionObjectiveData.name}'"));
 
     /// <summary>
-    ///     Builds the terrain: size, rocks, ground lines, pieces, painted buildings and emplacements, but for those in the places
+    ///     Builds the terrain: size, rocks, water, ground lines, pieces, painted buildings, wrecks, lamps and emplacements, but for those in the places
     ///     of <paramref name="guns" /> that work.
     /// </summary>
     public void BuildTerrain(IReadOnlyCollection<ContractSite> guns)
@@ -61,17 +74,30 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
                 polygon.SetPath(0, Enumerable.Range(0, shape.spline.GetPointCount()).Select(i => (Vector2)shape.spline.GetPosition(i)).ToArray());
         }
 
+        if (shell.Rock != null)
+            Surround(shell.Rock.GetComponent<SpriteShapeRenderer>());
+
+        if (layout.Water.Count > 0)
+        {
+            var surface = new WaterSurface();
+            foreach (var water in layout.Water)
+                surface.Build(water, _root, layout.Width, layout.Height);
+        }
+
         foreach (var line in layout.Lines)
             Draw(shell.Line(line.Name)!, line.Id, line.Points, line.Closed ? 0 : 1, line.Closed, line.Width);
-        foreach (var piece in layout.Pieces)
-            Place(shell.Find(piece.Name)!, piece);
-        foreach (var building in layout.Buildings)
+        var pieces = layout.Pieces.Select(p => Place(shell.Find(p.Name)!, p)).ToList();
+        Pave(layout.Buildings.Where(b => b.Template == MapShell.Ground).ToList());
+        foreach (var building in layout.Buildings.Where(b => b.Template != MapShell.Ground))
             Paint(shell.Find(building.Template)!, building);
         foreach (var gun in layout.Guns.Where(g => !guns.Any(w => Numerics.Vector2.Distance(g.At(), new Numerics.Vector2((float)w.X, (float)w.Y)) < MapPicture.GunSize)))
             Stand(PieceImports.Find(gun.Name)!, gun);
+        var lamps = layout.Lamps.Select(l => GroundLamps.Build(l, _root));
+        UnitWrecks.CoverBulbs(layout.Wrecks.Select(w => UnitWrecks.Build(w, _root)).ToList(), pieces.Concat(lamps).ToList());
 
-        // The game rebuilds destructible tilemaps' composites only after damage.
-        foreach (var composite in _root.GetComponentsInChildren<CompositeCollider2D>())
+        // The game rebuilds destructible tilemaps' composites only after damage. What was moved has them already.
+        var moved = new HashSet<Transform>(_moved.Values.Select(m => m.transform));
+        foreach (var composite in _root.Cast<Transform>().Where(t => !moved.Contains(t)).SelectMany(t => t.GetComponentsInChildren<CompositeCollider2D>()))
             composite.GenerateGeometry();
     }
 
@@ -152,14 +178,25 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             .Concat(mission._missionObjects ?? []).Where(o => o != null && o.transform.IsChildOf(shell.Root)).Select(o => o.transform).Distinct().ToList();
         foreach (var outermost in kept.Where(k => !kept.Any(other => other != k && k.IsChildOf(other))).ToList())
             outermost.SetParent(_root, true);
+        foreach (var piece in layout.Pieces.Distinct())
+            if (shell.Take(piece.Name) is { } house && house != null)
+            {
+                house.SetParent(_root, true);
+                _moved[piece] = house.gameObject;
+            }
 
         foreach (var group in shell.Root.Cast<Transform>().ToList())
             if (!ShellPieces.IsKept(group))
                 group.gameObject.SetActive(false);
             else
-                foreach (var mark in group.GetComponentsInChildren<Transform>(true).Where(t => GroundMarks.IsMatch(t.name)).ToList())
+                foreach (var mark in group.GetComponentsInChildren<Transform>(true).Where(t => GroundMarks.IsMatch(t.name) || (layout.ClearGround && IsPainted(t))).ToList())
                     mark.gameObject.SetActive(false);
+        foreach (var loose in shell.Loose)
+            loose.SetActive(false);
     }
+
+    // Whether an object of the ground is painted on its texture, which is a sprite: streets are tilemaps and sprite shapes.
+    private static bool IsPainted(Transform ground) => ground.GetComponent<TilemapRenderer>() != null || ground.GetComponent<SpriteShapeRenderer>() != null;
 
     // Takes the A* grids, the camera's bounds and the map's borders from the shell's size to the layout's.
     private void Resize()
@@ -176,13 +213,37 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         {
             grid.center = new Vector3(layout.Width / 2f, layout.Height / 2f, 0);
             grid.SetDimensions(Mathf.CeilToInt(layout.Width / grid.nodeSize), Mathf.CeilToInt(layout.Height / grid.nodeSize), grid.nodeSize);
+            // The grids close where the water is, as the map is built and wherever they are updated later.
+            if (layout.Water.Count > 0)
+                grid.collision.mask |= 1 << MapLayers.Water;
         }
 
         foreach (var border in shell.Root.Cast<Transform>().Where(ShellPieces.IsKept).SelectMany(g => g.GetComponentsInChildren<Transform>()).Where(t => t.name.StartsWith("MapBorder -", StringComparison.Ordinal)))
-            if (border.name.EndsWith("East", StringComparison.OrdinalIgnoreCase))
+            if (border.name.StartsWith("MapBorder - East", StringComparison.OrdinalIgnoreCase))
                 border.position += Vector3.right * (layout.Width - old.x);
-            else if (border.name.EndsWith("North", StringComparison.OrdinalIgnoreCase))
+            else if (border.name.StartsWith("MapBorder - North", StringComparison.OrdinalIgnoreCase))
                 border.position += Vector3.up * (layout.Height - old.y);
+    }
+
+    // Covers the shell's ground around the map with black, drawn where the rocks are.
+    private void Surround(Renderer rock)
+    {
+        if (_square == null)
+            _square = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), Vector2.zero, 1);
+        float width = layout.Width + 2 * OpenEdge, height = layout.Height + 2 * OpenEdge;
+        foreach (var side in new Rect[]
+                 {
+                     new(-Dark, -Dark, width + 2 * Dark, Dark), new(-Dark, height, width + 2 * Dark, Dark),
+                     new(-Dark, 0, Dark, height), new(width, 0, Dark, height)
+                 })
+        {
+            var cover = new GameObject("Beyond the map").AddComponent<SpriteRenderer>();
+            cover.transform.SetParent(_root);
+            cover.transform.position = side.position - Vector2.one * OpenEdge;
+            cover.transform.localScale = new Vector3(side.width, side.height, 1);
+            (cover.sprite, cover.color) = (_square, Color.black);
+            (cover.sortingLayerID, cover.sortingOrder) = (rock.sortingLayerID, rock.sortingOrder);
+        }
     }
 
     private SpriteShapeController Draw(GameObject template, string id, IReadOnlyList<Numerics.Vector2> outline, float round, bool closed, float? width)
@@ -225,14 +286,43 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         return shape;
     }
 
-    private void Place(ShellPieces.Piece template, MapPiece piece)
+    private GameObject Place(ShellPieces.Piece template, MapPiece piece)
     {
         var rotation = Quaternion.Euler(0, 0, piece.Rotation);
         var at = new Vector3(piece.X, piece.Y) - rotation * template.Centre * piece.Scale;
-        var copy = Object.Instantiate(template.Source, at, rotation, _root);
-        copy.name = piece.Id.Length > 0 ? piece.Id : piece.Name;
-        copy.transform.localScale = template.Source.transform.lossyScale * piece.Scale;
-        copy.SetActive(true);
+        if (_moved.TryGetValue(piece, out var placed))
+        {
+            placed.transform.SetPositionAndRotation(at, rotation);
+            Settle(placed);
+        }
+        else
+            placed = Object.Instantiate(template.Source, at, rotation, _root);
+        placed.name = piece.Id.Length > 0 ? piece.Id : piece.Name;
+        placed.transform.localScale = template.Source.transform.lossyScale * piece.Scale;
+        placed.SetActive(true);
+        return placed;
+    }
+
+    // An obstacle that finds itself away from where it was switched on updates the graphs by itself from then on.
+    private static void Settle(GameObject moved)
+    {
+        foreach (var obstacle in moved.GetComponentsInChildren<DynamicObstaclePathfindingUpdater>(true))
+            obstacle._startPosition = obstacle.transform.position;
+    }
+
+    // Paints the shell's own ground anew, each floor over those before it.
+    private void Pave(IReadOnlyList<MapBuilding> floors)
+    {
+        if (floors.Count == 0)
+            return;
+        var ground = shell.Ground!;
+        var cells = new Dictionary<Vector3Int, TileBase>();
+        foreach (var floor in floors)
+        foreach (var (x, y, tile) in floor.Paved(ground.layoutGrid.cellSize.x))
+            cells[new Vector3Int(x, y)] = shell.Tile(tile)!;
+        ground.ClearAllTiles();
+        ground.SetTiles(cells.Keys.ToArray(), cells.Values.ToArray());
+        ground.gameObject.SetActive(true);
     }
 
     // A copy of the template with its tilemaps painted anew.
@@ -276,6 +366,9 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
                 child.gameObject.SetActive(false);
         foreach (var sprite in copy.GetComponentsInChildren<SpriteRenderer>(true))
             sprite.gameObject.SetActive(false);
+        // Some templates draw their floor with a sprite shape.
+        foreach (var shape in copy.GetComponentsInChildren<SpriteShapeRenderer>(true))
+            shape.gameObject.SetActive(false);
         foreach (var update in copy.GetComponentsInChildren<GraphUpdateScene>(true))
             update.points = [Vector3.zero, new Vector3(extent.x, 0), extent, new Vector3(0, extent.y)];
 
@@ -290,7 +383,7 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         body.SetParent(_root);
         body.position = new Vector2(gun.X, gun.Y);
         body.gameObject.AddComponent<BoxCollider2D>().size = Vector2.one * MapPicture.GunSize;
-        foreach (var source in unit.GetComponentsInChildren<SpriteRenderer>(true).Where(s => s.enabled && s.sprite != null && IsOn(s.transform, unit.transform)))
+        foreach (var source in unit.GetComponentsInChildren<SpriteRenderer>(true).Where(s => s.enabled && s.sprite != null && UnitWrecks.IsOn(s.transform, unit.transform)))
         {
             var sprite = new GameObject(source.name).AddComponent<SpriteRenderer>();
             sprite.transform.SetParent(body);
@@ -303,15 +396,6 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         }
 
         body.rotation = Quaternion.Euler(0, 0, gun.Rotation);
-    }
-
-    // Whether an object is switched on within its unit, which is itself kept switched off.
-    private static bool IsOn(Transform t, Transform unit)
-    {
-        for (; t != null && t != unit; t = t.parent)
-            if (!t.gameObject.activeSelf)
-                return false;
-        return true;
     }
 
     private void SetSectors()
@@ -379,9 +463,7 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         var unit = UnitOf(target.Target);
         var moved = unit != null ? unit.transform : target is DroneCollectTarget ? target.transform : target.Target.transform;
         moved.SetPositionAndRotation(at, Quaternion.Euler(0, 0, place.Rotation));
-        // An obstacle that finds itself away from where it was switched on updates the graphs by itself from then on.
-        foreach (var obstacle in moved.GetComponentsInChildren<DynamicObstaclePathfindingUpdater>(true))
-            obstacle._startPosition = obstacle.transform.position;
+        Settle(moved.gameObject);
         if (target is not DroneCollectTarget collection)
             return;
         collection._droneSpawnPoint.position = collection._droneExitPoint.position = layout.Sectors.SelectMany(s => s.Spawn).Concat(layout.Exits)

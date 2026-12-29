@@ -92,7 +92,7 @@ internal sealed class DestroyTarget : ContractTarget
 
     private IReadOnlyList<EnemyUnit> Pick(IReadOnlyList<EnemyUnit> living)
     {
-        var squad = AiVehicles.OnSide(UnitSide.Player).Where(v => !v.IsDestroyed && !v.IsStoodDown).Select(v => v.Position).ToList();
+        var squad = AiVehicles.OnSide(UnitSide.Player).Where(v => !v.IsDestroyed && !v.IsStoodDown && !AllyGroup.Has(v)).Select(v => v.Position).ToList();
         if (PlayerUnit.Position() is { } player)
             squad.Add(player);
         var marked = _pick.Update(living.Select(u => new MarkedUnit(u.Id, ScenePlaces.ToVector(u.Position))), squad.Select(p => ScenePlaces.ToVector(p)).ToList(), InSight);

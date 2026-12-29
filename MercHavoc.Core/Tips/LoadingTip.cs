@@ -9,7 +9,7 @@ namespace MercHavoc.Core.Tips;
 /// <param name="GameTip">The asset name of one of the game's tips; null for a text of the mod's own.</param>
 /// <param name="When">The contracts whose mission it can show before; without conditions, it can show on every load.</param>
 /// <param name="Weight">Its weight in the draw, at least 1.</param>
-public sealed record LoadingTip(string? Text, string? GameTip, BriefingCondition When, int Weight)
+public sealed record LoadingTip(string? Text, string? GameTip, FactCondition When, int Weight)
 {
     /// <summary>True if it can show while the mission of <paramref name="contract" /> loads, or on a load without a contract (null).</summary>
     public bool Fits(Contract? contract, ContractContent content) =>

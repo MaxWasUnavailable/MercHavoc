@@ -39,7 +39,7 @@ public static class AiVehicles
     public const string FeatureName = "AI vehicles";
 
     // Terrain and both sides' units: what a spawn spot must be clear of.
-    private const int BlockingMask = (1 << 0) | (1 << UnitSides.PlayerLayer) | (1 << UnitSides.EnemyLayer);
+    private const int BlockingMask = MapLayers.Impassable | (1 << UnitSides.PlayerLayer) | (1 << UnitSides.EnemyLayer);
 
     private static readonly List<AiVehicle> Live = [];
 

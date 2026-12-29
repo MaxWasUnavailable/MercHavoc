@@ -123,7 +123,7 @@ footer{margin-top:56px;font-size:13px;color:var(--muted)}
       <ul><li>Done: squadmates (AI-driven player prefab), lore</li><li>Parked: pilotable enemy prefabs</li></ul>
       <div class="exit">Exit: squadmates under AI control and an employer list.</div></div>
     <div class="phase"><span class="tag">P2 · Depth · in progress</span><h3>World &amp; standing</h3>
-      <ul><li>Done: notoriety and standing with hostility, faction identities, generated forces, weapon and module variants, squadmates with orders and pilots, comms in missions, the market stock with faction stock (D95)</li><li>In progress: mission variety (D75)</li><li>Open: regional markets, world events and news, extracting MercHavoc.Missions</li></ul>
+      <ul><li>Done: notoriety and standing with hostility, faction identities, generated forces, weapon and module variants, squadmates with orders and pilots, comms in missions, the market stock with faction stock (D95), the strategic map with travel, contested sectors, news, encounters and a market by sector</li><li>In progress: mission variety (D75)</li><li>Open: extracting MercHavoc.Missions</li></ul>
       <div class="exit">Exit: contracts and market react to the world and the company.</div></div>
     <div class="phase"><span class="tag">P3 · Crew · partly done</span><h3>Pilots &amp; campaigns</h3>
       <ul><li>Done: pilots with skills, habits and experience</li><li>Open: mini-campaigns</li></ul>
@@ -132,7 +132,7 @@ footer{margin-top:56px;font-size:13px;color:var(--muted)}
       <ul><li>Done: cloned vanilla panels (tabs, top bar, strategic map, item cards, dropdowns)</li><li>Open: gamepad navigation</li></ul>
       <div class="exit">Exit: looks like part of the game.</div></div>
     <div class="phase"><span class="tag">Custom maps · done</span><h3>Custom maps</h3>
-      <ul><li>Done: maps turned by 180° on half the contracts</li><li>Done: three hand-made maps as contracts</li></ul>
+      <ul><li>Done: maps turned by 180° on half the contracts</li><li>Done: nine hand-made maps as contracts</li></ul>
       <div class="exit">Exit: hand-made maps played as ordinary contracts.</div></div>
   </div>
 
@@ -147,7 +147,7 @@ footer{margin-top:56px;font-size:13px;color:var(--muted)}
       <tr><td><a href="03-component-damage.md">03 Component damage</a></td><td><span class="pill L">L</span></td><td>Feasible: arm hitboxes with the game's <code>UnitComponent</code>, pooled HP kept for death; turrets inside the hull outline need hit sharing.</td><td>P1</td></tr>
       <tr><td><a href="04-repair-loss-salvage-assembly.md">04 Repair &amp; loss</a></td><td><span class="pill M">M</span></td><td>Permadeath with recovery roll; N pieces build a stripped chassis.</td><td>P1</td></tr>
       <tr><td><a href="05-contracts.md">05 Contracts</a></td><td><span class="pill M">M</span></td><td>Mutate/restore template <code>MissionData</code>; runtime enemy lists; threat escalates over time.</td><td>P1→P2</td></tr>
-      <tr><td><a href="06-procedural-maps.md">06 Custom &amp; procedural maps</a></td><td><span class="pill S">S</span></td><td>Maps are free-placed rocks, props and small tilemap buildings, all changeable before the scene's first <code>Start</code>; A* rescans in 0.2 to 1.6 s. The tac map is an image asset that has to be redrawn. Half the contracts play their map turned (D59); three maps are hand-made layouts (D84).</td><td>exploratory</td></tr>
+      <tr><td><a href="06-procedural-maps.md">06 Custom &amp; procedural maps</a></td><td><span class="pill S">S</span></td><td>Maps are free-placed rocks, props and small tilemap buildings, all changeable before the scene's first <code>Start</code>; A* rescans in 0.2 to 1.6 s. The tac map is an image asset that has to be redrawn. Half the contracts play their map turned (D59); nine maps are hand-made layouts (D84).</td><td>exploratory</td></tr>
       <tr><td><a href="07-reputation.md">07 Reputation</a></td><td><span class="pill S">S</span></td><td>Notoriety caps the difficulty on offer; standing with each faction decides its offers and its hostility.</td><td>P1→P2</td></tr>
       <tr><td><a href="08-salvage.md">08 Salvage</a></td><td><span class="pill M">M</span></td><td>Machine enemies; player-type enemies drop their real loadout.</td><td>P1</td></tr>
       <tr><td><a href="09-market.md">09 Market</a></td><td><span class="pill S">S</span></td><td>Prices derived from vanilla research costs with overrides in <code>market.json</code>; a weekly stock of basics and offers, faction stock from Favoured, chassis pieces traded.</td><td>P1→P2</td></tr>

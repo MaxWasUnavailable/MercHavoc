@@ -116,6 +116,14 @@ internal sealed class SlotStore(string slotsRoot, ILogger logger)
     /// <summary>Writes <paramref name="document" /> as the slot's document <paramref name="fileName" />, atomically.</summary>
     public void WriteDocument(SlotId id, string fileName, object document) => WriteJson(Path.Combine(SlotPath(id), fileName), document);
 
+    /// <summary>Copies the slot's document <paramref name="fileName" /> beside it, over an earlier copy; returns the copy's file name.</summary>
+    public string KeepCopy(SlotId id, string fileName)
+    {
+        var copy = $"{fileName}.unusable";
+        File.Copy(Path.Combine(SlotPath(id), fileName), Path.Combine(SlotPath(id), copy), true);
+        return copy;
+    }
+
     private string SlotPath(SlotId id) => Path.Combine(slotsRoot, id.Value);
 
     private SlotMetadata ReadMetadata(SlotId id)

@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "templates": [
     {
-      "id": "prototype-retrieval", "name": "Prototype Retrieval", "mission": "SD_Scavenged", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination",
+      "id": "prototype-retrieval", "name": "Prototype Retrieval", "mission": "SD_Scavenged", "map": "Dune Compound", "type": "assassination",
       "native": "hive-industrial", "employers": ["uee", "coalition"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_Scavenged_Ships", "label": "Destroy Ship", "required": false },
@@ -11,21 +11,21 @@
         { "id": "Obj_Scavenged_Elimination", "label": "Elimination", "required": false },
         { "id": "Obj_Scavenged_Boss", "label": "Destroy Prototype", "required": true }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 4, "basePay": 5000,
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 5000,
       "briefing": [
         "{target} has built something new and is trying it out at {map}. {employer.short} {employer:wants|want} it destroyed, and will send someone round for the pieces.",
         "A survey crew got one blurry photograph of a {target} prototype at {map} before it chased them off. {employer.short} {employer:is|are} paying you to go in and destroy it."
       ]
     },
     {
-      "id": "demo-unit", "name": "Wrecking Machine", "mission": "SD_DemoBoss", "region": "Open Dunes", "map": "DEMO Compound", "type": "assassination",
+      "id": "demo-unit", "name": "Wrecking Machine", "mission": "SD_DemoBoss", "map": "DEMO Compound", "type": "assassination",
       "native": "hive-industrial", "employers": ["haulers", "coalition", "militia"], "targets": ["hive-industrial"],
       "objectives": [
         { "id": "Obj_DemoBoss_Boss", "label": "Destroy DEMO Unit", "required": true },
         { "id": "Obj_DemoBoss_Ships", "label": "Destroy Ship", "required": false },
         { "id": "Obj_DemoBoss_Turrets", "label": "Destroy Turret", "required": false }
       ],
-      "difficulty": { "min": 2, "max": 4 }, "days": 3, "basePay": 4500,
+      "difficulty": { "min": 2, "max": 4 }, "days": 2, "basePay": 4500,
       "briefing": [
         "{target} parks a DEMO Unit at {map} between jobs, and its last job was a village. Destroy it before it's sent out again.",
         "{employer.short} lost two depots to the same {target} DEMO Unit. It has gone back to {map}, and they want it scrapped there.",
@@ -33,21 +33,21 @@
       ]
     },
     {
-      "id": "scavenger-hunt", "name": "Scavenger Hunt", "mission": "FW_Guardnt", "region": "Frozen Wastes", "map": "Ice Circle", "type": "assassination",
+      "id": "scavenger-hunt", "name": "Scavenger Hunt", "mission": "FW_Guardnt", "map": "Ice Circle", "type": "assassination",
       "native": "hive-industrial", "employers": ["holdouts", "hive-broker"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_Guardnt_Scavenger1", "label": "Destroy Scavenger", "required": true },
         { "id": "Obj_Guardnt_Scavenger2", "label": "Destroy Scavenger", "required": true },
         { "id": "Obj_Guardnt_Elimination", "label": "Elimination", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 5, "basePay": 5500,
+      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
       "briefing": [
         "{target} Scavengers are picking over the wrecks around {map}, which {employer.short} {employer:was|were} counting on for spare parts. Destroy them before there's nothing left.",
         "There's a whole convoy frozen in at {map}, and {target} has sent Scavengers to cut it up. {employer.short} found it first and {employer:wants|want} them destroyed."
       ]
     },
     {
-      "id": "respite-relief", "name": "Respite Relief", "mission": "FP_Respite", "region": "Fortress Pass", "map": "Respite", "type": "assassination",
+      "id": "respite-relief", "name": "Respite Relief", "mission": "FP_Respite", "map": "Respite", "type": "assassination",
       "native": "hive-industrial", "employers": ["holdouts", "militia"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_Respite__Main_Assassination", "label": "Destroy Scavenger", "required": true },
@@ -57,14 +57,14 @@
         { "id": "Obj_Respite__Secondary_Radar", "label": "Destroy Radar", "required": false },
         { "id": "Obj_Respite__Secondary_SAM", "label": "Destroy SAM", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 5500,
       "briefing": [
         "{target} has had {map} surrounded for nine days, and the people inside are down to boiled grain. Break the siege before they have to open the gates.",
         "The last message out of {map} was a list of everything they've run out of, medicine first. Destroy what {target} has set up around the place so {employer.short} can get supplies in."
       ]
     },
     {
-      "id": "city-gates", "name": "City Gates", "mission": "MC_CityGates", "region": "Megacity", "map": "Grid Gates", "type": "assassination",
+      "id": "city-gates", "name": "City Gates", "mission": "MC_CityGates", "map": "Grid Gates", "type": "assassination",
       "native": "hive-haven", "employers": ["uee", "hive-broker", "coalition"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_CityGates_Artillery", "label": "Destroy Artillery", "required": true },
@@ -73,59 +73,59 @@
         { "id": "Obj_CityGates_Assassination_Warden", "label": "Destroy Warden", "required": true },
         { "id": "Obj_CityGates_Ordnance", "label": "Destroy Ordnance", "required": false }
       ],
-      "difficulty": { "min": 5, "max": 8 }, "days": 5, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 6500,
+      "difficulty": { "min": 5, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 15, "max": 20 }, "basePay": 6500,
       "briefing": [
         "{target} runs the {map} as a checkpoint, with old police machines, and nobody it stopped there has come home. {employer.short} {employer:wants|want} the checkpoint destroyed.",
         "The way into the city goes through the {map}, and {target} has parked heavy police machines across it. {employer.short} {employer:wants|want} the post broken up so the road is open again."
       ]
     },
     {
-      "id": "foreman-hit", "name": "Foreman Hit", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination", "recipe": "assassination-leader",
+      "id": "foreman-hit", "name": "Foreman Hit", "mission": "SD_CompoundCombat", "map": "Dune Compound", "type": "assassination", "recipe": "assassination-leader",
       "native": "hive-industrial", "employers": ["coalition", "hive-broker"], "targets": ["hive-industrial"],
       "objectives": [
         { "id": "Obj_CompoundCombat_Artillery", "label": "Destroy Artillery", "required": false },
         { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false },
         { "id": "foreman", "kind": "destroy", "label": "Assassinate the Foreman", "tag": "leader", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000, "maxSquadmates": 1,
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000, "maxSquadmates": 1,
       "briefing": [
         "Everything built at {map} goes through one {target} foreman. Destroy it, and take one squadmate at most, because {employer.short} {employer:doesn't|don't} want you noticed on the way in.",
         "{target} put a new foreman in charge of {map}, and output has doubled since. {employer.short} {employer:wants|want} it destroyed by a small team, before anyone can send for help."
       ]
     },
     {
-      "id": "outpost-scavenger", "name": "Outpost Squatter", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "assassination", "recipe": "dug-in",
+      "id": "outpost-scavenger", "name": "Outpost Squatter", "mission": "OS_MilitiaOutpost", "map": "PMO OS-4", "type": "assassination", "recipe": "dug-in",
       "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial"],
       "objectives": [
         { "id": "OBJ01-Scavenger", "label": "Destroy Prototype", "required": true }
       ],
-      "difficulty": { "min": 5, "max": 8 }, "days": 3, "basePay": 6000,
+      "difficulty": { "min": 5, "max": 8 }, "days": 2, "basePay": 6000,
       "briefing": [
         "A {target} prototype walked into {map} after the crew left and has been taking the motor pool apart. Destroy it before it gets to the generators.",
         "{employer.short} sent a crew to reopen {map} and found a {target} prototype living in it. The crew will try again once you've destroyed it."
       ]
     },
     {
-      "id": "test-subjects", "name": "Field Test", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "assassination", "recipe": "dug-in",
+      "id": "test-subjects", "name": "Field Test", "mission": "FP_Zwinger-FieldTest", "map": "Zwinger", "type": "assassination", "recipe": "dug-in",
       "native": "hive-haven", "employers": ["hive-broker", "coalition"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_Zwinger_Elimination 1", "label": "Elimination", "required": true },
         { "id": "Obj_FieldTest_ExtraMain_3_Assassination", "label": "Destroy Target", "required": true }
       ],
-      "difficulty": { "min": 5, "max": 8 }, "days": 4, "basePay": 6500,
+      "difficulty": { "min": 5, "max": 8 }, "days": 3, "basePay": 6500,
       "briefing": [
         "{target} is trying out new units at the {map} and keeps them behind a garrison. They only come out once the garrison is down. Get through it and destroy them all.",
         "{employer.short} {employer:has|have} seen the test results from the {map} and {employer:doesn't|don't} want those units to leave it. Beat the {target} garrison to draw them out, then destroy them too."
       ]
     },
     {
-      "id": "raider-captain", "name": "Raider Captain", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "assassination", "recipe": "assassination",
+      "id": "raider-captain", "name": "Raider Captain", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "assassination", "recipe": "assassination",
       "native": "hive-industrial", "employers": ["haulers", "holdouts", "militia"], "targets": ["raiders"],
       "objectives": [
         { "id": "crew", "kind": "destroy", "label": "Destroy the {chief}'s Crew", "tag": "command", "required": true },
         { "id": "outriders", "kind": "destroy", "label": "Destroy the Outriders", "tag": "screen", "required": false }
       ],
-      "difficulty": { "min": 1, "max": 3 }, "days": 2, "basePay": 3000,
+      "difficulty": { "min": 1, "max": 3 }, "days": 1, "basePay": 3000,
       "vars": { "chief": ["captain", "road boss", "quartermaster"] },
       "briefing": [
         "This {chief} has burned three convoys in a month, and {employer.short} {employer:has|have} had enough. Go to {map} and kill the {chief} and the whole crew.",
@@ -134,28 +134,28 @@
       ]
     },
     {
-      "id": "cell-leader", "name": "Cell Leader", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "assassination", "recipe": "assassination-visit",
+      "id": "cell-leader", "name": "Cell Leader", "mission": "SD_CompoundCombat", "map": "Dune Compound", "type": "assassination", "recipe": "assassination-visit",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["coalition"],
       "points": [ { "name": "vehicle-hall", "x": 277, "y": 282 }, { "name": "stores", "x": 120, "y": 166 }, { "name": "sheds", "x": 370, "y": 300 } ],
       "objectives": [
         { "id": "cell", "kind": "destroy", "label": "Destroy the Cell Leader's Squad", "tag": "command", "required": true },
         { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 4500,
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 4500,
       "briefing": [
         "A cell leader from {target.short} is at {map} to buy guns, and the seller has already told {employer.short}. Kill the leader and the guards.",
         "One of {target.short}'s cells has cost {employer.short} two depots, and its leader has finally stayed in one place for a night. Go to {map} and kill the leader and everyone standing guard."
       ]
     },
     {
-      "id": "inspection-tour", "name": "Inspection Tour", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "assassination", "recipe": "assassination-visit",
+      "id": "inspection-tour", "name": "Inspection Tour", "mission": "OS_MilitiaOutpost", "map": "PMO OS-4", "type": "assassination", "recipe": "assassination-visit",
       "native": "hive-industrial", "employers": ["coalition"], "targets": ["militia"],
       "points": [ { "name": "airstrip", "x": 204, "y": 275 }, { "name": "motor-yard", "x": 200, "y": 155 }, { "name": "gate-yard", "x": 410, "y": 318 } ],
       "objectives": [
         { "id": "staff", "kind": "destroy", "label": "Destroy the {rank}'s Squad", "tag": "command", "required": true },
         { "id": "pickets", "kind": "destroy", "label": "Destroy the Pickets", "tag": "screen", "required": false }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 4500,
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 4500,
       "vars": { "rank": ["colonel", "major", "commandant"] },
       "briefing": [
         "The soldiers at {map} have been painting walls all week because a {rank} is coming to inspect them. {employer.short} {employer:wants|want} the {rank} and the guards dead.",
@@ -163,27 +163,27 @@
       ]
     },
     {
-      "id": "envoys-detail", "name": "Envoy's Detail", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "assassination", "recipe": "assassination-visit",
+      "id": "envoys-detail", "name": "Envoy's Detail", "mission": "FP_Zwinger-FieldTest", "map": "Zwinger", "type": "assassination", "recipe": "assassination-visit",
       "native": "hive-haven", "employers": ["coalition"], "targets": ["uee"],
       "points": [ { "name": "court", "x": 368, "y": 222 }, { "name": "east-yard", "x": 432, "y": 268 } ],
       "objectives": [
         { "id": "envoy", "kind": "destroy", "label": "Destroy the Envoy's Detail", "tag": "command", "required": true },
         { "id": "patrols", "kind": "destroy", "label": "Destroy the Patrols", "tag": "screen", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 5500,
       "briefing": [
         "{target.short} sent an envoy to the {map} with a case of money for informers. {employer.short} {employer:knows|know} most of those informers and {employer:wants|want} the envoy's detail dead before anyone gets paid.",
         "An envoy from {target.short} is looking over the test yard at the {map} and will be writing a report on it. Destroy the envoy's detail before the report is sent."
       ]
     },
     {
-      "id": "field-headquarters", "name": "Field Headquarters", "mission": "FP_Barbican", "region": "Fortress Pass", "map": "Barbican", "type": "assassination", "recipe": "assassination-elite",
+      "id": "field-headquarters", "name": "Field Headquarters", "mission": "FP_Barbican", "map": "Barbican", "type": "assassination", "recipe": "assassination-elite",
       "native": "hive-industrial", "employers": ["uee", "coalition", "militia"], "targets": ["raiders", "coalition", "militia", "uee"],
       "objectives": [
         { "id": "command", "kind": "destroy", "label": "Destroy the Command Squad", "tag": "command", "required": true },
         { "id": "Obj_Barbican_Radar", "label": "Destroy Radar", "required": false }
       ],
-      "difficulty": { "min": 7, "max": 8 }, "days": 5, "basePay": 7500,
+      "difficulty": { "min": 7, "max": 8 }, "days": 4, "basePay": 7500,
       "briefing": [
         "{target.short} {target:runs|run} the whole pass from the {map}, and every order goes through the same few officers. {employer.short} {employer:wants|want} them dead. They keep their best machines close.",
         "It took {employer.short} two months to find out where {target.short} {target:gives|give} orders from. The headquarters is at the {map}. Kill the officers, and expect a strong guard.",
@@ -192,28 +192,84 @@
       ]
     },
     {
-      "id": "pair-on-the-ice", "name": "Pair on the Ice", "mission": "FW_Guardnt", "region": "Frozen Wastes", "layout": "cold-fork", "type": "assassination",
+      "id": "pair-on-the-ice", "name": "Pair on the Ice", "mission": "FW_Guardnt", "layout": "cold-fork", "type": "assassination",
       "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["hive-industrial"],
       "objectives": [
         { "id": "Obj_Guardnt_Scavenger1", "label": "Destroy Scavenger", "required": true },
         { "id": "Obj_Guardnt_Scavenger2", "label": "Destroy Scavenger", "required": true }
       ],
-      "difficulty": { "min": 5, "max": 8 }, "days": 4, "basePay": 7000,
+      "difficulty": { "min": 5, "max": 8 }, "days": 3, "basePay": 7000,
       "briefing": [
         "Two {target} Scavengers are taking {map} apart, one at the works and one in the yard. {employer.short} had planned to spend the winter there and {employer:wants|want} both destroyed.",
         "Nothing has come up the road through {map} since two {target} Scavengers settled there. Destroy both so {employer.short} can send supplies up again."
       ]
     },
     {
-      "id": "yard-scavenger", "name": "Yard Scavenger", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "layout": "holloway", "type": "assassination",
+      "id": "yard-scavenger", "name": "Yard Scavenger", "mission": "OS_MilitiaOutpost", "layout": "holloway", "type": "assassination",
       "native": "hive-industrial", "employers": ["militia", "coalition"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OBJ01-Scavenger", "label": "Destroy Scavenger", "required": true }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 5500,
       "briefing": [
         "A {target} Scavenger has walled itself in at {map}, with the guns {employer.short} left behind there. Go in and destroy it.",
         "A {target} Scavenger moved into the gun yard at {map} and has already pulled two trucks to pieces. {employer.short} {employer:wants|want} the yard back without it."
+      ]
+    },
+    {
+      "id": "toll-keeper", "name": "Toll Keeper", "mission": "SD_Scavenged", "layout": "tollgate", "type": "assassination",
+      "native": "hive-industrial", "employers": ["militia", "haulers", "uee"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_Scavenged_Boss", "label": "Destroy Prototype", "required": true },
+        { "id": "Obj_Scavenged_Turrets", "label": "Destroy Turret", "required": false },
+        { "id": "Obj_Scavenged_Ships", "label": "Destroy Ship", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 5500,
+      "briefing": [
+        "Three of {employer.short}{employer:'s|'} trucks drove into {map} last week, and none came out the other side. {target} keeps a prototype in the yard there, and it takes trucks apart. Destroy it before the next ones are due.",
+        "A driver walked eighteen kilometres back from {map} to say that something in the yard had pulled the truck to pieces. {employer.short} {employer:wants|want} the {target} prototype there destroyed."
+      ]
+    },
+    {
+      "id": "market-day", "name": "Market Day", "mission": "MC_SignalJam", "layout": "ropewalk", "type": "assassination", "recipe": "assassination-visit",
+      "native": "hive-haven", "employers": ["uee", "militia"], "targets": ["coalition", "raiders"],
+      "points": [ { "name": "market", "x": 91, "y": 300 } ],
+      "objectives": [
+        { "id": "buyer", "kind": "destroy", "label": "Destroy the Buyers", "tag": "command", "required": true },
+        { "id": "Obj_SignalJam_Collection 1", "label": "Collect Materials", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "{target.short} {target:has|have} sent buyers to the market in {map}, with enough guards to keep everybody else out. The last guns sold there were used on {employer.short}. Kill the buyers and the guards.",
+        "The stallholders in {map} were told to stay at home today, because {target.short} {target:is|are} buying guns in the market. {employer.short} {employer:wants|want} the buyers dead, and the guards too. The market has five ways in."
+      ]
+    },
+    {
+      "id": "pit-boss", "name": "Pit Boss", "mission": "SD_DuneDepot", "layout": "overburden", "type": "assassination", "recipe": "assassination-visit",
+      "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["coalition", "raiders"],
+      "points": [ { "name": "floor", "x": 282, "y": 208 } ],
+      "objectives": [
+        { "id": "boss", "kind": "destroy", "label": "Destroy the Boss", "tag": "command", "required": true },
+        { "id": "Obj_DuneDepot_Artillery", "label": "Destroy Artillery", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 2, "basePay": 5500,
+      "briefing": [
+        "{target.short} {target:has|have} put a new boss in charge of the pit at {map}, and forty miners haven't been allowed home since. {employer.short} {employer:wants|want} the boss and the guards dead. Look for them on the pit floor.",
+        "The boss {target.short} sent to {map} lives on the pit floor and has meals carried down. {employer.short} {employer:has|have} given up waiting on the rim. Go down there and kill the boss and the guards."
+      ]
+    },
+    {
+      "id": "house-call", "name": "House Call", "mission": "FW_FrozenFire", "layout": "overwinter", "type": "assassination", "recipe": "assassination-visit",
+      "native": "hive-industrial", "employers": ["uee", "coalition", "militia"], "targets": ["coalition", "militia", "raiders"],
+      "points": [ { "name": "bay", "x": 240, "y": 296 } ],
+      "objectives": [
+        { "id": "engineers", "kind": "destroy", "label": "Destroy the Engineers", "tag": "command", "required": true },
+        { "id": "tortoise", "kind": "work", "label": "Rig the Tortoise", "prompt": "Set the Charge", "place": "point:bay", "seconds": 8, "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "{target.short} {target:has|have} half a Tortoise standing in the hangar at {map}, and {target:has|have} sent engineers to build the other half. {employer.short} {employer:wants|want} the engineers dead before it can walk.",
+        "The Tortoise in the hangar at {map} has had no legs since the autumn. This week {target.short}{target:'s|'} best engineers came out to fit new ones, with guards. Kill them all, and leave a charge under the hull if there's time."
       ]
     }
   ]

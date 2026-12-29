@@ -4,6 +4,20 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.12.0",
+      "date": "unreleased",
+      "highlights": [
+        "The Strategic Map is new. Four factions hold its sectors and fight over some of them, and your contracts move the fronts.",
+        "Your outfit's walker travels to its contracts. Repairs go on during the trip, and you choose the squad on arrival.",
+        "Encounters come up on the road and while days pass, and you decide what the outfit does.",
+        "At the fronts you can fight beside an employer's own troops: take a position with them, or help them hold one.",
+        "Six new maps with 32 contracts: Tollgate, Sawpit, Ropewalk, Overburden, Slipway and Overwinter.",
+        "What the market sells depends on where you are and who holds the sector.",
+        "An accepted contract can be given up on the way. It counts as failed."
+      ],
+      "general": []
+    },
+    {
       "version": "0.11.0",
       "date": "2026-12-29",
       "highlights": [

@@ -1,7 +1,21 @@
 // A faction that hires the outfit and fields player-catalogue variants. See hive-industrial.json for the format.
 {
   "schemaVersion": 1,
-  "id": "uee", "name": "United Earth Empire", "short": "the UEE", "kind": "military", "drawsModdedUnits": true, "vehicleDamage": { "5": 0.1, "8": 0.15 }, "fightingDistance": 54,
+  "id": "uee", "name": "United Earth Empire", "short": "the UEE", "kind": "military", "holds": "uee", "drawsModdedUnits": true, "vehicleDamage": { "5": 0.1, "8": 0.15 }, "fightingDistance": 54,
+  "colour": "#5A6478", "stripe": "#8E9BB4",
+  "emblem": [
+    ".....#.....",
+    "....###....",
+    "....###....",
+    "#...###...#",
+    "##..###..##",
+    "###.###.###",
+    "###.###.###",
+    "###.###.###",
+    "###.###.###",
+    "...........",
+    "###########"
+  ],
   "employment": { "payMultiplier": 1.3, "standingGain": 2 },
   "market": {
     "exclusiveFromTier": 3,

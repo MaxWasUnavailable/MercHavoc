@@ -20,7 +20,7 @@ internal sealed class MercCommand : ICommand
 
     public string Usage =>
         "slots | scenarios | new [scenario=<id>] [<setting>=<value>...] <name> | settings [set <setting> <value>] | continue [<slot>] | retire <slot> | delete <slot> | company [wait <days> | next] | " +
-        $"{UnitBayReport.Usage} | {BaseCommand.Usage} | {PilotCommand.Usage} | {SquadCommand.Usage} | {DeployCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ItemVariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ReputationCommand.Usage} | {ContractCommand.Usage}";
+        $"{UnitBayReport.Usage} | {BaseCommand.Usage} | {PilotCommand.Usage} | {SquadCommand.Usage} | {DeployCommand.Usage} | {DebriefCommand.Usage} | {MarketReport.Usage} | {VariantReport.Usage} | {ItemVariantReport.Usage} | {ModdedReport.Usage} | title | {TabCommand.Usage} | {ReputationCommand.Usage} | {WorldCommand.Usage} | {WarCommand.Usage} | {EncounterCommand.Usage} | {ContractCommand.Usage}";
 
     public string Description =>
         "Lists, founds (with the default or the named starting scenario and settings, as New Game does), continues (the most recently played without a slot), retires or deletes outfit slots, lists the starting scenarios, " +
@@ -30,14 +30,15 @@ internal sealed class MercCommand : ICommand
         "lists the base's sections, installs an entry in one or repairs it, takes one down, completes the work there at once or fits any entry for testing, " +
         "lists the pilots, the candidates for hire and the lost, hires, dismisses, improves or renames one, or adds one, grants skill points, loses or seats one for testing, " +
         "shows the squad deployed or remembered and orders its squadmates, fills, empties, drags, filters, sorts, " +
-        "confirms or cancels the squad selection opened by accepting a contract, " +
+        "confirms or cancels the squad selection opened on arrival at a contract, " +
         "shows the last contract's debrief or closes it with salvage picks, repairs a unit, " +
         "lists the market's prices or buys and sells units and items there, " +
         "checks the variants and scenarios against vanilla content alone and lists the vanilla chassis without a variant, " +
         "lists the item variants with their problems, " +
         "lists the installed modded chassis with their derived tier, roles, threat, price and stock build, " +
-        "returns to the title screen, lists or sets the outfit's notoriety and standings (setting posts a new board), or shows a main game menu tab (with a sub-page) or the native widget kit's sample page. 'contract' lists " +
-        "the contract board, accepts a contract (opening its squad selection), reports reputation and settled contracts, completes or " +
+        "returns to the title screen, lists or sets the outfit's notoriety and standings (setting posts a new board), " +
+        "lists the strategic map's sectors with the days to them, shows the way to one or puts the outfit in one for testing, lists the encounters, makes the choice in the one that waits or brings one up for testing, or shows a main game menu tab (with a sub-page) or the native widget kit's sample page. 'contract' lists " +
+        "the contract board, accepts a contract or sets out for it, lets a day of the trip pass, gives it up, reports reputation and settled contracts, completes or " +
         "times out a running contract's mission or fails one of its objectives for testing, gives a board contract objectives " +
         "the game mode adds, and describes the game's missions and the loaded scene's places for authoring templates.";
 
@@ -112,6 +113,12 @@ internal sealed class MercCommand : ICommand
                     return TabCommand.Execute(args);
                 case "reputation":
                     return ReputationCommand.Execute(args);
+                case "world":
+                    return WorldCommand.Execute(args);
+                case "war":
+                    return WarCommand.Execute(args);
+                case "encounter":
+                    return EncounterCommand.Execute(args);
                 case "contract":
                     return ContractCommand.Execute(args.Skip(1).ToList());
                 default:
@@ -204,7 +211,7 @@ internal sealed class MercCommand : ICommand
         if (action == "next" && args.Count == 2)
             advance = ActiveOutfit.WaitUntilNextEvent();
         else if (action == "wait" && args.Count == 3 && int.TryParse(args[2], out var days))
-            advance = ActiveOutfit.Wait(days);
+            advance = ActiveOutfit.Wait(days, false);
         else
             throw new CommandException("Usage: merc company [wait <days> | next]");
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
+using MercHavoc.Core.Worlds;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using Newtonsoft.Json.Linq;
@@ -49,8 +50,20 @@ public sealed class ContractsDocument
     /// <summary>The contracts on offer.</summary>
     public List<Contract> Board { get; set; } = [];
 
+    /// <summary>The day the latest board was posted.</summary>
+    public int PostedDay { get; set; } = CalendarDate.First.Day;
+
     /// <summary>The accepted contract, or null.</summary>
     public Contract? Accepted { get; set; }
+
+    /// <summary>Whether the accepted contract's mission was launched.</summary>
+    public bool Launched { get; set; }
+
+    /// <summary>The key of the last encounter whose changes the contracts have, or null for none.</summary>
+    public string? LastEncounter { get; set; }
+
+    /// <summary>The offers encounters brought that aren't posted yet, each by its employer's id, or empty for anybody.</summary>
+    public List<string> Promised { get; set; } = [];
 
     /// <summary>How the mission of the accepted contract or the one settled last ended, or null if it isn't known; left out of the JSON when null.</summary>
     [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
@@ -73,7 +86,11 @@ public sealed class ContractsDocument
     {
         Seed = book.Seed,
         Board = book.Board.ToList(),
+        PostedDay = book.Posted.Day,
         Accepted = book.Accepted,
+        Launched = book.Launched,
+        LastEncounter = book.LastEncounter,
+        Promised = book.Promised.ToList(),
         Concluded = book.Concluded == null ? null : ConclusionDocument.From(book.Concluded),
         Notoriety = book.Reputation.Notoriety,
         Standing = book.Reputation.Standings.ToDictionary(pair => pair.Key, pair => pair.Value),
@@ -82,7 +99,7 @@ public sealed class ContractsDocument
         {
             ContractId = r.ContractId, Name = r.Name, EmployerId = r.EmployerId, EmployerName = r.EmployerName, Ending = r.Ending,
             Pay = r.Pay, Bonus = r.Bonus, StandingChange = r.StandingChange, NotorietyChange = r.NotorietyChange, Opposition = r.Opposition,
-            Days = r.Days, Day = r.Date.Day
+            Days = r.Days, Day = r.Date.Day, Front = r.Front
         }).ToList()
     };
 
@@ -109,8 +126,8 @@ public sealed class ContractsDocument
             var reputation = new Reputation(rules, stored.Notoriety, stored.Standing, new CalendarDate(stored.RecoveredDay));
             var book = new ContractBook(stored.Seed, stored.Board, stored.Accepted, reputation,
                 stored.History.Select(r => new ContractRecord(r.ContractId, r.Name, r.EmployerId, r.EmployerName, r.Ending, r.Pay,
-                    r.StandingChange, r.Days, new CalendarDate(r.Day), r.Bonus, r.NotorietyChange, r.Opposition)),
-                stored.Concluded?.ToConclusion());
+                    r.StandingChange, r.Days, new CalendarDate(r.Day), r.Bonus, r.NotorietyChange, r.Opposition, r.Front)),
+                stored.Concluded?.ToConclusion(), new CalendarDate(stored.PostedDay), stored.Launched, stored.LastEncounter, stored.Promised);
             return new ContractsRead(book, ContractsReadFailure.None, "");
         }
         catch (Exception e) when (e is JsonException or ArgumentException or InvalidCastException or FormatException)
@@ -159,4 +176,7 @@ public sealed class ContractRecordDocument
 
     /// <summary>The day its mission ended.</summary>
     public int Day { get; set; }
+
+    /// <summary>What it did to the front of its sector, or null for nothing.</summary>
+    public FrontMove? Front { get; set; }
 }

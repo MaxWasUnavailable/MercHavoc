@@ -8,7 +8,7 @@ using Newtonsoft.Json.Linq;
 namespace MercHavoc.Core.Pilots;
 
 /// <summary>
-///     A pilot content file read as JSON, which names problems by their line. Comments are allowed and unknown fields are
+///     A content file read as JSON, which names problems by their line. Comments are allowed and unknown fields are
 ///     errors, so a misspelt field doesn't silently fall back to a default.
 /// </summary>
 internal sealed class ContentLines
@@ -52,6 +52,17 @@ internal sealed class ContentLines
 
     /// <summary>The end of the path of the value under <paramref name="key" /> in an object whose keys content names.</summary>
     public static string KeyPath(string key) => $"['{key.Replace(@"\", @"\\").Replace("'", @"\'")}']";
+
+    /// <summary>
+    ///     Reads <paramref name="json" /> as a <typeparamref name="T" /> of <paramref name="schemaVersion" /> whose entries are
+    ///     checked one by one afterwards, so that one with a problem can be left out on its own. The file is null if it can't
+    ///     be read as one.
+    /// </summary>
+    public static (T? File, ContentLines? Lines, IReadOnlyList<string> Errors) Open<T>(string json, int schemaVersion) where T : ContentDto
+    {
+        var (file, errors) = Read<T, Tuple<T, ContentLines>>(json, schemaVersion, Tuple.Create);
+        return (file?.Item1, file?.Item2, errors);
+    }
 
     /// <summary>
     ///     Reports <paramref name="problem" /> of the value at <paramref name="path" />, such as <c>hire.fees[1]</c>, at its
@@ -98,7 +109,7 @@ internal sealed class ContentLines
     }
 }
 
-/// <summary>What the JSON of every pilot content file has. Field names match case-insensitively.</summary>
+/// <summary>What the JSON of every content file read as <see cref="ContentLines" /> has. Field names match case-insensitively.</summary>
 internal abstract class ContentDto
 {
     public int SchemaVersion { get; set; }

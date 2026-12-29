@@ -24,7 +24,7 @@ public class ObjectiveShareTests
             .Replace("\"templates\": [", $$"""
                 "templates": [
                     {
-                      "id": "stores", "name": "Stores", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "installations",
+                      "id": "stores", "name": "Stores", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "installations",
                       "native": "industrial", "employers": ["militia"], "targets": ["industrial"],
                       "objectives": [ {{string.Join(", ", objectives)}} ],
                       "difficulty": { "min": 2, "max": 2 }, "days": 2, "basePay": 2000

@@ -3,12 +3,12 @@
   "schemaVersion": 1,
   "templates": [
     {
-      "id": "mill-cleanup", "name": "Mill Cleanup", "mission": "OS_Cleanup", "region": "Outskirts", "map": "Mill", "type": "strike",
+      "id": "mill-cleanup", "name": "Mill Cleanup", "mission": "OS_Cleanup", "map": "Mill", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "holdouts"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
       "objectives": [
         { "id": "OBJ01-Elimination", "label": "Elimination", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 4000,
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 4000,
       "briefing": [
         "Nobody has ground any flour at the {map} since {target.short} turned up there. {employer.short} {employer:wants|want} the place cleared so people can go back to work.",
         "{employer.short} lost the {map} to {target.short} in the spring and {employer:needs|need} it back before the harvest comes in. Drive them out.",
@@ -17,7 +17,7 @@
       ]
     },
     {
-      "id": "outskirt-diversion", "name": "Outskirt Diversion", "mission": "OS_Distraction", "region": "Outskirts", "map": "Outskirt Path", "type": "strike",
+      "id": "outskirt-diversion", "name": "Outskirt Diversion", "mission": "OS_Distraction", "map": "Outskirt Path", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "coalition"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "OBJ_Distraction_Artillery", "label": "Destroy Artillery", "required": true },
@@ -25,14 +25,14 @@
         { "id": "OBJ_Distraction_SAM", "label": "Destroy SAM", "required": true },
         { "id": "OBJ_Distraction_Turret", "label": "Destroy Turret", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 4500,
       "briefing": [
         "{employer.short} {employer:is|are} moving a column through the outskirts and {employer:needs|need} {target} looking somewhere else. Hit the emplacements along {map}, and don't be quiet about it.",
         "{employer.short} {employer:is|are} bringing wounded home by the next road over, right through the area {target} patrols. Go to {map} and break things until the patrols come to look at you."
       ]
     },
     {
-      "id": "compound-strike", "name": "Compound Strike", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "strike",
+      "id": "compound-strike", "name": "Compound Strike", "mission": "SD_CompoundCombat", "map": "Dune Compound", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [
         { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true, "count": 13, "need": 8 },
@@ -42,20 +42,20 @@
         { "id": "Obj_CompoundCombat_Turret", "label": "Destroy Turret", "required": false },
         { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 5500,
       "briefing": [
         "{target} has a week of shells stacked at {map}, and {employer.short} {employer:expects|expect} to be on the receiving end of them. Destroy most of the ordnance before it can be loaded.",
         "The shells that landed on {employer.short}{employer:'s|'} camp last night came out of {map}. Go in and blow up the stock."
       ]
     },
     {
-      "id": "zwinger-artillery", "name": "Zwinger Artillery", "mission": "FP_Haven", "region": "Fortress Pass", "map": "Zwinger", "type": "strike",
+      "id": "zwinger-artillery", "name": "Zwinger Artillery", "mission": "FP_Haven", "map": "Zwinger", "type": "strike",
       "native": "hive-haven", "employers": ["militia", "hive-broker"], "targets": ["hive-haven"],
       "objectives": [
         { "id": "Obj_Haven_Artillery", "label": "Destroy Artillery", "required": true },
         { "id": "Obj_Haven_Elimination", "label": "Elimination", "required": true }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 5500,
       "briefing": [
         "{target} has moved into the {map} in numbers, and every truck that uses the pass gets shot at. {employer.short} {employer:wants|want} the place cleared out.",
         "Three patrols went up to the {map} this month and only one came back. {employer.short} {employer:wants|want} you to deal with the {target} garrison that stopped the other two.",
@@ -64,7 +64,7 @@
       ]
     },
     {
-      "id": "compound-siege", "name": "Compound Siege", "mission": "SD_CompoundCombat", "region": "Open Dunes", "map": "Dune Compound", "type": "strike",
+      "id": "compound-siege", "name": "Compound Siege", "mission": "SD_CompoundCombat", "map": "Dune Compound", "type": "strike",
       "native": "hive-industrial", "employers": ["militia", "coalition", "hive-broker"], "targets": ["hive-industrial", "raiders", "coalition", "militia", "uee"],
       "objectives": [
         { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true, "count": 13, "need": 8 },
@@ -72,7 +72,7 @@
         { "id": "Obj_CompoundCombat_Elimination", "label": "Elimination", "required": false },
         { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false }
       ],
-      "difficulty": { "min": 6, "max": 8 }, "days": 5, "basePay": 7000,
+      "difficulty": { "min": 6, "max": 8 }, "days": 4, "basePay": 7000,
       "briefing": [
         "{target.short} {target:has|have} been carting ordnance into {map} for a month, enough to shell every town in the dunes. {employer.short} {employer:wants|want} it blown up before the first gun fires.",
         "There are twice as many trucks going into {map} as coming out, and {employer.short} {employer:is|are} sure {target.short} {target:is|are} getting ready for something big. Destroy most of the ordnance. Expect the place to be crowded.",
@@ -81,12 +81,12 @@
       ]
     },
     {
-      "id": "town-clearance", "name": "Town Clearance", "mission": "CA_TownTurmoil", "region": "Canyons", "map": "Small Town", "type": "strike",
+      "id": "town-clearance", "name": "Town Clearance", "mission": "CA_TownTurmoil", "map": "Small Town", "type": "strike",
       "native": "hive-industrial", "employers": ["holdouts", "militia", "uee"], "targets": ["raiders", "coalition"],
       "objectives": [
         { "id": "Obj_TownTurmoil_Elimination", "label": "Elimination", "required": true }
       ],
-      "difficulty": { "min": 1, "max": 3 }, "days": 2, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3000,
+      "difficulty": { "min": 1, "max": 3 }, "days": 1, "timeLimitMinutes": { "min": 10, "max": 15 }, "basePay": 3000,
       "briefing": [
         "People in {map} have stopped going out after dark since {target.short} took over the main street. {employer.short} {employer:wants|want} the streets cleared.",
         "{target.short} {target:has|have} a cell living in {map}, paying its rent on time and keeping weapons in the cellars. {employer.short} got the address from the landlord and {employer:wants|want} the whole cell cleared out.",
@@ -95,13 +95,13 @@
       ]
     },
     {
-      "id": "rearguard", "name": "Rearguard", "mission": "OS_MilitiaOutpost", "region": "Outskirts", "map": "PMO OS-4", "type": "strike", "recipe": "waves",
+      "id": "rearguard", "name": "Rearguard", "mission": "OS_MilitiaOutpost", "map": "PMO OS-4", "type": "strike", "recipe": "waves",
       "native": "hive-industrial", "employers": ["militia"], "targets": ["raiders", "coalition"],
       "site": { "x": 300, "y": 235 },
       "objectives": [
         { "id": "hold", "kind": "reach", "label": "Hold the Yard", "required": true, "place": "site", "radius": 45, "seconds": 150 }
       ],
-      "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3000,
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3000,
       "briefing": [
         "{employer.short} {employer:is|are} giving up {map}, and it takes longer to pack an outpost than anyone thought. Get inside and hold the yard until the last truck has left.",
         "Forty people are still inside {map} with {target.short} on the way. Get to the yard and hold it while they load up and leave.",
@@ -109,77 +109,165 @@
       ]
     },
     {
-      "id": "grid-sweep", "name": "Grid Sweep", "mission": "MC_Sweep", "region": "Megacity", "map": "Grid Blocks", "type": "strike",
+      "id": "grid-sweep", "name": "Grid Sweep", "mission": "MC_Sweep", "map": "Grid Blocks", "type": "strike",
       "native": "hive-haven", "employers": ["coalition"], "targets": ["uee", "militia"],
       "objectives": [
         { "id": "Obj_Sweep_Elimination 1", "label": "Elimination", "required": true }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 4, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000,
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 18 }, "basePay": 5000,
       "briefing": [
         "Patrols from {target.short} have been searching homes in the {map}, and the people who live there have asked {employer.short} for help. Sweep the streets until they're clear.",
         "{target.short} moved into the {map} overnight and put a machine on every other corner. {employer.short} used to run messages through those streets and {employer:wants|want} them back."
       ]
     },
     {
-      "id": "zwinger-seizure", "name": "Zwinger Seizure", "mission": "FP_Zwinger-FieldTest", "region": "Fortress Pass", "map": "Zwinger", "type": "strike",
+      "id": "zwinger-seizure", "name": "Zwinger Seizure", "mission": "FP_Zwinger-FieldTest", "map": "Zwinger", "type": "strike",
       "native": "hive-haven", "employers": ["coalition", "uee"], "targets": ["uee", "coalition"],
       "objectives": [
         { "id": "Obj_Zwinger_Elimination 1", "label": "Elimination", "required": true },
         { "id": "Obj_FieldTest_ExtraMain_4_Collection", "label": "Collect Materials", "required": true }
       ],
-      "difficulty": { "min": 4, "max": 8 }, "days": 4, "basePay": 5500,
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 5500,
       "briefing": [
         "{target.short} took the test yard at the {map} last week and {target:has|have} been opening crates ever since. Throw them out and bring back the materials that are left.",
         "{employer.short} paid for most of what's in the test yard at the {map}, and {target.short} {target:is|are} sitting on all of it. Beat the garrison and collect the materials."
       ]
     },
     {
-      "id": "canyon-stand", "name": "Canyon Stand", "mission": "OS_CanyonCargo", "region": "Canyons", "map": "Forest Canyon", "type": "strike", "recipe": "drops",
+      "id": "canyon-stand", "name": "Canyon Stand", "mission": "OS_CanyonCargo", "map": "Forest Canyon", "type": "strike", "recipe": "drops",
       "native": "hive-industrial", "employers": ["coalition"], "targets": ["uee", "militia"],
       "objectives": [
         { "id": "hold", "kind": "survive", "label": "Hold Out", "required": true, "seconds": 180 }
       ],
-      "difficulty": { "min": 1, "max": 4 }, "days": 2, "basePay": 3000,
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3000,
       "briefing": [
         "{employer.short} {employer:is|are} moving people through the canyon and would rather {target.short} looked elsewhere. Make a racket at {map} until they're through.",
         "{target.short} {target:has|have} drop squads circling {map} while {employer.short} {employer:walks|walk} families out further up. Stay in the canyon and keep those squads coming to you."
       ]
     },
     {
-      "id": "rim-watch", "name": "Rim Watch", "mission": "FW_Collection", "region": "Frozen Wastes", "map": "Ice Circle", "type": "strike", "recipe": "drops",
+      "id": "rim-watch", "name": "Rim Watch", "mission": "FW_Collection", "map": "Ice Circle", "type": "strike", "recipe": "drops",
       "native": "hive-industrial", "employers": ["coalition", "uee"], "targets": ["uee", "militia", "coalition", "raiders"],
       "objectives": [
         { "id": "hold", "kind": "survive", "label": "Hold Out", "required": true, "seconds": 240 }
       ],
-      "difficulty": { "min": 3, "max": 8 }, "days": 4, "basePay": 4500,
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 4500,
       "briefing": [
         "{employer.short} {employer:has|have} a column crossing the ice beyond {map}, slow and badly strung out. Hold out on the rim and keep {target.short} busy until the last of it is across.",
         "{target.short} {target:has|have} drop pods waiting for anyone who crosses near {map}. Go in and hold out while they use them up on you, and {employer.short} can start the real crossing afterwards."
       ]
     },
     {
-      "id": "gate-stand", "name": "Gate Stand", "mission": "MC_CityGates", "region": "Megacity", "map": "Grid Gates", "type": "strike", "recipe": "waves",
+      "id": "gate-stand", "name": "Gate Stand", "mission": "MC_CityGates", "map": "Grid Gates", "type": "strike", "recipe": "waves",
       "native": "hive-haven", "employers": ["uee", "hive-broker", "coalition"], "targets": ["hive-haven"],
       "site": { "x": 205, "y": 225 },
       "objectives": [
         { "id": "hold", "kind": "reach", "label": "Hold the Main Gate", "required": true, "place": "site", "radius": 40, "seconds": 200 }
       ],
-      "difficulty": { "min": 5, "max": 8 }, "days": 4, "basePay": 6500,
+      "difficulty": { "min": 5, "max": 8 }, "days": 3, "basePay": 6500,
       "briefing": [
         "{target} is coming out of the city through the {map}, and the trenches meant to stop it are half dug. Hold the main gate until the digging is done.",
         "People outside the {map} are still packing, and {target} has already started through. Hold the main gate so they get a head start."
       ]
     },
     {
-      "id": "pit-night", "name": "Pit Night", "mission": "MHQ_Arena_Industrial", "region": "Militia HQ", "map": "Arena", "type": "strike", "recipe": "pit",
+      "id": "pit-night", "name": "Pit Night", "mission": "MHQ_Arena_Industrial", "map": "Arena", "type": "strike", "recipe": "pit",
       "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
       "objectives": [
         { "id": "hold", "kind": "survive", "label": "Hold Out", "required": true, "seconds": 240 }
       ],
-      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 3500,
+      "difficulty": { "min": 2, "max": 8 }, "days": 1, "basePay": 3500,
       "briefing": [
         "{employer.short} {employer:has|have} signed you up for a night in the pit at the {map}. {target.short}{target:'s|'} machines keep coming through the gates until time is called.",
         "{employer.short} sold out the {map} tonight on the promise that you'll last until the final bell. {target.short} {target:has|have} machines waiting behind the gates, and they come in round after round."
+      ]
+    },
+    {
+      "id": "closed-road", "name": "Closed Road", "mission": "SD_CompoundCombat", "layout": "tollgate", "type": "strike", "recipe": "marks",
+      "native": "hive-industrial", "employers": ["militia", "haulers", "uee"], "targets": ["hive-industrial", "hive-haven"],
+      "points": [ { "name": "rear-gate", "x": 426, "y": 234 } ],
+      "objectives": [
+        { "id": "garrison", "kind": "destroy", "label": "Destroy the Garrison", "required": true },
+        { "id": "Obj_CompoundCombat_Turret", "label": "Destroy Turret", "required": false },
+        { "id": "Obj_CompoundCombat_Artillery", "label": "Destroy Artillery", "required": false },
+        { "id": "beacon", "kind": "work", "label": "Light the Beacon", "required": true, "place": "point:rear-gate", "seconds": 8,
+          "stage": 2, "notice": "Garrison's gone. Light the beacon." }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5500,
+      "briefing": [
+        "{target.short} {target:has|have} closed the road at {map} with guns at the gate and artillery behind it. Destroy the garrison, then light the beacon at the rear gate so the trucks waiting beyond it know they can come through.",
+        "{employer.short} {employer:has|have} had trucks stuck on the far side of {map} for nine days, and the drivers are down to tinned peas. Clear {target.short} out of there and light the beacon by the rear gate, which tells them the road is open."
+      ]
+    },
+    {
+      "id": "second-trench", "name": "Second Trench", "mission": "OS_StrandedShips", "layout": "sawpit", "type": "strike", "recipe": "waves",
+      "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "site": { "x": 166, "y": 226 },
+      "objectives": [
+        { "id": "hold", "kind": "reach", "label": "Hold the Trench", "required": true, "place": "site", "radius": 45, "seconds": 150 }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3000,
+      "briefing": [
+        "{employer.short} lost the second trench at {map} twice this month, both times while the relief was still on the road. The relief is late again. Get to the trench and keep {target.short} out of it until the relief arrives.",
+        "The crew that dug the trenches at {map} is still loading its pumps and planks, and {target.short} {target:is|are} already on the way. Hold the second trench until the last truck is gone."
+      ]
+    },
+    {
+      "id": "inner-square", "name": "Inner Square", "mission": "MC_SignalJam", "layout": "ropewalk", "type": "strike", "recipe": "hunters",
+      "native": "hive-haven", "employers": ["uee", "militia"], "targets": ["hive-haven", "raiders", "coalition"],
+      "site": { "x": 310, "y": 270 },
+      "objectives": [
+        { "id": "square", "kind": "reach", "label": "Clear the Square", "required": true, "place": "site", "radius": 35, "seconds": 45, "clear": true }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3000,
+      "briefing": [
+        "The bakery on the square inside the walls of {map} has been shut for two weeks, because {target.short} {target:is|are} parked in front of it. Clear the square and stay a while, in case more of them come in by the gates.",
+        "There are three gates into the middle of {map}, and {employer.short} {employer:has|have} been turned back at all three. Pick one, clear {target.short} off the square inside and hold it until {employer.short} can send people in."
+      ]
+    },
+    {
+      "id": "bench-by-bench", "name": "Bench by Bench", "mission": "SD_DuneDepot", "layout": "overburden", "type": "strike", "recipe": "picketed",
+      "native": "hive-industrial", "employers": ["coalition", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "points": [ { "name": "bench-one", "x": 174, "y": 230 }, { "name": "bench-two", "x": 252, "y": 140 }, { "name": "floor", "x": 282, "y": 208 } ],
+      "objectives": [
+        { "id": "bench-one", "kind": "reach", "label": "Clear Bench One", "required": true, "place": "point:bench-one", "radius": 25, "seconds": 10, "clear": true },
+        { "id": "bench-two", "kind": "reach", "label": "Clear Bench Two", "required": true, "place": "point:bench-two", "radius": 25, "seconds": 10, "clear": true },
+        { "id": "floor", "kind": "reach", "label": "Clear the Pit Floor", "required": true, "place": "point:floor", "radius": 30, "seconds": 10, "clear": true }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3500,
+      "briefing": [
+        "The night shift at {map} came up for supper two weeks ago and found {target.short} at the canteen. {target.short} {target:has|have} had the pit ever since. Clear both benches and then the floor, so that the shift can go back down.",
+        "{employer.short} {employer:has|have} thirty miners waiting outside {map}, and {target.short} {target:is|are} on every level of the pit. Start on the top bench and work down. Where the rock has come down there's a short way to the next level."
+      ]
+    },
+    {
+      "id": "street-by-street", "name": "Street by Street", "mission": "CA_TownTurmoil", "layout": "slipway", "type": "strike", "recipe": "hunters",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "points": [ { "name": "slip", "x": 192, "y": 82 }, { "name": "square", "x": 142, "y": 157 }, { "name": "upper-town", "x": 158, "y": 300 } ],
+      "objectives": [
+        { "id": "slip", "kind": "reach", "label": "Clear the Slip", "required": true, "place": "point:slip", "radius": 30, "seconds": 10, "clear": true },
+        { "id": "square", "kind": "reach", "label": "Clear the Square", "required": true, "place": "point:square", "radius": 30, "seconds": 10, "clear": true },
+        { "id": "upper-town", "kind": "reach", "label": "Clear Upper Town", "required": true, "place": "point:upper-town", "radius": 30, "seconds": 10, "clear": true }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3000,
+      "briefing": [
+        "Forty people from the old town of {map} have been sleeping in a school since {target.short} moved into their streets. Clear the slip by the inlet, the little square and the upper town, and they can go home.",
+        "{target.short} {target:has|have} had units in the old town of {map} for six weeks, and no boat has left since. {employer.short} {employer:wants|want} the slip, the square and the upper town cleared."
+      ]
+    },
+    {
+      "id": "indoor-work", "name": "Indoor Work", "mission": "FW_FrozenFire", "layout": "overwinter", "type": "strike", "recipe": "dug-in",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "points": [ { "name": "stores", "x": 134, "y": 300 }, { "name": "hangar", "x": 214, "y": 298 }, { "name": "works", "x": 338, "y": 222 } ],
+      "objectives": [
+        { "id": "stores", "kind": "reach", "label": "Clear the Stores", "required": true, "place": "point:stores", "radius": 35, "seconds": 10, "clear": true },
+        { "id": "hangar", "kind": "reach", "label": "Clear the Hangar", "required": true, "place": "point:hangar", "radius": 35, "seconds": 10, "clear": true },
+        { "id": "works", "kind": "reach", "label": "Clear the Works", "required": true, "place": "point:works", "radius": 35, "seconds": 10, "clear": true }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "briefing": [
+        "{target.short} {target:has|have} moved into the halls at {map} for the winter, and {employer.short} {employer:has|have} a crew two days away with nowhere else to sleep. Clear the stores, the hangar and the works hall before the crew gets there.",
+        "{employer.short} cleared the landing field at {map} last month and lost it again the same night, because nobody had looked in the halls. Go through the stores, the hangar and the works hall, and stay in each until it's quiet."
       ]
     }
   ]

@@ -126,6 +126,19 @@ public class MarketFileTests
         file.Errors.Should().ContainSingle().Which.Should().Contain("pieceSetFactor");
     }
 
+    [TestCase("\"holderDiscount\": 0.3", "pieceSetFactor", Description = "0.7 less 30% is 0.49")]
+    [TestCase("\"holderDiscount\": 0.25, \"contestedWeapons\": 1.6", "sectors.holderDiscount", Description = "a contested sector pays 80%")]
+    [TestCase("\"contestedWeapons\": 1.9", "factionStock.discount")]
+    [TestCase("\"contestedRepairs\": 0.9", "at least 1")]
+    [TestCase("\"holderWeight\": -1", "holderWeight")]
+    public void Parse_RejectsSectorRulesThatOpenALoop(string sectors, string error)
+    {
+        var file = MarketFile.Parse(File().Replace("\"sellFraction\"", $"\"sectors\": {{ {sectors} }}, \"sellFraction\""));
+
+        file.Rules.Should().BeNull();
+        file.Errors.Should().ContainSingle().Which.Should().Contain(error);
+    }
+
     [Test]
     public void ShippedFile_IsValid()
     {

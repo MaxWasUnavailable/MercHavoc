@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Text;
@@ -12,9 +13,11 @@ namespace MercHavoc.Core.Tips;
 public static class TipNumbers
 {
     /// <summary>The numbers by placeholder, as a tip shows them; those of rules that couldn't be loaded (null) are left out.</summary>
-    public static IReadOnlyDictionary<string, string?> Of(RefitRates? refit, DebriefRules? debrief, PilotRules? pilots)
+    public static IReadOnlyDictionary<string, string?> Of(RefitRates? refit, DebriefRules? debrief, PilotRules? pilots, BoardRules? board)
     {
         var numbers = new Dictionary<string, string?>();
+        if (board != null)
+            numbers["renewDays"] = Formats.Days(board.RenewDays);
         if (refit != null)
             numbers["refitDays"] = Formats.Days(refit.Days);
         if (debrief != null)

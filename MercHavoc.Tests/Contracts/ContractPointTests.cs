@@ -13,7 +13,7 @@ public class ContractPointTests
     private static readonly string Json = ContractFixtures.Json.Replace("\"templates\": [", $$"""
         "templates": [
             {
-              "id": "strongbox", "name": "Strongbox", "mission": "OS_Checkpoint", "region": "Canyons", "map": "Checkpoint", "type": "recovery",
+              "id": "strongbox", "name": "Strongbox", "mission": "OS_Checkpoint", "map": "Checkpoint", "type": "recovery",
               "native": "industrial", "employers": ["broker"], "targets": ["haven"], {{Points}}
               "objectives": [
                 { "id": "box", "kind": "recover", "label": "Find", "deliverLabel": "Bring", "place": "points", "required": true },

@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
@@ -8,110 +6,88 @@ namespace MercHavoc.Tests.Contracts;
 
 public class ContractMapTests
 {
-    private const double Spacing = 40;
+    private const double Width = 150;
+    private const double Height = 40;
 
-    private static readonly Contract[] Board =
-    [
-        On("c-0", "SD_DuneDepot"),
-        On("c-1", "MC_CityGates"),
-        On("c-2", "SD_DuneGateway"),
-        On("c-3", "SD_Escort"),
-        On("c-4", "OS_Unplaced")
-    ];
-
-    private static readonly Dictionary<string, MissionSite> Sites = new()
-    {
-        ["SD_DuneDepot"] = new MissionSite("M_DuneDepot", new MapPoint(300, 200)),
-        ["MC_CityGates"] = new MissionSite("M_Grid", new MapPoint(900, 250)),
-        ["SD_DuneGateway"] = new MissionSite("M_DuneGateway", new MapPoint(320, 210)),
-        ["SD_Escort"] = new MissionSite("M_DuneGateway", new MapPoint(320, 210))
-    };
+    private static readonly MapArea Bounds = new(new MapPoint(0, 0), new MapPoint(1300, 970));
 
     [Test]
-    public void Contracts_AreTheBoardIndicesOfTheContractsOnTheGivenMissions()
+    public void Pins_FarApart_StandAboveTheirPoints()
     {
-        ContractMap.Contracts(Board, ["SD_DuneGateway", "SD_DuneDepot", "SD_Sabotage"]).Should().Equal(0, 2);
-    }
+        var boxes = Pins([new MapPoint(300, 200), new MapPoint(900, 250)]);
 
-    [TestCase("c-2", "c-2", TestName = "{m}_KeepsTheContractStillListed")]
-    [TestCase("c-1", "c-0", TestName = "{m}_OfAContractNoLongerListed_IsTheFirst")]
-    [TestCase(null, "c-0", TestName = "{m}_WithoutAChoice_IsTheFirst")]
-    public void Selection(string? preferred, string expected) =>
-        ContractMap.Selection([Board[0], Board[2]], preferred).Should().Be(expected);
-
-    [Test]
-    public void Selection_WithNoContractsListed_IsNone() => ContractMap.Selection([], "c-0").Should().BeNull();
-
-    [Test]
-    public void RegionOf_IsTheRegionOfTheListedMissionNearestOnTheMap()
-    {
-        var listed = new[] { ("Dunes", new MapPoint(300, 200)), ("Grid", new MapPoint(900, 250)), ("Canyons", new MapPoint(285, 450)) };
-
-        ContractMap.RegionOf(new MapPoint(355, 175), listed).Should().Be("Dunes");
-        ContractMap.RegionOf(new MapPoint(700, 250), listed).Should().Be("Grid");
-        ContractMap.RegionOf(new MapPoint(355, 175), Array.Empty<(string, MapPoint)>()).Should().BeNull();
+        boxes.Select(b => b.Center).Should().Equal(new MapPoint(300, 240), new MapPoint(900, 290));
     }
 
     [Test]
-    public void Pins_HoldTheContractsOfEachMap_InBoardOrder_AndLeaveOutContractsWithoutASite()
+    public void Pins_CloseTogether_CoverNeitherEachOtherNorAPoint()
     {
-        var pins = ContractMap.Pins(Board, Sites, Spacing);
+        MapPoint[] points = [new(430, 150), new(445, 170), new(410, 130), new(400, 190), new(430, 60)];
 
-        pins.Select(p => (p.Map, Contracts: string.Join(",", p.Contracts)))
-            .Should().Equal(("M_DuneDepot", "0"), ("M_Grid", "1"), ("M_DuneGateway", "2,3"));
+        ShouldBeClear(points, Pins(points));
     }
 
     [Test]
-    public void Pins_FarApart_StayOnTheirMaps()
+    public void Pins_KeepClearOfBlockedAreas()
     {
-        var pins = ContractMap.Pins(Board.Take(2).ToList(), Sites, Spacing);
+        MapPoint[] points = [new(300, 200)];
+        var label = new MapArea(new MapPoint(240, 230), new MapPoint(380, 262));
 
-        pins.Should().OnlyContain(p => p.Position == p.Location);
+        var boxes = Pins(points, label);
+
+        ShouldBeClear(points, boxes, label);
+        (points[0].X >= boxes[0].Min.X && points[0].X <= boxes[0].Max.X).Should().BeTrue("the box stays over or under its point");
     }
 
     [Test]
-    public void Pins_OnOnePoint_TakeTheNearestFreePlaces_StartingAbove()
+    public void Pins_AtTheMapsCorners_StayWithinIt()
     {
-        var sites = new Dictionary<string, MissionSite>
+        MapPoint[] points = [new(20, 10), new(1290, 960)];
+
+        Pins(points).Should().OnlyContain(b => b.IsWithin(Bounds));
+    }
+
+    [Test]
+    public void Pins_WithoutAFreePlace_CoverAsLittleAsTheyCan()
+    {
+        var label = new MapArea(new MapPoint(0, 0), new MapPoint(1300, 960));
+
+        Pins([new MapPoint(500, 900)], label).Single().Max.Y.Should().BeGreaterThan(960);
+    }
+
+    [TestCase(false, 500, TestName = "{m}_OnTheWay_IsOnItsPoint")]
+    [TestCase(true, 538, TestName = "{m}_AtItsEnd_IsBesideIt")]
+    public void Day(bool end, double x) =>
+        ContractMap.Day(new MapPoint(500, 500), end, 60, 26, [], Bounds).Center.Should().Be(new MapPoint(x, 500));
+
+    [Test]
+    public void Day_UnderALabel_IsMovedClearOfIt()
+    {
+        var label = MapArea.Around(new MapPoint(510, 500), 100, 30);
+
+        ContractMap.Day(new MapPoint(500, 500), false, 60, 26, [label], Bounds).Shared(label).Should().Be(0);
+    }
+
+    [Test]
+    public void Day_AtTheMapsEdge_StaysWithinItAndClearOfThePin()
+    {
+        var pin = MapArea.Around(new MapPoint(130, 47), 150, 37);
+
+        var mark = ContractMap.Day(new MapPoint(130, 8), true, 60, 26, [pin], Bounds);
+
+        mark.Shared(pin).Should().Be(0);
+        mark.IsWithin(Bounds).Should().BeTrue();
+    }
+
+    private static MapArea[] Pins(MapPoint[] points, params MapArea[] blocked) =>
+        ContractMap.Pins(points, points.Select(_ => Width).ToList(), Height, blocked, Bounds).ToArray();
+
+    private static void ShouldBeClear(MapPoint[] points, MapArea[] boxes, params MapArea[] blocked)
+    {
+        foreach (var box in boxes)
         {
-            ["A"] = new("M_A", new MapPoint(500, 500)),
-            ["B"] = new("M_B", new MapPoint(500, 500)),
-            ["C"] = new("M_C", new MapPoint(500, 500))
-        };
-
-        var pins = ContractMap.Pins([On("a", "A"), On("b", "B"), On("c", "C")], sites, Spacing);
-
-        ShouldBeAt(pins[0].Position, 500, 500);
-        ShouldBeAt(pins[1].Position, 500, 500 + Spacing);
-        // The first place on the ring one spacing out that is a spacing from both: 67.5 degrees on from straight up.
-        var angle = Math.PI / 2 + 3 * Math.PI / 8;
-        ShouldBeAt(pins[2].Position, 500 + Spacing * Math.Cos(angle), 500 + Spacing * Math.Sin(angle));
-    }
-
-    [Test]
-    public void Pins_KeepClearOfBlockedAreas_AtTheNearestFreePlace()
-    {
-        var label = new MapArea(new MapPoint(240, 170), new MapPoint(360, 230));
-
-        var pins = ContractMap.Pins(Board.Take(1).ToList(), Sites, Spacing, [label]);
-
-        ShouldBeAt(pins[0].Position, 300, 200 + 1.5 * Spacing);
-    }
-
-    [Test]
-    public void Pins_StayOnTheirLocation_BesideABlockedAreaLevelWithIt()
-    {
-        var label = new MapArea(new MapPoint(330, 180), new MapPoint(430, 220));
-
-        var pins = ContractMap.Pins(Board.Take(1).ToList(), Sites, Spacing, [label]);
-
-        pins[0].Position.Should().Be(pins[0].Location);
-    }
-    private static Contract On(string id, string mission) => ContractFixtures.Contract() with { Id = id, Mission = mission };
-
-    private static void ShouldBeAt(MapPoint point, double x, double y)
-    {
-        point.X.Should().BeApproximately(x, 1e-6);
-        point.Y.Should().BeApproximately(y, 1e-6);
+            boxes.Where(other => other != box).Concat(blocked).Should().OnlyContain(other => box.Shared(other) == 0);
+            points.Should().NotContain(p => p.X > box.Min.X && p.X < box.Max.X && p.Y > box.Min.Y && p.Y < box.Max.Y);
+        }
     }
 }

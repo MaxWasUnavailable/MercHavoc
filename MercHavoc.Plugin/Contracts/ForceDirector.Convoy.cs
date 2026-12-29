@@ -69,7 +69,7 @@ internal sealed partial class ForceDirector
     private const float StationRoom = 3f;
 
     // What stands in the way of an escort's station.
-    private static readonly ContactFilter2D Terrain = new() { useTriggers = false, useLayerMask = true, layerMask = 1 };
+    private static readonly ContactFilter2D Terrain = new() { useTriggers = false, useLayerMask = true, layerMask = MapLayers.Impassable };
     private static readonly Collider2D[] StationColliders = new Collider2D[1];
     private static readonly RaycastHit2D[] StationHits = new RaycastHit2D[1];
 

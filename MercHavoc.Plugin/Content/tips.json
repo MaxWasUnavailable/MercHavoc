@@ -7,7 +7,7 @@
 // "game" in place of "text" is one of the game's own tips by its asset name, shown with its own picture.
 // A tip is one or two plain sentences with something the player can use, at most 200 characters, written by the rules for
 // briefing lines (contracts/_format.md). Numbers of other content files are placeholders, so a tip follows the file:
-// {refitDays} (economy.json, with its unit: "2 days"), {piecesPerChassis} {sectionItemLoss} {recoveryCompleted}
+// {refitDays} (economy.json, with its unit: "2 days"), {renewDays} (contracts.json, as well), {piecesPerChassis} {sectionItemLoss} {recoveryCompleted}
 // {recoveryFailed} (debrief.json, chances in percent: "30%"), {killedCompleted} {killedFailed} (pilots/pilots.json, the
 // chances that a pilot is killed with their unit, in percent).
 // A tip with a problem is left out, and the BepInEx log names its line.
@@ -15,7 +15,7 @@
   "schemaVersion": 1,
   "tips": [
     // Contracts
-    "The contract board stays the same while you wait. New contracts are posted once you finish or fail one.",
+    "New contracts are posted once you finish or fail one. If you don't take any, the whole board is replaced after {renewDays}.",
     "A 30% salvage share lets you pick 3 of every 10 pieces of salvage. It's worth comparing when two contracts pay about the same.",
     "Only use Exit Mission once the screen says \"Safe to exit mission\". Otherwise leave through the extraction, or you may abandon the contract.",
     "Once you're offered harder contracts, there is always one easy one on the board. It adds little to your reputation, and takes off far more if you fail.",

@@ -2,6 +2,19 @@
 {
   "schemaVersion": 1,
   "id": "haulers", "name": "Hauler Convoys", "short": "the Haulers", "plural": true, "kind": "civilian",
+  "emblem": [
+    "...........",
+    "##....##...",
+    "###...###..",
+    ".###...###.",
+    "..###...###",
+    "...###...##",
+    "..###...###",
+    ".###...###.",
+    "###...###..",
+    "##....##...",
+    "..........."
+  ],
   "employment": { "payMultiplier": 0.9, "standingGain": 3 },
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "raiders": "hostile" }
 }

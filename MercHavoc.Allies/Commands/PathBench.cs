@@ -52,7 +52,7 @@ internal sealed class PathBench : MonoBehaviour
     // How far beyond the player's stop the squad takes a position.
     private const float TakeAhead = 15f;
 
-    private const int ObstacleLayers = (1 << 0) | (1 << 1) | (1 << 15) | (1 << 21);
+    private const int ObstacleLayers = MapLayers.Impassable | (1 << 1) | (1 << 15) | (1 << 21);
     private const int MaxContacts = 16;
     private const float TrailInterval = 0.25f;
     private const float TrailWindow = 5f;

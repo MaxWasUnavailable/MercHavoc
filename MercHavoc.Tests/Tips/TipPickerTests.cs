@@ -56,6 +56,6 @@ public class TipPickerTests
         var values = new Dictionary<string, IReadOnlyList<string>>();
         if (when != null)
             values["target"] = [when];
-        return new LoadingTip(text, null, new BriefingCondition(values, null), weight);
+        return new LoadingTip(text, null, new FactCondition(values), weight);
     }
 }

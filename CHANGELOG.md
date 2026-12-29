@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The Strategic Map shows who holds each sector and which are contested. A front moves once a week, and with the contracts you complete there.
+- Five more sectors on the map: Foundry Belt, Far Shore, Copper Flats, Grand Harbour and White Shelf.
+- Contracts are listed beside the map, sorted by pay, difficulty or distance, and each has a pin where it takes place.
+- News beside the map reports what happens at the fronts.
+- Contracts in contested sectors pay more.
+- Hand-made maps can have water: units can't cross it, but shots can.
+- A new map in the Open Dunes, Tollgate, with six contracts: Closed Road, Shell Stock, Toll Box, Toll House, Toll Keeper and Pass Traffic.
+- A new map in the Foundry Belt, Sawpit, with six contracts: Second Trench, Track Charges, Wrong Train, Track Gang, Yard Freight and Scrap Run.
+- A new map in the Grand Harbour, Ropewalk, with seven contracts: Inner Square, Left Luggage, Boat to Catch, Dead Air, Late Barge, Round the Walls and Market Day.
+- A new map in the Copper Flats, Overburden, with four contracts: Bench by Bench, Blasting Powder, Long Way Up and Pit Boss.
+- A new map on the Far Shore, Slipway, with four contracts: Street by Street, Fuel Ashore, Cross Street and Both Banks.
+- A new map on the White Shelf, Overwinter, with five contracts: Indoor Work, Supply Flight, House Call, Bags Packed and Winter Post.
+- The outfit's walker travels to its contracts on the Strategic Map. Repairs, refits and upkeep go on during the trip, and the squad is chosen on arrival.
+- An accepted contract can be given up on the way or on arrival. It counts as failed.
+- The market depends on the sector the outfit is in: its offers, whose faction gear is sold, and prices in contested sectors.
+- Encounters come up on the road and while days pass, with a choice of what the outfit does.
+- Contracts with Allied Support while two sides fight over the Open Dunes: attack Dune Compound with the employer's troops, or help them hold it. Keeping half of them alive pays a bonus.
+- More contracts with Allied Support, so that every sector that can be contested has one: Free Passage and Drinking Water at Tollgate, Opposite Trench and Pump Duty at Sawpit, Old Key at PMO OS-4, Good Reception at Canyon Checkpoint, Between the Walls at Zwinger, Daily Bread at Grid Gates, Winter Coats at Frozen Wastes and Up the Lane at Holloway.
+
+### Fixed
+- The gates of Cold Fork are drawn open on the map.
+- Keys no longer work on the Strategic Map, the Hub, the Unit Bay and in a contract's window while the escape menu is open over them.
+
 ## [0.11.0] - 2026-12-29
 
 ### Added

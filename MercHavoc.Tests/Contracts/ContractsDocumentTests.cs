@@ -56,7 +56,7 @@ public class ContractsDocumentTests
                     new VehicleKill("Badger", null),
                     new VehicleKill("Badger G-2", new VehicleWreck("mech-guid", new UnitLoadout([new WeaponFit(0, "gun-guid")], [new ModuleFit(0, 1, "plate-guid")], []),
                         [new SectionCondition("arm-left", 0, 0, ["gun-guid"], [0], [])], "badger-g2"))
-                ], 40, 0.25)));
+                ], 40, 0.25)), new CalendarDate(6));
 
         var json = JsonConvert.SerializeObject(ContractsDocument.From(book));
         var read = ContractsDocument.Read(json, ReputationFixtures.Rules);

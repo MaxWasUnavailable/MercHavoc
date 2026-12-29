@@ -21,6 +21,9 @@ namespace MercHavoc.Plugin.UI.Native.Hub;
 /// </summary>
 internal sealed class TimelinePage : IHubPage
 {
+    /// <summary>The page's name among the hub's.</summary>
+    public const string Name = "Timeline";
+
     private const float Spacing = 10f;
     private const float MaxTrackHeight = 270f;
     private const float WaitButtonWidth = 230f;
@@ -50,7 +53,7 @@ internal sealed class TimelinePage : IHubPage
     // The day and the events ahead before a wait whose slide hasn't played.
     private (CalendarDate Date, IReadOnlyList<TimelineEvent> Events)? _slideFrom;
 
-    public string Title => "Timeline";
+    public string Title => Name;
 
     public int Order => 10;
 

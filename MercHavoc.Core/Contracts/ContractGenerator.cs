@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Forces;
 using MercHavoc.Core.Reputations;
+using MercHavoc.Core.Worlds;
 
 namespace MercHavoc.Core.Contracts;
 
@@ -64,6 +65,8 @@ public sealed class ContractGenerator
     private readonly ContractContent _content;
     private readonly ForceContent? _forces;
     private readonly ForceGenerator? _generator;
+    // The templates a board draws for its places apart from the frontline ones.
+    private readonly List<ContractTemplate> _ordinary;
     private readonly int _squadLimit;
     private readonly Dictionary<string, IReadOnlyList<string>> _targets = new();
     private readonly IReadOnlyList<ContractTemplate> _templates;
@@ -98,6 +101,7 @@ public sealed class ContractGenerator
         _templates = fitting.Where(t => Employers(t).Count > 0).ToList();
         if (_templates.Count == 0)
             throw new ArgumentException("No template can be offered", nameof(templates));
+        _ordinary = WhileLeft(_templates.ToList(), t => t.Type != ContractTemplate.FrontlineType);
     }
 
     /// <summary>The template targets left out by the faction-offer rule.</summary>
@@ -119,36 +123,106 @@ public sealed class ContractGenerator
     }
 
     /// <summary>
-    ///     Generates a board of <paramref name="count" /> contracts by <paramref name="reputation" />; the same seed and
-    ///     reputation give the same board. No contract is above the ceiling, unless every template is: then the easiest
-    ///     are posted. From the easy slot's ceiling the last contract is the easy one, drawn first, so it has every
-    ///     template to pick from. A template is on the board once, its map once and its type at most
-    ///     <see cref="MaxOfAType" /> times, each while templates that keep to it are left.
+    ///     Generates a board of <paramref name="rules" /> by <paramref name="reputation" /> and the <paramref name="days" />
+    ///     from the outfit to a template; the same seed, reputation and distances give the same board. No contract is above
+    ///     the ceiling, unless every template is: then the easiest are posted. A template is on the board once, its map once
+    ///     and its type at most <see cref="MaxOfAType" /> times, each while templates that keep to it are left. Where none of
+    ///     those lies in an offer's ring it is of the next ring that has one, or of the nearest ring before when none has. From
+    ///     the easy slot's ceiling the last contract of the first ring is the easy one, drawn first, so it has every template
+    ///     to pick from. With the <paramref name="sectors" /> templates lie in, employers and targets count by the board's
+    ///     weights (<see cref="BoardWeights" />) and a contested one pays its factor (<see cref="PayScale.ContestedFactor" />).
+    ///     Contested ones also get the board's frontline contracts (<see cref="BoardRules.Frontline" />), drawn before the rest,
+    ///     between the two sides; a frontline template is posted nowhere else.
     /// </summary>
-    public IReadOnlyList<Contract> GenerateBoard(long seed, int count, Reputation reputation)
+    public IReadOnlyList<Contract> GenerateBoard(long seed, BoardRules rules, Reputation reputation, Func<ContractTemplate, int> days,
+        Func<ContractTemplate, SectorState>? sectors = null)
     {
         var random = new SeededRandom(seed);
         var posted = new List<ContractTemplate>();
-        var easy = reputation.Ceiling >= reputation.Rules.EasySlot.FromCeiling;
-        return Enumerable.Range(1, count).OrderBy(n => easy && n == count ? 0 : n)
-            .Select(n => (Number: n, Contract: Draw(random, Id(seed, n), posted, reputation, easy && n == count))).ToList()
-            .OrderBy(drawn => drawn.Number).Select(drawn => drawn.Contract).ToList();
+        var ground = new Ground(rules.Weights, sectors == null ? [] : _templates.ToDictionary(t => t.Id, sectors));
+        var rings = _templates.ToDictionary(t => t.Id, t => rules.RingOf(days(t)));
+        var easy = reputation.Ceiling >= reputation.Rules.EasySlot.FromCeiling ? rules.Rings[0].Offers : 0;
+        var places = rules.Rings.SelectMany((ring, i) => Enumerable.Repeat(i, ring.Offers)).Select((ring, i) => (Ring: ring, Number: i + 1)).ToList();
+        var drawn = new Dictionary<int, Contract>();
+        foreach (var (template, state) in Fronts(rules.Frontline, reputation, days, ground))
+        {
+            var (_, number) = places.FirstOrDefault(p => p.Ring == rings[template.Id] && p.Number != easy && !drawn.ContainsKey(p.Number));
+            if (number > 0 && drawn.Count < rules.Frontline.Offers)
+                drawn[number] = DrawFrontline(random, Id(seed, number), posted, state, reputation, ground);
+        }
+
+        foreach (var (ring, number) in places.Where(p => !drawn.ContainsKey(p.Number)).OrderBy(p => p.Number == easy ? 0 : p.Number).ToList())
+            drawn[number] = Draw(random, Id(seed, number), posted, rings, ring, ground, reputation, number == easy);
+        return drawn.OrderBy(d => d.Key).Select(d => d.Value).ToList();
     }
 
-    // A contract of a board, an employer first: each template counts evenly, shared by its employers.
-    private Contract Draw(SeededRandom random, string id, ICollection<ContractTemplate> posted, Reputation reputation, bool easy)
+    // A frontline template for each contested sector that has one within the rule's days and the ceiling, the nearest first.
+    private IEnumerable<(ContractTemplate Template, SectorState State)> Fronts(BoardFrontline rule, Reputation reputation, Func<ContractTemplate, int> days, Ground ground) =>
+        from template in _templates
+        where template.Type == ContractTemplate.FrontlineType && template.Difficulty.Min <= reputation.Ceiling
+        let state = ground.SectorOf(template)
+        where state?.Contest != null && days(template) <= rule.Days && Sides(template, state).Count > 0
+        group (Template: template, State: state) by state.Sector.Id into sector
+        orderby days(sector.First().Template), sector.Key
+        select sector.First();
+
+    // The employers a frontline template is posted by in a sector and whom against: one side of its front and the other.
+    private IReadOnlyList<(Faction Employer, Faction Target)> Sides(ContractTemplate template, SectorState state) =>
+        (from employer in Employers(template)
+            from target in _targets[template.Id].Where(employer.IsHostileTo)
+            where (state.IsHeldBy(employer.Id) && state.IsAttackedBy(target)) || (state.IsAttackedBy(employer.Id) && state.IsHeldBy(target))
+            select (employer, _content.Faction(target)!)).ToList();
+
+    // A frontline contract in the sector, one of whose templates is picked evenly.
+    private Contract DrawFrontline(SeededRandom random, string id, ICollection<ContractTemplate> posted, SectorState state, Reputation reputation, Ground ground)
     {
-        var highest = Math.Max(reputation.Ceiling - (easy ? reputation.Rules.EasySlot.BelowCeiling : 0), _templates.Min(t => t.Difficulty.Min));
-        var inReach = _templates.Where(t => t.Difficulty.Min <= highest).ToList();
+        var template = random.Pick(_templates.Where(t => t.Type == ContractTemplate.FrontlineType && t.Difficulty.Min <= reputation.Ceiling &&
+                                                         ground.SectorOf(t)?.Sector.Id == state.Sector.Id && Sides(t, state).Count > 0).ToList());
+        var (employer, target) = random.Pick(Sides(template, state));
+        var offers = reputation.BandWith(employer.Id).Offers;
+        var wanted = reputation.Ceiling - random.PickWeighted(Enumerable.Range(0, offers.Count).ToList(), below => offers[below]);
+        var difficulty = Math.Clamp(wanted, template.Difficulty.Min, Math.Min(template.Difficulty.Max, reputation.Ceiling));
+        posted.Add(template);
+        return Generate(random, id, template, employer, difficulty, reputation, false, ground, target);
+    }
+
+    /// <summary>
+    ///     One more offer for the <paramref name="board" /> that <see cref="GenerateBoard" /> posted from <paramref name="seed" />,
+    ///     in the first ring of <paramref name="rules" />, from <paramref name="employerId" /> where it can post one, or anybody
+    ///     for null.
+    /// </summary>
+    public Contract GenerateOffer(long seed, IReadOnlyList<Contract> board, BoardRules rules, Reputation reputation, Func<ContractTemplate, int> days,
+        Func<ContractTemplate, SectorState>? sectors = null, string? employerId = null)
+    {
+        var id = Enumerable.Range(rules.Size + 1, board.Count + 1).Select(number => Id(seed, number)).First(id => board.All(c => c.Id != id));
+        var posted = _templates.Where(t => board.Any(c => c.TemplateId == t.Id)).ToList();
+        var ground = new Ground(rules.Weights, sectors == null ? [] : _templates.ToDictionary(t => t.Id, sectors));
+        return Draw(SeededRandom.From(id), id, posted, _templates.ToDictionary(t => t.Id, t => rules.RingOf(days(t))), 0, ground, reputation, false, employerId);
+    }
+
+    // A contract of a board, an employer first: each template counts evenly, shared by its employers, and an employer times
+    // its mean weight over the templates it could post here. With an employer given, it is that one where it has a template.
+    private Contract Draw(SeededRandom random, string id, ICollection<ContractTemplate> posted, IReadOnlyDictionary<string, int> rings, int ring,
+        Ground ground, Reputation reputation, bool easy, string? employerId = null)
+    {
+        var highest = Math.Max(reputation.Ceiling - (easy ? reputation.Rules.EasySlot.BelowCeiling : 0), _ordinary.Min(t => t.Difficulty.Min));
+        var inReach = _ordinary.Where(t => t.Difficulty.Min <= highest).ToList();
+        inReach = WhileLeft(inReach, t => employerId == null || Employers(t).Any(e => e.Id == employerId));
         var open = WhileLeft(inReach, t => !posted.Contains(t));
         open = WhileLeft(open, t => posted.All(p => p.Map != t.Map));
         open = WhileLeft(open, t => posted.Count(p => p.Type == t.Type) < MaxOfAType);
+        var nearest = open.Select(t => rings[t.Id]).OrderBy(r => r < ring).ThenBy(r => Math.Abs(r - ring)).First();
+        open = open.Where(t => rings[t.Id] == nearest).ToList();
 
-        var hiring = open.SelectMany(Employers).Distinct().ToList();
+        var hiring = open.SelectMany(t => Employers(t).Select(e => (Employer: e, Weight: ground.OfEmployer(e, t))))
+            .GroupBy(offer => offer.Employer).ToDictionary(offers => offers.Key, offers => offers.Average(offer => offer.Weight));
+        if (hiring.Keys.FirstOrDefault(e => e.Id == employerId) is { } asked)
+            hiring = new Dictionary<Faction, double> { [asked] = hiring[asked] };
+        var highestWeight = hiring.Values.Max();
         Faction employer;
         do
-            employer = random.Pick(Employers(random.Pick(_templates)));
-        while (!hiring.Contains(employer));
+            employer = random.Pick(Employers(random.Pick(_ordinary)));
+        while (!hiring.TryGetValue(employer, out var weight) || (weight < highestWeight && !random.Chance(weight / highestWeight)));
 
         var own = open.Where(t => Employers(t).Contains(employer)).ToList();
         var offers = reputation.BandWith(employer.Id).Offers;
@@ -157,10 +231,11 @@ public sealed class ContractGenerator
             : reputation.Ceiling - random.PickWeighted(Enumerable.Range(0, offers.Count).ToList(), below => offers[below]);
         var difficulty = Enumerable.Range(1, highest).Where(d => own.Any(t => t.Difficulty.Min <= d && d <= t.Difficulty.Max))
             .OrderBy(d => Math.Abs(d - wanted)).ThenBy(d => d).First();
-        var template = random.Pick(own.Where(t => t.Difficulty.Min <= difficulty && difficulty <= t.Difficulty.Max).ToList());
+        var template = random.PickWeighted(own.Where(t => t.Difficulty.Min <= difficulty && difficulty <= t.Difficulty.Max).ToList(),
+            t => ground.OfEmployer(employer, t));
 
         posted.Add(template);
-        return Generate(random, id, template, employer, difficulty, reputation, easy);
+        return Generate(random, id, template, employer, difficulty, reputation, easy, ground);
     }
 
     // The templates that keep to a rule of the board, or all of them when none does.
@@ -172,17 +247,28 @@ public sealed class ContractGenerator
 
     private static string Id(long seed, int number) => $"{unchecked((uint)seed):x8}-{number}";
 
-    // Without a difficulty, one of the template's range.
-    private Contract Generate(SeededRandom random, string id, ContractTemplate template, Faction employer, int? offered, Reputation? reputation, bool easy = false)
+    // Without a difficulty, one of the template's range; without a ground, its sector counts for nothing; without a target
+    // given, one of the template's.
+    private Contract Generate(SeededRandom random, string id, ContractTemplate template, Faction employer, int? offered, Reputation? reputation, bool easy = false,
+        Ground? ground = null, Faction? against = null)
     {
-        var target = _content.Faction(random.Pick(_targets[template.Id].Where(employer.IsHostileTo).ToList()))!;
+        var target = against ??
+                     _content.Faction(random.PickWeighted(_targets[template.Id].Where(employer.IsHostileTo).ToList(), t => ground?.OfTarget(t, template) ?? 1))!;
         var difficulty = offered ?? random.Range(template.Difficulty.Min, template.Difficulty.Max);
         var objectives = PickObjectives(random, template);
         int? timeLimit = template.TimeLimitMinutes is { } limit ? random.Range(limit.Min, limit.Max) * 60 : null;
         var salvage = random.Range(_content.Pay.SalvageSharePercent.Min, _content.Pay.SalvageSharePercent.Max);
 
+        var allies = template.Allies is { } terms && _generator?.Allies(terms, employer, difficulty, SeededRandom.From($"{id}/allies")) is { } variants
+            ? new ContractAllies(variants, terms.Way)
+            : null;
+        if (allies != null)
+            objectives = objectives.Select(o => o.Spec?.Kind == ObjectiveKind.Allies ? o with { Spec = ObjectiveSpec.BringAllies(allies.LossesBelowHalf) } : o).ToList();
+
         var (force, payFactor) = PickForce(id, template, target, difficulty, objectives);
-        var multiplier = employer.Employment!.PayMultiplier * (reputation?.BandWith(employer.Id).Pay ?? 1);
+        var multiplier = employer.Employment!.PayMultiplier * (reputation?.BandWith(employer.Id).Pay ?? 1)
+                                                                 * (template.Type == ContractTemplate.FrontlineType ? _content.Pay.FrontlineFactor
+                                                                     : ground?.IsContested(template) == true ? _content.Pay.ContestedFactor : 1);
         var fullPay = (template.BasePay + _content.Pay.PerDifficulty * difficulty) * multiplier * payFactor;
         var extra = objectives.FirstOrDefault(o => o.Spec?.Rest != null)?.Spec!.Rest!.Pieces ?? 0;
         var pay = extra == 0 ? fullPay : fullPay * _content.Pay.ShareFactor;
@@ -203,6 +289,7 @@ public sealed class ContractGenerator
             Site = template.Site,
             Points = SeededRandom.From($"{id}/points").Shuffled(template.Points),
             Layout = template.Layout,
+            Allies = allies,
             PayPerPiece = Round(perPiece)
         };
         if (reputation != null)
@@ -256,9 +343,14 @@ public sealed class ContractGenerator
     private IReadOnlyList<Faction> Employers(ContractTemplate template) =>
         template.Employers
             .Select(_content.Employer)
-            .Where(e => e != null && _targets[template.Id].Any(e.IsHostileTo))
+            .Where(e => e != null && _targets[template.Id].Any(e.IsHostileTo) && SendsAllies(template, e))
             .Select(e => e!)
             .ToList();
+
+    // True when the employer's catalogue fields the template's allies at every difficulty of its range, or it has none.
+    private bool SendsAllies(ContractTemplate template, Faction employer) =>
+        template.Allies is not { } terms || Enumerable.Range(template.Difficulty.Min, template.Difficulty.Max - template.Difficulty.Min + 1)
+            .All(d => _generator?.CanSend(terms, employer, d) == true);
 
     // The hand-written forces of the faction the template lists.
     private IReadOnlyList<ForceDefinition> HandWritten(ContractTemplate template, string faction) =>
@@ -344,5 +436,14 @@ public sealed class ContractGenerator
     {
         var step = _content.Pay.RoundTo;
         return (int)Math.Round(amount / step, MidpointRounding.AwayFromZero) * step;
+    }
+
+    // Who has the sector of each template, by template id, and what that counts for; empty when it isn't known.
+    private sealed record Ground(BoardWeights Weights, IReadOnlyDictionary<string, SectorState> Sectors)
+    {
+        public int OfEmployer(Faction employer, ContractTemplate template) => Weights.OfEmployer(employer.Id, SectorOf(template));
+        public int OfTarget(string target, ContractTemplate template) => Weights.OfTarget(target, SectorOf(template));
+        public bool IsContested(ContractTemplate template) => SectorOf(template)?.Contest != null;
+        public SectorState? SectorOf(ContractTemplate template) => Sectors.TryGetValue(template.Id, out var sector) ? sector : null;
     }
 }

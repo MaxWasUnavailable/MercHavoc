@@ -8,9 +8,11 @@ using MercHavoc.Core.Forces;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Text;
+using MercHavoc.Core.Worlds;
 using MercHavoc.Tests.Factions;
 using MercHavoc.Tests.Forces;
 using MercHavoc.Tests.Reputations;
+using MercHavoc.Tests.Worlds;
 
 namespace MercHavoc.Tests.Contracts;
 
@@ -366,7 +368,7 @@ public class ContractGeneratorTests
     {
         var parsed = ContractFixtures.Parse(ContractFixtures.WithDuels).Content!;
         var crowds = new CatalogueUnit("workhands", "Industrial_Defense_Workhand_Small", 3, 1, ["line"], 24);
-        var content = new ContractContent(parsed.BoardSize, parsed.Pay, parsed.Enemies,
+        var content = new ContractContent(parsed.Board, parsed.Pay, parsed.Enemies,
             parsed.Factions.Select(f => f.Id == "haven" ? f with { Units = [crowds] } : f).ToList(), parsed.Templates);
 
         var generator = new ContractGenerator(content, content.Templates.Where(t => t.Id == "arena-1v1").ToList(), recipes: ForceRecipeFixtures.Parse(contracts: ContractFixtures.WithDuels).Content!);
@@ -589,21 +591,77 @@ public class ContractGeneratorTests
         Board(42, 50, 0).Should().NotBeEquivalentTo(Board(42, 50, -50));
     }
 
+    // Templates by their days from the outfit, no two of a map, and the offers within a day, at 2 or 3 days and farther.
+    [TestCase(new[] { 0, 1, 1, 1, 2, 2, 3, 3, 4, 5 }, new[] { 3, 3, 1 })]
+    [TestCase(new[] { 1, 2, 2, 3, 3, 3, 4, 5 }, new[] { 1, 5, 1 })]
+    [TestCase(new[] { 0, 0, 1, 3, 4, 5, 5, 6 }, new[] { 3, 1, 3 })]
+    [TestCase(new[] { 0, 0, 1, 1, 2, 2, 3, 3 }, new[] { 3, 4, 0 })]
+    [TestCase(new[] { 0, 0, 1, 1, 1, 2, 3, 3 }, new[] { 4, 3, 0 })]
+    [TestCase(new[] { 0, 0, 0, 0, 0, 3, 4, 5, 6 }, new[] { 3, 1, 3 })]
+    public void GenerateBoard_TakesTheOffersOfEachRing_AndPassesOnThoseItHasNoTemplateFor(int[] days, int[] offers)
+    {
+        string[] types = ["strike", "recovery", "defence", "installations", "convoy"];
+        var sweep = Content.Template("town-sweep")!;
+        var templates = days.Select((d, i) => sweep with { Id = $"sweep-{i}", Type = types[i % types.Length], Map = $"{i}" }).ToList();
+        var generator = new ContractGenerator(Content, templates);
+        var rules = new BoardRules([new BoardRing(3, 1), new BoardRing(3, 3), new BoardRing(1)], 7);
+
+        foreach (var seed in Enumerable.Range(0, 50))
+        {
+            var board = generator.GenerateBoard(seed, rules, ReputationFixtures.Reputation(20), t => days[templates.IndexOf(t)]);
+
+            var rings = board.Select(c => rules.RingOf(days[int.Parse(c.Map)])).ToList();
+            Enumerable.Range(0, 3).Select(ring => rings.Count(r => r == ring)).Should().Equal(offers);
+            board.Should().OnlyContain(c => c.Stakes == ReputationFixtures.Reputation(20).StakesOf(c, c == board[2]), "the easy one is the last of the first ring");
+        }
+    }
+
     [Test]
-    public void ShippedContent_PostsFullBoardsUnderTheCeilingAtEveryReputation()
+    public void GenerateBoard_PostsMoreForAndAgainstWhoHasTheSector_AndPaysMoreWhereItIsContested()
+    {
+        var (contracts, _, _, generator) = Shipped();
+        var shipped = WorldFixtures.Shipped();
+        var dunes = shipped.Sector("open-dunes")!;
+        // Without frontline contracts, which take the only place of such a board.
+        List<Contract> Boards(SectorState state) => Enumerable.Range(0, 400)
+            .Select(seed => generator.GenerateBoard(seed, contracts.Board with { Rings = [new BoardRing(1)], Frontline = new BoardFrontline(0, 0) }, ShippedReputation(0, 0), _ => 0, _ => state)[0]).ToList();
+        int Posted(IEnumerable<Contract> board, string employer) => board.Count(c => c.EmployerId == employer);
+        int Fought(IEnumerable<Contract> board, string target) => board.Count(c => c.TargetId == target);
+
+        var militia = Boards(new SectorState(dunes, shipped.Holder("militia")!, null));
+        var uee = Boards(new SectorState(dunes, shipped.Holder("uee")!, null));
+        var contested = Boards(new SectorState(dunes, shipped.Holder("militia")!, new SectorContest(shipped.Holder("coalition")!, 5)));
+
+        Posted(militia, "militia").Should().BeGreaterThan(Posted(uee, "militia") * 2);
+        Posted(uee, "uee").Should().BeGreaterThan(Posted(militia, "uee") * 2);
+        Posted(contested, "coalition").Should().BeGreaterThan(Posted(militia, "coalition"));
+        Fought(contested, "coalition").Should().BeGreaterThan(Fought(uee, "coalition"));
+        contested.Select(c => c.EmployerId).Distinct().Should().BeEquivalentTo(contracts.Employers.Select(e => e.Id), "nobody is left out");
+
+        var quiet = Boards(new SectorState(dunes, new Holder("nobody", []), null));
+        var fought = Boards(new SectorState(dunes, new Holder("nobody", []), new SectorContest(new Holder("nobody else", []), 5)));
+        fought.Zip(quiet).Should().OnlyContain(pair => pair.First.TemplateId == pair.Second.TemplateId
+                                                       && Math.Abs(pair.First.Pay - 1.1 * pair.Second.Pay) <= 100
+                                                       && Math.Abs(pair.First.BonusPerObjective - 1.1 * pair.Second.BonusPerObjective) <= 50);
+    }
+
+    [Test]
+    public void ShippedContent_PostsFullBoardsUnderTheCeilingFromEverySectorAtEveryReputation()
     {
         var (contracts, _, _, generator) = Shipped();
         var rules = ReputationFixtures.Shipped().Rules!;
+        var days = WorldFixtures.Shipped().Sectors.Select(s => BoardFixtures.DaysFrom(s.Id)).ToList();
 
         foreach (var step in rules.Notoriety.Ceilings)
         foreach (var band in rules.Standing.Bands)
         {
             var reputation = ShippedReputation(step.From, band.From);
-            var boards = Enumerable.Range(0, 100).Select(seed => generator.GenerateBoard(seed, contracts.BoardSize, reputation)).ToList();
+            var boards = Enumerable.Range(0, 8 * days.Count)
+                .Select(seed => generator.GenerateBoard(seed, contracts.Board, reputation, days[seed % days.Count], BoardFixtures.SectorsAfter(seed, seed))).ToList();
             var because = $"of ceiling {step.Difficulty} and band {band.Name}";
 
-            boards.Should().OnlyContain(b => b.Count == 5 && b.Select(c => c.TemplateId).Distinct().Count() == 5 && b.Select(c => c.Id).Distinct().Count() == 5, because);
-            boards.Should().OnlyContain(b => b.Select(c => c.Map).Distinct().Count() == 5 && b.GroupBy(c => c.Type).All(g => g.Count() <= 2), because);
+            boards.Should().OnlyContain(b => b.Count == 7 && b.Select(c => c.TemplateId).Distinct().Count() == 7 && b.Select(c => c.Id).Distinct().Count() == 7, because);
+            boards.Should().OnlyContain(b => b.Select(c => c.Map).Distinct().Count() == 7 && b.GroupBy(c => c.Type).All(g => g.Count() <= 2), because);
             boards.SelectMany(b => b).Should().OnlyContain(c => c.Difficulty >= contracts.Template(c.TemplateId)!.Difficulty.Min
                                                                 && c.Difficulty <= contracts.Template(c.TemplateId)!.Difficulty.Max
                                                                 && c.Difficulty <= step.Difficulty
@@ -612,11 +670,11 @@ public class ContractGeneratorTests
             boards.SelectMany(b => b).Select(c => c.EmployerId).Distinct().Should().BeEquivalentTo(contracts.Employers.Select(e => e.Id), because);
 
             var hasEasySlot = step.Difficulty >= 4;
-            boards.SelectMany(b => b.Take(hasEasySlot ? 4 : 5)).Should().OnlyContain(c => c.Stakes == reputation.StakesOf(c, false), because);
+            boards.SelectMany(b => b.Where((_, i) => !hasEasySlot || i != 2)).Should().OnlyContain(c => c.Stakes == reputation.StakesOf(c, false), because);
             if (!hasEasySlot)
                 continue;
-            boards.Select(b => b[4]).Should().OnlyContain(c => c.Stakes == reputation.StakesOf(c, true) && c.Stakes.NotorietyGain == 1 && c.Stakes.StandingGain <= 1, because);
-            boards.Select(b => b[4].Difficulty).Distinct().Should().BeEquivalentTo(Enumerable.Range(1, step.Difficulty - 3), because);
+            boards.Select(b => b[2]).Should().OnlyContain(c => c.Stakes == reputation.StakesOf(c, true) && c.Stakes.NotorietyGain == 1 && c.Stakes.StandingGain <= 1, because);
+            boards.Select(b => b[2].Difficulty).Distinct().Should().BeEquivalentTo(Enumerable.Range(1, step.Difficulty - 3), because);
         }
     }
 
@@ -630,9 +688,10 @@ public class ContractGeneratorTests
         var generator = new ContractGenerator(contracts, contracts.Templates, forces, recipes, squadLimit: squadLimit);
 
         var boards = ReputationFixtures.Shipped().Rules!.Notoriety.Ceilings
-            .SelectMany(step => Enumerable.Range(0, 200).Select(seed => generator.GenerateBoard(seed, contracts.BoardSize, ShippedReputation(step.From, 0)))).ToList();
+            .SelectMany(step => Enumerable.Range(0, 140).Select(seed =>
+                generator.GenerateBoard(seed, contracts.Board, ShippedReputation(step.From, 0), BoardFixtures.DaysFrom("canyons")))).ToList();
 
-        boards.Should().OnlyContain(b => b.Select(c => c.TemplateId).Distinct().Count() == contracts.BoardSize);
+        boards.Should().OnlyContain(b => b.Select(c => c.TemplateId).Distinct().Count() == 7);
         boards.SelectMany(b => b).Where(c => c.Type == "duel").Select(c => c.MaxSquadmates!.Value).Distinct().Should().BeEquivalentTo(squadmates);
     }
 
@@ -641,7 +700,7 @@ public class ContractGeneratorTests
     {
         var (contracts, forces, recipes, generator) = Shipped();
 
-        var boards = Enumerable.Range(0, 400).Select(seed => generator.Generate(seed, contracts.BoardSize)).ToList();
+        var boards = Enumerable.Range(0, 400).Select(seed => generator.Generate(seed, 5)).ToList();
 
         generator.Withheld.Should().BeEmpty();
         boards.Count(b => b.Any(c => c.Force != null)).Should().BeGreaterThan(boards.Count * 9 / 10);
@@ -652,15 +711,17 @@ public class ContractGeneratorTests
         generated.Where(c => contracts.Faction(c.TargetId)!.FieldsVariants)
             .Should().OnlyContain(c => !c.Force!.Ambient && c.Enemies.EnemyType == null && c.Force.GroupNames.Count == 0);
         generated.Select(c => c.Force!.Origin!.Recipe).Distinct().Should().BeEquivalentTo("garrison", "dug-in", "picketed", "hunters", "counterattack", "last-ring",
-            "rolling", "drops", "pit", "assassination", "assassination-visit", "assassination-leader", "assassination-elite", "ambush", "endless-waves", "waves", "siege-guns", "landings", "convoy", "road-block", "gauntlet", "cut-off", "relay", "crossroads", "overrun", "gate", "marks", "duel-1", "duel-2", "duel-3", "duel-4");
+            "rolling", "drops", "pit", "assassination", "assassination-visit", "assassination-leader", "assassination-elite", "ambush", "endless-waves", "waves", "siege-guns", "landings", "convoy", "road-block", "gauntlet", "cut-off", "relay", "crossroads", "overrun", "gate", "marks", "front-attack", "front-defence", "duel-1", "duel-2", "duel-3", "duel-4");
         foreach (var contract in generated)
         {
             var catalogue = contracts.Faction(contract.TargetId)!.Units.ToDictionary(u => u.Group);
             var force = contract.Force!;
             force.Start.Concat(force.Reinforcements.Select(r => r.Spawn)).SelectMany(s => s.Groups).Should().OnlyContain(g => catalogue.ContainsKey(g));
-            var exactSize = recipes.Recipe(force.Origin!.Recipe)!.StartUnits;
+            var recipe = recipes.Recipe(force.Origin!.Recipe)!;
+            var exactSize = recipe.StartUnits;
             var budget = recipes.Budget.At(contract.Difficulty);
-            force.Origin.StartThreat.Should().BeLessThanOrEqualTo(exactSize != null ? budget : Sized(budget, contracts.Faction(contract.TargetId)!, contract.Difficulty));
+            force.Origin.StartThreat.Should().BeLessThanOrEqualTo(
+                (int)((exactSize != null ? budget : Sized(budget, contracts.Faction(contract.TargetId)!, contract.Difficulty)) * recipe.BudgetFactor));
             force.Origin.StartUnits.Should().BeLessThanOrEqualTo(recipes.Guardrails.MaxStartUnits);
             if (exactSize is { } exact)
                 force.Origin.StartUnits.Should().Be(exact);
@@ -676,7 +737,7 @@ public class ContractGeneratorTests
     {
         var (contracts, _, _, generator) = Shipped();
 
-        var defences = Enumerable.Range(0, 500).SelectMany(seed => generator.GenerateBoard(seed, contracts.BoardSize, ShippedReputation(notoriety, 0)))
+        var defences = Enumerable.Range(0, 1500).SelectMany(seed => generator.GenerateBoard(seed, 5, ShippedReputation(notoriety, 0)))
             .Where(c => c.Type == "defence").ToList();
 
         defences.Should().HaveCountGreaterThan(100);
@@ -688,7 +749,7 @@ public class ContractGeneratorTests
     {
         var (contracts, _, _, generator) = Shipped();
 
-        var board = Enumerable.Range(0, 400).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).ToList();
+        var board = Enumerable.Range(0, 400).SelectMany(seed => generator.Generate(seed, 5)).ToList();
 
         board.Select(c => c.Type).Distinct().Should().BeEquivalentTo(ContractTemplate.MissionTypes);
         board.Should().OnlyContain(c => c.Type == contracts.Template(c.TemplateId)!.Type);
@@ -746,7 +807,7 @@ public class ContractGeneratorTests
                 .Should().OnlyContain(s => bossLed ? s.Contains(4) : s.Count(t => t == 3) >= heavies, because);
         }
 
-        Enumerable.Range(0, 400).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).Where(c => hits.Any(t => t.Id == c.TemplateId))
+        Enumerable.Range(0, 400).SelectMany(seed => generator.Generate(seed, 5)).Where(c => hits.Any(t => t.Id == c.TemplateId))
             .Should().NotBeEmpty().And.OnlyContain(c => !c.UnfieldedObjectives().Any());
     }
 
@@ -804,7 +865,7 @@ public class ContractGeneratorTests
 
         var staged = contracts.Templates.Where(t => t.IsStaged).ToList();
 
-        staged.Select(t => t.Id).Should().BeEquivalentTo("gun-yard", "one-door", "four-roads", "burn-the-stores", "gate-guns", "three-marks");
+        staged.Select(t => t.Id).Should().BeEquivalentTo("gun-yard", "one-door", "four-roads", "burn-the-stores", "gate-guns", "three-marks", "closed-road", "compound-push", "between-the-walls", "up-the-lane", "free-passage", "opposite-trench", "old-key");
         foreach (var template in staged)
         foreach (var target in template.Targets.Select(contracts.Faction))
         foreach (var difficulty in Enumerable.Range(template.Difficulty.Min, template.Difficulty.Max - template.Difficulty.Min + 1))
@@ -817,7 +878,7 @@ public class ContractGeneratorTests
                 forces.Should().OnlyContain(f => f!.Reinforcements.Count(r => r.Spawn.Order == ForceOrder.Assault && r.When.Kind == ForceTriggerKind.ObjectiveGroup) >= 3, because);
         }
 
-        Enumerable.Range(0, 400).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).Where(c => c.IsStaged)
+        Enumerable.Range(0, 400).SelectMany(seed => generator.Generate(seed, 5)).Where(c => c.IsStaged)
             .Should().OnlyContain(c => staged.Any(t => t.Id == c.TemplateId) && !c.UnfieldedObjectives().Any()).And.HaveCountGreaterThan(20);
     }
 
@@ -864,7 +925,7 @@ public class ContractGeneratorTests
             Enumerable.Range(0, 100).Should().OnlyContain(seed => forces.Generate(recipe, faction, difficulty, new SeededRandom(seed)) != null,
                 $"{faction.Id} fields {recipe.Id} at difficulty {difficulty}");
 
-        var board = Enumerable.Range(0, 2000).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).ToList();
+        var board = Enumerable.Range(0, 2000).SelectMany(seed => generator.Generate(seed, 5)).ToList();
         board.Should().OnlyContain(c => c.Force != null);
         board.Where(c => c.Force?.Origin?.Recipe == "endless-waves").Should().NotBeEmpty().And.OnlyContain(c => !c.Force!.IsFinite);
     }
@@ -892,7 +953,7 @@ public class ContractGeneratorTests
                     $"{faction.Id}'s bosses are fielded at difficulty {difficulty}");
         }
 
-        var hard = Enumerable.Range(0, 2000).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).Where(c => c.Difficulty >= 7).ToList();
+        var hard = Enumerable.Range(0, 2000).SelectMany(seed => generator.Generate(seed, 5)).Where(c => c.Difficulty >= 7).ToList();
         hard.Select(c => c.EmployerId).Distinct().Should().BeEquivalentTo(contracts.Factions.Where(f => f.IsEmployer).Select(f => f.Id));
     }
 
@@ -927,7 +988,7 @@ public class ContractGeneratorTests
         var (contracts, forces, recipes, _) = Shipped();
         var generator = new ContractGenerator(contracts, contracts.Templates.Where(t => t.Type == type && t.Recipe == null && t.Forces.Count == 0).ToList(), forces, recipes);
 
-        var board = Enumerable.Range(0, 1000).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).ToList();
+        var board = Enumerable.Range(0, 1000).SelectMany(seed => generator.Generate(seed, 5)).ToList();
         double Share(IEnumerable<Contract> of) => of.Average(c => c.Force!.Origin!.Recipe == recipe ? 1.0 : 0);
 
         Share(board.Where(c => c.TargetId == target)).Should().BeGreaterThan(1.5 * Share(board.Where(c => c.TargetId != target)));
@@ -938,7 +999,7 @@ public class ContractGeneratorTests
     {
         var (contracts, _, _, generator) = Shipped();
 
-        var board = Enumerable.Range(0, 1000).SelectMany(seed => generator.Generate(seed, contracts.BoardSize))
+        var board = Enumerable.Range(0, 1000).SelectMany(seed => generator.Generate(seed, 5))
             .Where(c => c.Difficulty <= 2 && c.Force?.Origin != null).ToList();
         int Highest(Contract c) => c.Force!.Start.Concat(c.Force.Reinforcements.Select(r => r.Spawn)).SelectMany(s => s.Groups)
             .Max(g => contracts.Faction(c.TargetId)!.Units.Single(u => u.Group == g).Tier);
@@ -993,7 +1054,7 @@ public class ContractGeneratorTests
         var (contracts, _, _, generator) = Shipped();
         var human = contracts.Factions.Where(f => f.FieldsVariants).Select(f => f.Id).ToList();
 
-        var board = Enumerable.Range(0, 2000).SelectMany(seed => generator.Generate(seed, contracts.BoardSize)).Where(c => c.Type != "duel").ToList();
+        var board = Enumerable.Range(0, 2000).SelectMany(seed => generator.Generate(seed, 5)).Where(c => c.Type != "duel").ToList();
 
         foreach (var difficulty in Enumerable.Range(1, 8))
             board.Where(c => c.Difficulty == difficulty).Select(c => c.TargetId).Should().Contain(human, $"human targets are posted at difficulty {difficulty}");

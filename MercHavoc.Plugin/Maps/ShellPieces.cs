@@ -21,6 +21,16 @@ internal sealed class ShellPieces
     private static readonly Regex Number = new(@"(\s*\(\d+\)|_\d+|\s+\d+|\(Clone\))+$");
     private static readonly Regex FlatName = new("^(Stamp_|Decal_|HazardStripes|FloorLight)");
     private static readonly Regex DressingName = new("^(LeaveGroupSpawner_|SmallLandingZone)");
+    private static readonly Regex LooseName = new("^(Megacity_Vehicles_|Sign_)");
+
+    // A town's stretches of road and rows of parking bays.
+    private static readonly Regex StreetName = new("^(Road_City_[0-9]|City_ParkingLot)");
+
+    // A city's houses and walls.
+    private static readonly Regex CityName = new("^(Destructible_MegaCity_|City_Building_)");
+
+    // The objects that hold a city's paved ground.
+    private static readonly string[] GroundNames = [MapShell.Ground, "GroundGrid"];
 
     // Sprites wider than this are the ground's, not a piece's.
     private const float GroundWidth = 120f;
@@ -28,6 +38,7 @@ internal sealed class ShellPieces
     private readonly Dictionary<string, List<Transform>> _pieces = new();
     private readonly Dictionary<string, GameObject> _lines = new();
     private readonly Dictionary<string, Piece?> _measured = new();
+    private readonly Dictionary<string, Queue<Transform>> _spare = new();
     private readonly Lazy<Dictionary<string, TileBase>> _tiles;
 
     public ShellPieces(Scene scene)
@@ -39,17 +50,27 @@ internal sealed class ShellPieces
         // A shape with cached geometry draws that instead of its points.
         Rock = shapes.Where(s => s.name.StartsWith("RockShape", StringComparison.Ordinal) && s.GetComponent<PolygonCollider2D>() != null)
             .OrderBy(s => s.GetComponent("SpriteShapeGeometryCache") == null ? 0 : 1).FirstOrDefault()?.gameObject;
+        Loose = scene.GetRootGameObjects().Where(g => LooseName.IsMatch(g.name)).ToList();
         _tiles = new Lazy<Dictionary<string, TileBase>>(Tiles);
         AddBuildings();
         AddProps();
         AddLines(shapes);
+        Ground = Root.Cast<Transform>().Where(t => GroundNames.Contains(t.name)).Select(t => t.GetComponentInChildren<Tilemap>(true)).FirstOrDefault(t => t != null);
+        if (Ground != null)
+            Add(MapShell.Ground, Ground.transform.parent);
     }
+
+    /// <summary>The paved ground of a city (<see cref="MapShell.Ground" />), or null when the scene has none.</summary>
+    public Tilemap? Ground { get; }
 
     /// <summary>The scene's terrain: the root of its map.</summary>
     public Transform Root { get; }
 
     /// <summary>The rock layouts draw rocks with, or null when the scene has none.</summary>
     public GameObject? Rock { get; }
+
+    /// <summary>The scene's parked cabs and signs that stand beside <see cref="Root" /> instead of in it.</summary>
+    public IReadOnlyList<GameObject> Loose { get; }
 
     /// <summary>The groups of <see cref="Root" /> a built map keeps.</summary>
     public static bool IsKept(Transform group) => KeptGroups.Any(k => group.name.StartsWith(k, StringComparison.Ordinal));
@@ -69,6 +90,20 @@ internal sealed class ShellPieces
         if (!_measured.TryGetValue(name, out var piece))
             _measured[name] = piece = _pieces.TryGetValue(name, out var found) ? found.Select(t => Measure(name, t)).FirstOrDefault(p => p != null) : null;
         return piece;
+    }
+
+    /// <summary>
+    ///     A house or wall of a city that takes the same ground as the piece of the name, to be moved instead of copied; each is given
+    ///     once, and none that was taken out of <see cref="Root" /> before. Null when there is none left.
+    /// </summary>
+    public Transform? Take(string name)
+    {
+        if (Find(name) is not { } piece)
+            return null;
+        if (!_spare.TryGetValue(name, out var spare))
+            _spare[name] = spare = new Queue<Transform>(_pieces[name].Where(t => CityName.IsMatch(name) && t.gameObject != piece.Source && t.gameObject.activeInHierarchy &&
+                                                                               t.IsChildOf(Root) && AreAlike(t, piece.Source.transform)));
+        return spare.Count > 0 ? spare.Dequeue() : null;
     }
 
     /// <summary>The ground line of the name, or null.</summary>
@@ -96,7 +131,7 @@ internal sealed class ShellPieces
     private void AddBuildings()
     {
         var buildings = Root.GetComponentsInChildren<DestructibleTilemap>(true).Select(d => Outermost(d.transform)).Distinct()
-            .OrderBy(PathOf, StringComparer.Ordinal).ThenBy(t => t.position.x).ThenBy(t => t.position.y);
+            .OrderBy(t => IsGroup(t.parent)).ThenBy(PathOf, StringComparer.Ordinal).ThenBy(t => t.position.x).ThenBy(t => t.position.y);
         foreach (var building in buildings)
             Add(building);
     }
@@ -121,8 +156,10 @@ internal sealed class ShellPieces
 
         foreach (var light in all.Where(t => t.name.StartsWith("FloorLight", StringComparison.Ordinal)))
             Add(light);
-        foreach (var dressing in all.Where(t => DressingName.IsMatch(t.name)))
+        foreach (var dressing in all.Where(t => DressingName.IsMatch(t.name) || StreetName.IsMatch(t.name)))
             Add(dressing);
+        foreach (var loose in Loose)
+            Add(loose.transform);
     }
 
     private void AddLines(IEnumerable<SpriteShapeController> shapes)
@@ -135,6 +172,11 @@ internal sealed class ShellPieces
             if (name != null && !_lines.ContainsKey(name))
                 _lines[name] = shape.gameObject;
         }
+
+        // A city's sidewalks, squares and hazard stripes go by the profile they are filled with.
+        foreach (var shape in Root.Cast<Transform>().Where(t => t.name == "Ground").SelectMany(t => t.GetComponentsInChildren<SpriteShapeController>(true)))
+            if (!shape.spline.isOpenEnded && shape.spriteShape != null && shape.spriteShape.fillTexture != null && !_lines.ContainsKey(shape.spriteShape.name))
+                _lines[shape.spriteShape.name] = shape.gameObject;
     }
 
     // Tracks go by their name, painted lines by name or profile and colour.
@@ -161,11 +203,14 @@ internal sealed class ShellPieces
     {
         var found = transform;
         for (var t = transform; t != null; t = t.parent)
-            if (t.name != "Buildings" && (t.name.Contains("Building") || t.name.StartsWith("Destructible_", StringComparison.Ordinal) ||
+            if (t.name != "Buildings" && !IsGroup(t) && (t.name.Contains("Building") || t.name.StartsWith("Destructible_", StringComparison.Ordinal) ||
                                           t.name.StartsWith("Industrial_Wall", StringComparison.Ordinal) || t.name.StartsWith("City_", StringComparison.Ordinal)))
                 found = t;
         return found;
     }
+
+    // A block of buildings within the scene's own group of them, such as "Buildings_12" or "AngledBuildings".
+    private static bool IsGroup(Transform? t) => t != null && t.name != "Buildings" && Number.Replace(t.name, "").EndsWith("Buildings", StringComparison.Ordinal);
 
     private static Transform? Prop(Transform t)
     {
@@ -187,6 +232,19 @@ internal sealed class ShellPieces
         centre.z = 0;
         return new Piece(t.gameObject, centre);
     }
+
+    // True when the tilemaps of two houses cover the same ground around their pivots, however the houses stand.
+    private static bool AreAlike(Transform a, Transform b)
+    {
+        var (first, second) = (Corners(a), Corners(b));
+        return first.Count == second.Count && first.Zip(second, (p, q) => Vector2.Distance(p, q) < 0.1f).All(near => near);
+    }
+
+    private static List<Vector2> Corners(Transform house) => house.GetComponentsInChildren<Tilemap>(true).SelectMany(tilemap =>
+    {
+        tilemap.CompressBounds();
+        return new[] { tilemap.cellBounds.min, tilemap.cellBounds.max }.Select(c => (Vector2)house.InverseTransformPoint(tilemap.CellToWorld(c)));
+    }).ToList();
 
     // Renderers that haven't been drawn yet have no bounds, so tilemaps and sprite shapes are measured by their cells and points.
     private static Bounds? BoundsOf(Transform t)

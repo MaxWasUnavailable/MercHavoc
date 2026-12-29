@@ -160,6 +160,7 @@ internal sealed partial class ForceDirector
         public MissionSnapshot Snapshot() => MissionWatch.Snapshot(contract) with
         {
             ForceLiving = Living(),
+            AlliesLiving = AllyGroup.Living,
             ForceFielded = _fieldedUnits,
             ForceDestroyed = _fieldedUnits - Units().Count - _escaped,
             Contact = _contact = _contact || InCombat()
@@ -255,7 +256,7 @@ internal sealed partial class ForceDirector
         private string HeldStatus()
         {
             var held = Roster.Held.Count + (_schedule?.Held.Count ?? 0);
-            return $"Living cap: {(held > 0 ? $"held: {held} spawn(s), " : "")}living {Living()}/{Cap.Max}";
+            return $"Living cap: {(held > 0 ? $"held: {held} spawn(s), " : "")}living {LivingOfCap()}";
         }
 
         private IEnumerable<string> ScheduleStatus()

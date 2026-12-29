@@ -14,7 +14,7 @@ public class HeldUnitTests
     private static readonly string Json = ContractFixtures.Json.Replace("\"templates\": [", $$"""
         "templates": [
             {
-              "id": "west-yard", "name": "West yard", "mission": "FP_Crossing-Escort", "region": "Fortress Pass", "map": "Crossing", "type": "escort",
+              "id": "west-yard", "name": "West yard", "mission": "FP_Crossing-Escort", "map": "Crossing", "type": "escort",
               "native": "industrial", "employers": ["broker"], "targets": ["haven"], "site": { "x": 313, "y": 287 },
               "objectives": [ {{Escort}}, {{Hold}} ],
               "difficulty": { "min": 1, "max": 2 }, "days": 2, "basePay": 2500, "recipe": "garrison"

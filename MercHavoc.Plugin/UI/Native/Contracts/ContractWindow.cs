@@ -1,68 +1,67 @@
 using System;
-using System.Collections.Generic;
+using System.Linq;
 using MercHavoc.Core.Contracts;
-using MercHavoc.Core.Reputations;
-using MercHavoc.Plugin.UI.Native.Hub;
+using MercHavoc.Plugin.Contracts;
+using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.UI.Native.Deployment;
+using MercHavoc.Plugin.Worlds;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using UnityEngine.UI.Extensions;
 
 namespace MercHavoc.Plugin.UI.Native.Contracts;
 
 /// <summary>
-///     The window of the strategic map's region popup, over the whole map: at the left the region's name over a list for
-///     its contracts, a fifth of the width, and at the right a contract (<see cref="ContractDetails" />) over a refusal
-///     line, Accept and Close. While it shows, the map under it takes no input. The gamepad's navigation stick and the
-///     arrow keys, which the game's menus leave unbound, move along the list and between it and the buttons, as long as
-///     neither a modal screen nor the escape menu is in front and nothing outside the window has the selection.
+///     The window over the whole strategic map with one contract of the board, or the accepted one
+///     (<see cref="ContractDetails" />), over a refusal line, Accept and Close. It fills the content of the game's region
+///     popup, whose own parts are off, so the game closes it with Escape and Back; closed, it leaves the map. Accept sets out
+///     for the contract. The accepted one has Go On in its place, or on arrival Deploy, which opens the squad selection
+///     (<see cref="SquadSelection.Begin" />), and Give Up beside it. Giving up, and a trip on which the funds don't cover an
+///     upkeep, are confirmed with a button of their own. While the window shows, the
+///     map under it takes no input. Left open under another tab, it shows its contract anew with the map, or closes when that
+///     is no longer on the board. The gamepad's navigation stick and the arrow keys move between its buttons.
 /// </summary>
 internal sealed class ContractWindow : MonoBehaviour
 {
     private const int Padding = 16;
     private const float Spacing = 16f;
-    private const float ListShare = 1f;
-    private const float ContractShare = 4f;
     private const float ButtonWidth = 260f;
     private const float ButtonHeight = 44f;
     private const float ButtonTextSize = 20f;
 
-    private TMP_Text _region = null!;
     private RectTransform _contract = null!;
     private TMP_Text _refusal = null!;
+    private Button _confirm = null!;
+    private Button _giveUp = null!;
     private Button _accept = null!;
     private Button _close = null!;
+    private Question _asked;
     private UIGridRenderer? _grid;
-    private Button? _start;
     private UiEscapeMenuManager? _escapeMenu;
-    private Action _refresh = null!;
+    private string? _contractId;
     private bool _stale;
-    private string? _shownId;
 
-    /// <summary>The column that holds the list's rows.</summary>
-    public RectTransform List { get; private set; } = null!;
-
-    /// <summary>The name over the list.</summary>
-    public string Region
+    // What the window asks to confirm: a trip on which the funds don't cover an upkeep, or giving the contract up.
+    private enum Question
     {
-        set => _region.text = value;
+        None,
+        Bankruptcy,
+        GiveUp
     }
 
-    /// <summary>The refusal shown beside the buttons, or empty.</summary>
-    public string Refusal
-    {
-        set => _refusal.text = value;
-    }
+    /// <summary>Whether the window shows.</summary>
+    public bool IsOpen => isActiveAndEnabled;
 
     /// <summary>
-    ///     Adds the window over <paramref name="content" />, the popup's part that opens and closes with it. The satellite
-    ///     images take their grid from <paramref name="grid" />. <paramref name="refresh" /> is called when the window shows
-    ///     again without <see cref="Filled" /> having followed, as after a visit to another tab.
+    ///     Adds the window to <paramref name="content" />, the region popup's part that opens and closes, in place of what it
+    ///     holds; it shows with it. The satellite images take their grid from <paramref name="grid" />.
     /// </summary>
-    public static ContractWindow Create(RectTransform content, UIGridRenderer? grid, Action accept, Action refresh)
+    public static ContractWindow Create(RectTransform content, UIGridRenderer? grid)
     {
+        foreach (Transform part in content)
+            part.gameObject.SetActive(false);
         var rect = (RectTransform)new GameObject("MercHavoc.ContractWindow", typeof(RectTransform)).transform;
         try
         {
@@ -72,9 +71,8 @@ internal sealed class ContractWindow : MonoBehaviour
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var window = rect.gameObject.AddComponent<ContractWindow>();
             window._grid = grid;
-            window._refresh = refresh;
-            window._escapeMenu = FindAnyObjectByType<UiEscapeMenuManager>(FindObjectsInactive.Include);
-            window.Build(accept, window.Close);
+            window._escapeMenu = EscapeMenus.Of(window);
+            window.Build();
             return window;
         }
         catch
@@ -84,55 +82,120 @@ internal sealed class ContractWindow : MonoBehaviour
         }
     }
 
-    /// <summary>
-    ///     Shows <paramref name="contract" />, with what the outfit's <paramref name="reputation" /> has to do with it, for a
-    ///     squad of up to <paramref name="squadLimit" /> units, and the rows its sensors tell of the force, <paramref name="intel" />.
-    /// </summary>
-    public void Show(Contract contract, Reputation reputation, int squadLimit, IReadOnlyList<SheetRow> intel)
+    /// <summary>Opens the window with the contract with the id <paramref name="contractId" />.</summary>
+    public void Open(string contractId)
     {
-        if (_shownId == contract.Id)
+        if (OutfitContracts.Find(contractId) == null)
+            throw new InvalidOperationException("The contract is no longer on the board.");
+        _contractId = contractId;
+        transform.parent.gameObject.SetActive(true);
+        Show();
+        Focus();
+    }
+
+    /// <summary>Shows <paramref name="message" /> beside the buttons, or nothing for null.</summary>
+    public void Refuse(string? message) => _refusal.text = message ?? "";
+
+    private void Close() => transform.parent.gameObject.SetActive(false);
+
+    private void Show()
+    {
+        _stale = false;
+        NativeWidgets.Clear(_contract);
+        Refuse(null);
+        var contract = OutfitContracts.Find(_contractId);
+        if (contract == null)
+        {
+            Close();
             return;
-        Clear();
-        ContractDetails.Build(_contract, contract, reputation, squadLimit, intel, _grid);
-        _shownId = contract.Id;
+        }
+
+        ContractDetails.Build(_contract, contract, OutfitContracts.Book().Reputation, ActiveOutfit.Company!.SquadLimit, OutfitContracts.Intel(contract),
+            OutfitWar.WinOf(contract), OutfitWorld.DaysTo(contract), _grid);
+        Ask(Question.None);
+        Refuse(Notices.Take());
     }
 
-    /// <summary>Shows no contract.</summary>
-    public void Clear()
+    /// <summary>Asks about going on with the trip to the contract shown, on which the funds don't cover an upkeep.</summary>
+    public void AskToGoOn() => Ask(Question.Bankruptcy);
+
+    // The first button: accepts the contract, goes on with its trip or chooses the squad on arrival; "Cancel" while it asks.
+    private void Proceed()
     {
-        _shownId = null;
-        for (var i = _contract.childCount - 1; i >= 0; i--)
-            DestroyImmediate(_contract.GetChild(i).gameObject);
+        if (_asked == Question.Bankruptcy)
+            Ask(Question.None);
+        else if (HasArrived)
+            Run(() => SquadSelection.Begin());
+        else if (OutfitContracts.BankruptingUpkeep(_contractId!) != null)
+            Ask(Question.Bankruptcy);
+        else
+            SetOut();
     }
 
-    /// <summary>Closes the popup the window is over, which leaves the map.</summary>
-    public void Close() => transform.parent.gameObject.SetActive(false);
-
-    /// <summary>Marks the list as the board's of now.</summary>
-    public void Filled() => _stale = false;
-
-    /// <summary>Shows the list from its first row.</summary>
-    public void ScrollToTop() => List.GetComponentInParent<ScrollRect>(true).verticalNormalizedPosition = 1f;
-
-    /// <summary>
-    ///     Links the list's <paramref name="rows" /> and the buttons for navigation, which starts at the row
-    ///     <paramref name="selected" /> and returns to it from the buttons.
-    /// </summary>
-    public void Link(IReadOnlyList<Button> rows, int selected)
+    // A contract in the outfit's own sector has nothing to travel: the window stays, with Deploy.
+    private void SetOut() => Run(() =>
     {
-        for (var i = 0; i < rows.Count; i++)
-            Link(rows[i], up: i > 0 ? rows[i - 1] : null, down: i < rows.Count - 1 ? rows[i + 1] : _accept, right: _accept);
-        _start = rows[selected];
-        Link(_accept, up: _start, left: _start, right: _close);
-        Link(_close, up: _start, left: _accept);
+        if (!IsAccepted)
+            OutfitContracts.Accept(_contractId!);
+        ContractBoardMap.Halt();
+        if (HasArrived)
+        {
+            Show();
+            return;
+        }
+
+        ContractBoardMap.Travel();
+        Close();
+    });
+
+    private void GiveUp() => Ask(_asked == Question.GiveUp ? Question.None : Question.GiveUp);
+
+    private void Confirm()
+    {
+        if (_asked == Question.Bankruptcy)
+            SetOut();
+        else
+            Run(() =>
+            {
+                OutfitContracts.GiveUp();
+                ContractBoardMap.Halt();
+                Close();
+            });
     }
 
-    /// <summary>Puts navigation at its start, the selected contract's row, unless something is in front of the window.</summary>
-    public void Focus()
+    private void Run(Action action)
     {
-        var eventSystem = EventSystem.current;
-        if (eventSystem != null && _start != null && !Covered)
-            eventSystem.SetSelectedGameObject(_start.gameObject);
+        Refuse(null);
+        Refuse(MenuAction.Run(action, ContractBoardMap.Logger));
+    }
+
+    private bool IsAccepted => _contractId != null && OutfitContracts.Book().Accepted?.Id == _contractId;
+
+    private bool HasArrived => IsAccepted && OutfitWorld.Journey?.HasArrived(ActiveOutfit.Company!.Date) != false;
+
+    // Shows the buttons with the question asked. The one pressed turns to Cancel, and another confirms, so pressing one
+    // twice never does.
+    private void Ask(Question question)
+    {
+        _asked = question;
+        var label = HasArrived ? "Deploy" : IsAccepted ? "Go On" : "Accept";
+        NativeWidgets.SetLabel(_accept, question == Question.Bankruptcy ? "Cancel" : label);
+        _accept.interactable = question != Question.GiveUp && (IsAccepted || OutfitContracts.Book().Accepted == null);
+        NativeWidgets.SetLabel(_giveUp, question == Question.GiveUp ? "Cancel" : "Give Up");
+        _giveUp.interactable = question != Question.Bankruptcy;
+        _giveUp.gameObject.SetActive(IsAccepted);
+        NativeWidgets.SetLabel(_confirm, question == Question.GiveUp ? "Give Up Contract" : $"{label} and Go Bankrupt");
+        _confirm.gameObject.SetActive(question != Question.None);
+
+        var shown = new[] { _confirm, _giveUp, _accept, _close }.Where(b => b.gameObject.activeSelf && b.interactable).ToList();
+        for (var i = 0; i < shown.Count; i++)
+            NavigationKeys.Link(shown[i], left: i > 0 ? shown[i - 1] : null, right: i < shown.Count - 1 ? shown[i + 1] : null);
+    }
+
+    private void Focus()
+    {
+        if (EventSystem.current != null && !Covered)
+            EventSystem.current.SetSelectedGameObject((_accept.interactable ? _accept : _close).gameObject);
     }
 
     private bool Covered => MenuTabs.Blocked || (_escapeMenu != null && _escapeMenu.PanelOpen);
@@ -140,71 +203,60 @@ internal sealed class ContractWindow : MonoBehaviour
     private void Update()
     {
         if (_stale)
-        {
-            _stale = false;
-            _refresh();
-        }
-
-        var eventSystem = EventSystem.current;
-        if (eventSystem == null || Covered)
+            ShowAgain();
+        if (EventSystem.current == null)
             return;
-
-        var control = eventSystem.currentSelectedGameObject;
-        if (control == null)
+        if (Covered)
+            NavigationKeys.Release(transform);
+        else if (EventSystem.current.currentSelectedGameObject == null)
             Focus();
-        else if (control.transform.IsChildOf(transform) && Pressed(Keyboard.current) is { } direction)
-            ExecuteEvents.Execute(control, new AxisEventData(eventSystem) { moveDir = direction }, ExecuteEvents.moveHandler);
+        else
+            NavigationKeys.Drive(transform, Focus);
     }
 
-    private static MoveDirection? Pressed(Keyboard? keyboard)
+    private void ShowAgain()
     {
-        if (keyboard == null)
-            return null;
-        if (keyboard.upArrowKey.wasPressedThisFrame)
-            return MoveDirection.Up;
-        if (keyboard.downArrowKey.wasPressedThisFrame)
-            return MoveDirection.Down;
-        if (keyboard.leftArrowKey.wasPressedThisFrame)
-            return MoveDirection.Left;
-        return keyboard.rightArrowKey.wasPressedThisFrame ? MoveDirection.Right : null;
+        try
+        {
+            Show();
+        }
+        catch (Exception e)
+        {
+            _stale = false;
+            ContractBoardMap.Logger.Error("Failed to show the contract again", e);
+        }
     }
 
     private void OnEnable()
     {
-        _stale = true;
+        _stale = _contractId != null;
         ContractBoardMap.SetInteractable(false);
         UiAnimation.FadeIn(this);
     }
 
-    private void OnDisable() => ContractBoardMap.SetInteractable(true);
+    private void OnDisable() => ContractBoardMap.OnWindowClosed();
 
-    private void Build(Action accept, Action close)
+    private void Build()
     {
-        var frame = NativeWidgets.Row(NativeWidgets.Backdrop(transform), Spacing);
-        frame.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(Padding, Padding, Padding, Padding);
-
-        var side = HubRows.Pane(frame, ListShare, true);
-        var list = ContractDetails.Section(side, "Contracts");
-        NativeWidgets.Layout(list.parent).flexibleHeight = 1f;
-        _region = list.parent.GetComponentInChildren<TMP_Text>(true);
-        List = NativeWidgets.ScrollList(list);
-
-        var main = HubRows.Pane(frame, ContractShare, true);
-        main.GetComponent<VerticalLayoutGroup>().spacing = Spacing;
-        _contract = NativeWidgets.Column(main, Spacing);
+        var frame = NativeWidgets.Column(NativeWidgets.Backdrop(transform), Spacing);
+        frame.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(Padding, Padding, Padding, Padding);
+        _contract = NativeWidgets.Column(frame, Spacing);
         NativeWidgets.Layout(_contract).flexibleHeight = 1f;
 
-        var footer = NativeWidgets.Row(main, Spacing, false);
+        var footer = NativeWidgets.Row(frame, Spacing, false);
         footer.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
         _refusal = NativeWidgets.Label(footer, "", NativeWidgets.RefusalColor);
         var refusal = NativeWidgets.Layout(_refusal);
         refusal.preferredWidth = 0f;
         refusal.flexibleWidth = 1f;
-        _accept = FooterButton(footer, "Accept", accept);
-        _close = FooterButton(footer, "Close", close);
+        _confirm = FooterButton(footer, "", Confirm);
+        _giveUp = FooterButton(footer, "Give Up", GiveUp);
+        _accept = FooterButton(footer, "Accept", Proceed);
+        _close = FooterButton(footer, "Close", Close);
     }
 
-    private static Button FooterButton(Transform footer, string label, Action onClick)
+    /// <summary>A button of the row at a window's bottom.</summary>
+    internal static Button FooterButton(Transform footer, string label, Action onClick)
     {
         var button = NativeWidgets.Button(footer, label, onClick);
         button.GetComponentInChildren<TMP_Text>(true).fontSize = ButtonTextSize;
@@ -213,7 +265,4 @@ internal sealed class ContractWindow : MonoBehaviour
         layout.minHeight = layout.preferredHeight = ButtonHeight;
         return button;
     }
-
-    private static void Link(Selectable control, Selectable? up = null, Selectable? down = null, Selectable? left = null, Selectable? right = null) =>
-        control.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = up, selectOnDown = down, selectOnLeft = left, selectOnRight = right };
 }

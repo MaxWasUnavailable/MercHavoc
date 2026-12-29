@@ -44,6 +44,29 @@ internal static class MapJson
         return null;
     }
 
+    /// <summary>
+    ///     Where <paramref name="json" /> first has <paramref name="value" /> in a field of one of the names
+    ///     <paramref name="fields" />, as " (line n)": in <paramref name="part" />, or anywhere when that is empty. Empty when it
+    ///     is nowhere.
+    /// </summary>
+    public static string LineOf(string json, string part, string value, params string[] fields)
+    {
+        var file = JObject.Parse(json, Loading);
+        var found = (part == "" ? file : file[part] as JContainer)?.Descendants().OfType<JProperty>()
+            .FirstOrDefault(p => fields.Contains(p.Name, StringComparer.OrdinalIgnoreCase) && p.Value.Type == JTokenType.String && (string?)p.Value == value);
+        return found is IJsonLineInfo line && line.HasLineInfo() ? $" (line {line.LineNumber})" : "";
+    }
+
+    /// <summary>The line of <paramref name="json" />, which was read without a problem, that what is at <paramref name="path" /> starts on.</summary>
+    public static int LineOf(string json, string path)
+    {
+        JToken token = JObject.Parse(json, Loading);
+        // Field by field, as names are read whatever their case.
+        foreach (var step in path.Split(new[] { '.', '[', ']' }, StringSplitOptions.RemoveEmptyEntries))
+            token = token is JArray array ? array[int.Parse(step)] : ((JObject)token).GetValue(step, StringComparison.OrdinalIgnoreCase)!;
+        return ((IJsonLineInfo)token).LineNumber;
+    }
+
     private sealed class PointConverter : JsonConverter<Vector2>
     {
         public override Vector2 ReadJson(JsonReader reader, Type objectType, Vector2 existingValue, bool hasExistingValue, JsonSerializer serializer) =>
