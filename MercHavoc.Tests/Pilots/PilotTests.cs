@@ -74,6 +74,21 @@ public class PilotTests
         pilot.NameWithCallsign.Should().Be(name);
     }
 
+    [TestCase("gone")]
+    [TestCase("")]
+    public void AHabitContentDoesNotHave_StaysWithThePilotThroughASave_AndHasNoEffect(string id)
+    {
+        var company = PilotFixtures.Outfit();
+        var other = PilotFixtures.Book with { Habits = new HabitBook([PilotFixtures.Book.Habits.Find("gets-out")! with { Id = id }]) };
+        company.AddPilot(PilotFixtures.Founding, other);
+
+        var habit = PilotFixtures.Reloaded(company).Pilots.Pilots.Single().Profile.Habit;
+
+        habit.Should().Be(id);
+        PilotFixtures.Book.Habits.Find(habit).Should().BeNull();
+        Rules.KilledChance(true, PilotFixtures.Book.Habits.Find(habit)).Should().Be(Rules.KilledInCompleted);
+    }
+
     [Test]
     public void AnAddedPilot_CanBeGrantedSkillPoints_AndLost()
     {
