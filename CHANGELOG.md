@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-29
+
 ### Added
 - Squadmates can be told to take a position in an arc, line, wedge or column, facing the way you drag.
 - Squadmates can be told to flank an enemy, attacking it from the side.
@@ -538,7 +540,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
 - Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
-[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.8.0...v0.8.1
