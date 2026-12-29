@@ -255,7 +255,7 @@
       "difficulty": { "min": 4, "max": 8 }, "days": 2, "basePay": 5500,
       "briefing": [
         "{target.short} {target:has|have} put a new boss in charge of the pit at {map}, and forty miners haven't been allowed home since. {employer.short} {employer:wants|want} the boss and the guards dead. Look for them on the pit floor.",
-        "The boss {target.short} sent to {map} never leaves the pit floor and has meals carried down. {employer.short} {employer:has|have} given up waiting on the rim. Go down there and kill the boss and the guards."
+        "The boss {target.short} sent to {map} lives on the pit floor and has meals carried down. {employer.short} {employer:has|have} given up waiting on the rim. Go down there and kill the boss and the guards."
       ]
     },
     {

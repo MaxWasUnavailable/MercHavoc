@@ -304,7 +304,7 @@
     },
     {
       "id": "long-way-up", "name": "Long Way Up", "mission": "SD_DuneDepot", "layout": "overburden", "type": "escort",
-      "native": "hive-industrial", "employers": ["coalition", "haulers"], "targets": ["raiders", "hive-industrial", "uee"], "recipe": "cut-off",
+      "native": "hive-industrial", "employers": ["coalition", "haulers"], "targets": ["raiders", "hive-industrial", "uee"], "recipe": "counterattack",
       "site": { "x": 312, "y": 380 },
       "points": [ { "name": "floor", "x": 282, "y": 208 } ],
       "objectives": [

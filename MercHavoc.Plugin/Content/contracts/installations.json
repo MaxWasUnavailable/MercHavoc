@@ -301,8 +301,8 @@
       "id": "blasting-powder", "name": "Blasting Powder", "mission": "SD_DuneDepot", "layout": "overburden", "type": "installations",
       "native": "hive-industrial", "employers": ["militia", "uee", "haulers"], "targets": ["coalition", "hive-industrial", "hive-haven", "raiders"],
       "objectives": [
-        { "id": "Obj_DuneDepot_Ordnance", "label": "Destroy Charges", "required": true, "count": 10, "need": 6 },
-        { "id": "rest", "kind": "rest", "label": "Destroy More Charges", "required": false, "of": "Obj_DuneDepot_Ordnance" },
+        { "id": "Obj_DuneDepot_Ordnance", "label": "Destroy Ordnance", "required": true, "count": 10, "need": 6 },
+        { "id": "rest", "kind": "rest", "label": "Destroy More Ordnance", "required": false, "of": "Obj_DuneDepot_Ordnance" },
         { "id": "Obj_DuneDepot_Artillery", "label": "Destroy Artillery", "required": false }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
