@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Piloting;
+using MercHavoc.Common.Tactics;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Outfits;
@@ -177,7 +178,7 @@ internal static class SquadDeployment
         }
     }
 
-    // Has a squadmate shoot and move as well as whoever flies it, and returns who does; null, and as spawned, without pilot
+    // Has a squadmate shoot, move and pick its fights as well as whoever flies it, and returns who does; null, and as spawned, without pilot
     // content.
     private static Crew? Man(AiVehicle ally, Squad squad, int unitId, Company company)
     {
@@ -186,6 +187,7 @@ internal static class SquadDeployment
         var crew = squad.CrewOf(unitId, company, rules);
         ally.Gunnery = rules.Gunnery(crew.Skills);
         ally.Piloting = (PilotingLevel)crew.Skills.Piloting;
+        ally.Tactics = (TacticsLevel)crew.Skills.Tactics;
         return crew;
     }
 
