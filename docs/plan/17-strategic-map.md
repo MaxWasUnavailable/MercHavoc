@@ -124,17 +124,24 @@ Fills are 60% opaque, stripes 70%, 11 units wide with a gap of 3. The colours be
 - **Frontline contracts** take a place of their ring: one for each contested sector within 5 days, at most two, the nearest first (`board.frontline` in `contracts.json`). They leave the easy slot alone, are always between the two sides of the front, and are posted nowhere else.
 - **Nothing expires by distance:** a far offer only takes longer, and the row says so. The board is renewed after a contract, and once it is 7 days old while none is accepted, so it never shows a front from last month. A renewal by waiting costs a week's upkeep. A posted offer stays as posted when a front moves, as with standing (D58).
 - **Comms** (follow-up): an effect `offers` on the array's levels, one more offer at 2 or 3 days each.
-- **Thin places** *(shipped templates within a day / at 2 or 3 days / farther, at ceiling 2)*: Canyons 29 / 9 / 5, Outskirts 31 / 11 / 1, Open Dunes 27 / 15 / 1, Frozen Wastes 2 / 35 / 6, Grand Harbour 1 / 12 / 30, White Shelf 1 / 3 / 39. An outfit with little notoriety that ends up in the north finds one job nearby, so the outer sectors' templates need two each from difficulty 1 or 2. A map is on the board once, so the first ring also needs three maps:
+- **Thin places** *(shipped templates without the frontline ones, within a day / at 2 or 3 days / farther, at ceiling 2)*: Canyons 31 / 15 / 12, Outskirts 37 / 18 / 3, Open Dunes 29 / 23 / 6, Copper Flats 6 / 32 / 20, Frozen Wastes 2 / 43 / 13, Grand Harbour 6 / 20 / 32, White Shelf 3 / 8 / 47. An outfit with little notoriety that ends up in the north finds few jobs nearby, so the outer sectors' templates need two each from difficulty 1 or 2. A map is on the board once, so the first ring also needs three maps:
 
   | Offers short of the plan *(200 boards a ceiling, standing 0)* | Ceiling | Within a day / 2 or 3 days / farther | Reason |
   |---|---|---|---|
-  | Grand Harbour | all | 1 / 5 / 1; at ceiling 2, 1 / 4 / 2 on 47% of the boards | one map within a day (Holloway) |
-  | White Shelf | 2; from 3 | 1 / 1 / 5; 1 / 3 / 3 | one map within a day (Cold Fork), three at 2 or 3 days |
+  | White Shelf | 2; from 3 | 2 / 2 / 3 on 86% of the boards, else 2 / 3 / 2; 2 / 4 / 1 | two maps within a day (Cold Fork, Overwinter) |
   | Frozen Wastes | all | 2 / 4 / 1 | two maps within a day |
-  | Copper Flats | 2; 3 and 4 | 1 / 5 / 1; 2 / 4 / 1 | Weighbridge alone, then one map more; three from 5 |
-  | Outskirts, Foundry Belt, Open Dunes, Fortress Pass | 2 | a farther one on 35, 30, 51 and 59% of the boards, else one nearer | one to three templates farther away |
+  | Copper Flats | 2 | 2 / 4 / 1 | two maps within a day up to difficulty 2 (Weighbridge, Overburden) |
+  | Outskirts, Foundry Belt | 2 | no farther one on 12 and 13% of the boards, one more nearer | few templates of difficulty 1 or 2 farther away |
 
-  At ceiling 4 the easy slot, of difficulty 1, is also never in the first ring of the Frozen Wastes, Copper Flats, the Grand Harbour and the White Shelf, where no template starts at 1.
+  From ceiling 4 the easy slot, of difficulty 1, is never in the first ring of the Frozen Wastes, where no template within a day starts at 1.
+
+  **Work at home** *(share of boards with an offer of difficulty 1 or 2 in the outfit's own sector; 1,500 boards, standing 0)*:
+
+  | Notoriety | Militia HQ | Canyons | Outskirts | Foundry Belt | Open Dunes | Fortress Pass | Southern District | Frozen Wastes | Far Shore | Copper Flats | Grand Harbour | White Shelf |
+  |---|---|---|---|---|---|---|---|---|---|---|---|---|
+  | 0 | 79 | 72 | 8 | 100 | 100 | 10 | 0 | 100 | 55 | 100 | 100 | 100 |
+  | 27 | 26 | 44 | 5 | 73 | 46 | 4 | 0 | 100 | 13 | 100 | 56 | 100 |
+  | 86 | 10 | 20 | 2 | 31 | 19 | 2 | 0 | 21 | 5 | 39 | 22 | 42 |
 
 ## The war
 `War` in Core: a holder for each sector and, where it is contested, an attacker and the front, 1 to 9 of 10 segments in the holder's hands. It moves once a week (day 8, 15 and so on), caught up on whenever days have passed, like the market's restock, from a sequence seeded by the founding seed and the week.
