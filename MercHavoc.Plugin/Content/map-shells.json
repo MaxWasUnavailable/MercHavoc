@@ -257,6 +257,7 @@
         "Destructible_MegaCity_Wall_Big_Straight_10x5": [20, 8],
         "Destructible_MegaCity_Wall_Big_Straight_5x5": [10, 8],
         "Destructible_MegaCity_Wall_Small_Straight_5x1": [10, 1.5],
+        "GroundTilemap": [],
         "Megacity_Vehicles_Taxi": [],
         "O_Town_AdvertisingSign_Medium": [],
         "O_Town_AdvertisingSign_Rotating": [],
@@ -266,11 +267,22 @@
         "Sign_Megacity_4x2_TaxiPoint": []
       },
       "lines": [
-        "Line Shape#FCEA10"
+        "Line Shape#FCEA10",
+        "SpriteShapeProfile_MegaCity_Concrete_Medium_2",
+        "SpriteShapeProfile_MegaCity_Concrete_Medium_3",
+        "SpriteShapeProfile_MegaCity_Concrete_Medium_4",
+        "SpriteShapeProfile_MegaCity_Stripes_Hazard"
       ],
       "tiles": [
         "BuildingTileSheet_1",
-        "GrayScaleBuilding_0"
+        "GrayScaleBuilding_0",
+        "Tile_MegaCity-Sheet 1_0",
+        "Tile_MegaCity-Sheet 1_2",
+        "Tile_Megacity_Concrete_Medium_0"
+      ],
+      "roadTiles": [
+        "Tile_MegaCity-Sheet 1_0",
+        "Tile_MegaCity-Sheet 1_2"
       ]
     }
   }

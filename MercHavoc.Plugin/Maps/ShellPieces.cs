@@ -29,6 +29,7 @@ internal sealed class ShellPieces
     private readonly Dictionary<string, List<Transform>> _pieces = new();
     private readonly Dictionary<string, GameObject> _lines = new();
     private readonly Dictionary<string, Piece?> _measured = new();
+    private readonly Dictionary<string, Queue<Transform>> _spare = new();
     private readonly Lazy<Dictionary<string, TileBase>> _tiles;
 
     public ShellPieces(Scene scene)
@@ -80,6 +81,20 @@ internal sealed class ShellPieces
         if (!_measured.TryGetValue(name, out var piece))
             _measured[name] = piece = _pieces.TryGetValue(name, out var found) ? found.Select(t => Measure(name, t)).FirstOrDefault(p => p != null) : null;
         return piece;
+    }
+
+    /// <summary>
+    ///     A house of a city's blocks that looks like the piece of the name from outside, to be moved instead of copied; each is given
+    ///     once. Null when there is none left.
+    /// </summary>
+    public Transform? Take(string name)
+    {
+        if (Find(name) is not { } piece)
+            return null;
+        if (!_spare.TryGetValue(name, out var spare))
+            _spare[name] = spare = new Queue<Transform>(_pieces[name].Where(t => t.gameObject != piece.Source && IsGroup(t.parent) && t.gameObject.activeInHierarchy &&
+                                                                               Measure(name, t) is { } other && other.IsAlike(piece)));
+        return spare.Count > 0 ? spare.Dequeue() : null;
     }
 
     /// <summary>The ground line of the name, or null.</summary>
@@ -201,12 +216,13 @@ internal sealed class ShellPieces
     private static Piece? Measure(string name, Transform t)
     {
         if (FlatName.IsMatch(name))
-            return new Piece(t.gameObject, Vector3.zero);
+            return new Piece(t.gameObject, Vector3.zero, Vector2.zero);
         if (BoundsOf(t) is not { } bounds)
             return null;
         var centre = Quaternion.Inverse(t.rotation) * (bounds.center - t.position);
         centre.z = 0;
-        return new Piece(t.gameObject, centre);
+        Vector2 size = Quaternion.Inverse(t.rotation) * bounds.size;
+        return new Piece(t.gameObject, centre, new Vector2(Mathf.Abs(size.x), Mathf.Abs(size.y)));
     }
 
     // Renderers that haven't been drawn yet have no bounds, so tilemaps and sprite shapes are measured by their cells and points.
@@ -248,9 +264,17 @@ internal sealed class ShellPieces
     /// <summary>An object of the shell.</summary>
     /// <param name="source">The object.</param>
     /// <param name="centre">The centre of what it shows, from its pivot and unturned.</param>
-    internal sealed class Piece(GameObject source, Vector3 centre)
+    /// <param name="size">The size of what it shows, as it stands turned back by its rotation.</param>
+    internal sealed class Piece(GameObject source, Vector3 centre, Vector2 size)
     {
+        // How far two copies of a house may differ in place and size.
+        private const float Alike = 0.3f;
+
         public GameObject Source { get; } = source;
         public Vector3 Centre { get; } = centre;
+        private Vector2 Size { get; } = size;
+
+        /// <summary>True when <paramref name="other" /> takes the same ground around its pivot.</summary>
+        public bool IsAlike(Piece other) => Vector2.Distance(Centre, other.Centre) < Alike && Vector2.Distance(Size, other.Size) < Alike;
     }
 }

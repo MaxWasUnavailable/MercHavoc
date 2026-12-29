@@ -149,6 +149,9 @@ internal sealed class LayoutCommand : ICommand
         var camera = Camera.main!;
         var brain = camera.GetComponent<CinemachineBrain>();
         var hidden = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Where(c => c.enabled).ToList();
+        // What is culled by distance is shown, and kept from culling itself until the picture is taken.
+        var culled = Object.FindObjectsByType<DistanceDisabler>(FindObjectsSortMode.None).Where(d => d.enabled).ToList();
+        culled.ForEach(d => d.enabled = false);
         var (position, size) = (camera.transform.position, camera.orthographicSize);
         if (view == null && MapBounds.Current is { } map)
             view = (new Vector2(map.Centre.X, map.Centre.Y), Mathf.Max(map.Max.Y - map.Min.Y, (map.Max.X - map.Min.X) / camera.aspect) / 2);
@@ -163,7 +166,7 @@ internal sealed class LayoutCommand : ICommand
                 camera.orthographicSize = half;
             }
 
-            foreach (var distant in Object.FindObjectsByType<DistanceDisabler>(FindObjectsSortMode.None))
+            foreach (var distant in culled)
                 distant.EnableObjects(true);
             yield return null;
         }
@@ -173,6 +176,8 @@ internal sealed class LayoutCommand : ICommand
         yield return null;
         foreach (var canvas in hidden.Where(c => c != null))
             canvas.enabled = true;
+        foreach (var distant in culled.Where(d => d != null))
+            distant.enabled = true;
         camera.transform.position = position;
         camera.orthographicSize = size;
         if (brain != null)

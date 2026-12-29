@@ -44,6 +44,9 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
 
     private readonly Transform _root = new GameObject("MercHavoc map").transform;
 
+    // The shell's own houses that stand for pieces of the layout.
+    private readonly Dictionary<MapPiece, GameObject> _moved = new();
+
     /// <summary>What the layout names that the shell lacks or no unit is imported for, and the objectives it has too few places for.</summary>
     public IEnumerable<string> Missing() =>
         layout.Pieces.Select(p => p.Name).Concat(layout.Buildings.Select(b => b.Template)).Distinct().Where(n => shell.Find(n) == null).Select(n => $"piece '{n}'")
@@ -172,6 +175,12 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             .Concat(mission._missionObjects ?? []).Where(o => o != null && o.transform.IsChildOf(shell.Root)).Select(o => o.transform).Distinct().ToList();
         foreach (var outermost in kept.Where(k => !kept.Any(other => other != k && k.IsChildOf(other))).ToList())
             outermost.SetParent(_root, true);
+        foreach (var piece in layout.Pieces)
+            if (shell.Take(piece.Name) is { } house && house != null)
+            {
+                house.SetParent(_root, true);
+                _moved[piece] = house.gameObject;
+            }
 
         foreach (var group in shell.Root.Cast<Transform>().ToList())
             if (!ShellPieces.IsKept(group))
@@ -278,11 +287,24 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
     {
         var rotation = Quaternion.Euler(0, 0, piece.Rotation);
         var at = new Vector3(piece.X, piece.Y) - rotation * template.Centre * piece.Scale;
-        var copy = Object.Instantiate(template.Source, at, rotation, _root);
-        copy.name = piece.Id.Length > 0 ? piece.Id : piece.Name;
-        copy.transform.localScale = template.Source.transform.lossyScale * piece.Scale;
-        copy.SetActive(true);
-        return copy;
+        if (_moved.TryGetValue(piece, out var placed))
+        {
+            placed.transform.SetPositionAndRotation(at, rotation);
+            Settle(placed);
+        }
+        else
+            placed = Object.Instantiate(template.Source, at, rotation, _root);
+        placed.name = piece.Id.Length > 0 ? piece.Id : piece.Name;
+        placed.transform.localScale = template.Source.transform.lossyScale * piece.Scale;
+        placed.SetActive(true);
+        return placed;
+    }
+
+    // An obstacle that finds itself away from where it was switched on updates the graphs by itself from then on.
+    private static void Settle(GameObject moved)
+    {
+        foreach (var obstacle in moved.GetComponentsInChildren<DynamicObstaclePathfindingUpdater>(true))
+            obstacle._startPosition = obstacle.transform.position;
     }
 
     // Paints the shell's own ground anew, each floor over those before it.
@@ -438,9 +460,7 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         var unit = UnitOf(target.Target);
         var moved = unit != null ? unit.transform : target is DroneCollectTarget ? target.transform : target.Target.transform;
         moved.SetPositionAndRotation(at, Quaternion.Euler(0, 0, place.Rotation));
-        // An obstacle that finds itself away from where it was switched on updates the graphs by itself from then on.
-        foreach (var obstacle in moved.GetComponentsInChildren<DynamicObstaclePathfindingUpdater>(true))
-            obstacle._startPosition = obstacle.transform.position;
+        Settle(moved.gameObject);
         if (target is not DroneCollectTarget collection)
             return;
         collection._droneSpawnPoint.position = collection._droneExitPoint.position = layout.Sectors.SelectMany(s => s.Spawn).Concat(layout.Exits)
