@@ -33,7 +33,7 @@ namespace MercHavoc.Plugin.UI.Native.Deployment;
 ///     and one dragged onto a slot sits there, swapping with who has the seat if they come from another; the base crew
 ///     dragged onto a slot takes its pilot out. Without pilot content there are neither pilots nor seats.
 ///     Each of these changes only the tiles, slots and buttons that show it: a unit's tile is made when the roster first
-///     lists it and kept. Cancel, Escape and Back close it and leave the contract on the board.
+///     lists it and kept. Cancel, Escape and Back close it and leave the contract waiting.
 /// </summary>
 [Feature(FeatureName)]
 [RequiresMember(typeof(PanelNavigation), nameof(PanelNavigation._blockList))]
