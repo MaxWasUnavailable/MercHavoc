@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Text;
+using MercHavoc.Core.Worlds;
 using MercHavoc.Plugin.Worlds;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace MercHavoc.Plugin.UI.Native.Contracts;
@@ -30,11 +32,8 @@ internal sealed class OfferList
     private const int Padding = 10;
     private const float SortWidth = 88f;
     private const float SortHeight = 30f;
-    // Four lines of news; in less they would show nothing.
-    private const float NewsHeight = 160f;
     private const float NewsDayWidth = 74f;
     private const float TextSize = 16.5f;
-    private const int NewsLines = 4;
 
     private static readonly Color Ground = new(0.059f, 0.059f, 0.063f);
     private static OfferOrder _order = OfferOrder.Pay;
@@ -46,6 +45,7 @@ internal sealed class OfferList
     private readonly TMP_Text _notice;
     private readonly List<Button> _sorting;
     private readonly SelectionMarks<OfferOrder> _marks;
+    private GameObject? _focus;
 
     /// <summary>Adds the list at the right of <paramref name="map" />.</summary>
     public OfferList(RectTransform map)
@@ -88,9 +88,7 @@ internal sealed class OfferList
 
         _news = Section(column, "News");
         _news.GetComponent<VerticalLayoutGroup>().spacing = 0f;
-        var news = NativeWidgets.Layout(_news.parent);
-        news.minHeight = news.preferredHeight = NewsHeight;
-        news.flexibleHeight = 0f;
+        NativeWidgets.Layout(_news.parent).flexibleHeight = 0f;
     }
 
     /// <summary>The list's part of the map.</summary>
@@ -149,6 +147,23 @@ internal sealed class OfferList
         EventSystem.current.SetSelectedGameObject(control.gameObject);
     }
 
+    /// <summary>
+    ///     Scrolls to the row that the keys or the stick moved the focus to; to be called each frame. A pointer pressed on a
+    ///     row leaves the list where it is, so its click lands.
+    /// </summary>
+    public void Follow()
+    {
+        var focus = EventSystem.current == null ? null : EventSystem.current.currentSelectedGameObject;
+        if (focus == _focus)
+            return;
+
+        _focus = focus;
+        if (focus == null || (Mouse.current != null && Mouse.current.leftButton.isPressed))
+            return;
+        if (_rows.FirstOrDefault(r => focus.transform.IsChildOf(r.Rect)) is { } row)
+            Reveal(row);
+    }
+
     /// <summary>Scrolls as little as it takes to show <paramref name="row" /> with what is open under it.</summary>
     public void Reveal(OfferRow row)
     {
@@ -167,6 +182,8 @@ internal sealed class OfferList
             return;
         _order = order;
         Arrange();
+        if (_rows.FirstOrDefault(r => r.Details != null) is { } open)
+            Reveal(open);
     }
 
     private void Arrange()
@@ -181,7 +198,7 @@ internal sealed class OfferList
 
     private void ShowNews()
     {
-        var lines = WorldNews.Lines.Take(NewsLines).ToList();
+        var lines = OutfitWar.NewsLines.Take(News.Shown).ToList();
         _news.parent.gameObject.SetActive(lines.Count > 0);
         NativeWidgets.Refill(_news, body =>
         {
@@ -201,8 +218,8 @@ internal sealed class OfferList
     {
         var text = NativeWidgets.Label(row, value, colour);
         text.fontSize = TextSize;
-        text.textWrappingMode = TextWrappingModes.NoWrap;
-        text.overflowMode = TextOverflowModes.Ellipsis;
+        // A line can hold an outfit's name as typed.
+        text.richText = false;
         return NativeWidgets.Layout(text);
     }
 

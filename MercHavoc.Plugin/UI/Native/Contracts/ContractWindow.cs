@@ -72,6 +72,8 @@ internal sealed class ContractWindow : MonoBehaviour
     /// <summary>Opens the window with the contract with the id <paramref name="contractId" />.</summary>
     public void Open(string contractId)
     {
+        if (OutfitContracts.Board().All(c => c.Id != contractId))
+            throw new InvalidOperationException("The contract is no longer on the board.");
         _contractId = contractId;
         transform.parent.gameObject.SetActive(true);
         Show();

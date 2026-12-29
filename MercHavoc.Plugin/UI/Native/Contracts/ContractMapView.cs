@@ -139,6 +139,7 @@ internal sealed class ContractMapView : MonoBehaviour
     {
         if (_list != null && !_dirty && !ContractBoardMap.WindowOpen && !MenuTabs.Blocked && (_escapeMenu == null || !_escapeMenu.PanelOpen))
             NavigationKeys.Drive(_list.Root, _list.Focus);
+        _list?.Follow();
     }
 
     private void LateUpdate()
