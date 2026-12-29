@@ -21,6 +21,15 @@ public sealed record MapShell
     /// <summary>The tiles a layout can paint with, by name.</summary>
     public IReadOnlyList<string> Tiles { get; init; } = [];
 
+    /// <summary>The <see cref="Tiles" /> that are roads on the map's picture where they pave the <see cref="Ground" />.</summary>
+    public IReadOnlyList<string> RoadTiles { get; init; } = [];
+
+    /// <summary>
+    ///     The piece that stands for a city's own paved ground. A <see cref="MapBuilding" /> with it as its template paints its floor
+    ///     on that ground, over the floors before it, instead of on a copy.
+    /// </summary>
+    public const string Ground = "GroundTilemap";
+
     /// <summary>True when the shell has a piece of the name.</summary>
     public bool HasPiece(string name) => Pieces.ContainsKey(name) || Roads.ContainsKey(name);
 }

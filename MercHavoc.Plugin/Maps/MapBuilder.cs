@@ -83,7 +83,8 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         foreach (var line in layout.Lines)
             Draw(shell.Line(line.Name)!, line.Id, line.Points, line.Closed ? 0 : 1, line.Closed, line.Width);
         var pieces = layout.Pieces.Select(p => Place(shell.Find(p.Name)!, p)).ToList();
-        foreach (var building in layout.Buildings)
+        Pave(layout.Buildings.Where(b => b.Template == MapShell.Ground).ToList());
+        foreach (var building in layout.Buildings.Where(b => b.Template != MapShell.Ground))
             Paint(shell.Find(building.Template)!, building);
         foreach (var gun in layout.Guns.Where(g => !guns.Any(w => Numerics.Vector2.Distance(g.At(), new Numerics.Vector2((float)w.X, (float)w.Y)) < MapPicture.GunSize)))
             Stand(PieceImports.Find(gun.Name)!, gun);
@@ -282,6 +283,21 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         copy.transform.localScale = template.Source.transform.lossyScale * piece.Scale;
         copy.SetActive(true);
         return copy;
+    }
+
+    // Paints the shell's own ground anew, each floor over those before it.
+    private void Pave(IReadOnlyList<MapBuilding> floors)
+    {
+        if (floors.Count == 0)
+            return;
+        var ground = shell.Ground!;
+        var cells = new Dictionary<Vector3Int, TileBase>();
+        foreach (var floor in floors)
+        foreach (var (x, y, tile) in floor.Paved(ground.layoutGrid.cellSize.x))
+            cells[new Vector3Int(x, y)] = shell.Tile(tile)!;
+        ground.ClearAllTiles();
+        ground.SetTiles(cells.Keys.ToArray(), cells.Values.ToArray());
+        ground.gameObject.SetActive(true);
     }
 
     // A copy of the template with its tilemaps painted anew.

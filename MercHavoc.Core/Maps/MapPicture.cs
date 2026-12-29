@@ -41,7 +41,10 @@ public static class MapPicture
             if (shell.Roads.TryGetValue(piece.Name, out var size))
                 picture.Box(piece, size[0], size[1], road);
 
-        foreach (var building in layout.Buildings)
+        foreach (var paving in layout.Buildings.Where(b => b.Template == MapShell.Ground))
+            if (paving.Tiles().Any(shell.RoadTiles.Contains))
+                picture.Paint(paving, "floor", road);
+        foreach (var building in layout.Buildings.Where(b => b.Template != MapShell.Ground))
             picture.Paint(building, "floor", Floor);
         foreach (var water in layout.Water)
             picture.Polygon(water.Points, Water);

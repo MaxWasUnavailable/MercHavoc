@@ -273,6 +273,26 @@ public sealed record MapBuilding : MapPlace
         return kind == "floor" && Under != "" ? Under : null;
     }
 
+    /// <summary>
+    ///     The cells of a grid of the map, <paramref name="cell" /> units wide from its bottom left corner, whose middle one of its
+    ///     floor tiles covers.
+    /// </summary>
+    public IEnumerable<(int X, int Y, string Tile)> Paved(float cell)
+    {
+        var half = Extent() / 2;
+        var angle = Rotation * Math.PI / 180;
+        float cos = (float)Math.Cos(angle), sin = (float)Math.Sin(angle);
+        var reach = new Vector2(Math.Abs(half.X * cos) + Math.Abs(half.Y * sin), Math.Abs(half.X * sin) + Math.Abs(half.Y * cos));
+        for (var y = (int)Math.Floor((Y - reach.Y) / cell); y * cell < Y + reach.Y; y++)
+        for (var x = (int)Math.Floor((X - reach.X) / cell); x * cell < X + reach.X; x++)
+        {
+            var off = new Vector2((x + 0.5f) * cell, (y + 0.5f) * cell) - At();
+            var own = new Vector2(off.X * cos + off.Y * sin, off.Y * cos - off.X * sin);
+            if (Math.Abs(own.X) < half.X && Math.Abs(own.Y) < half.Y && Tile("floor", own.X + half.X, own.Y + half.Y) is { } tile)
+                yield return (x, y, tile);
+        }
+    }
+
     private string? Painted(float x, float y)
     {
         int column = (int)(x / Cell), row = (int)(Rows.Count - y / Cell);

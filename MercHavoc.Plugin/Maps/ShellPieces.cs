@@ -45,7 +45,13 @@ internal sealed class ShellPieces
         AddBuildings();
         AddProps();
         AddLines(shapes);
+        Ground = Root.Cast<Transform>().Where(t => t.name == MapShell.Ground).Select(t => t.GetComponentInChildren<Tilemap>(true)).FirstOrDefault(t => t != null);
+        if (Ground != null)
+            Add(Ground.transform.parent);
     }
+
+    /// <summary>The paved ground of a city (<see cref="MapShell.Ground" />), or null when the scene has none.</summary>
+    public Tilemap? Ground { get; }
 
     /// <summary>The scene's terrain: the root of its map.</summary>
     public Transform Root { get; }
@@ -142,6 +148,11 @@ internal sealed class ShellPieces
             if (name != null && !_lines.ContainsKey(name))
                 _lines[name] = shape.gameObject;
         }
+
+        // A city's sidewalks, squares and hazard stripes go by the profile they are filled with.
+        foreach (var shape in Root.Cast<Transform>().Where(t => t.name == "Ground").SelectMany(t => t.GetComponentsInChildren<SpriteShapeController>(true)))
+            if (!shape.spline.isOpenEnded && shape.spriteShape != null && shape.spriteShape.fillTexture != null && !_lines.ContainsKey(shape.spriteShape.name))
+                _lines[shape.spriteShape.name] = shape.gameObject;
     }
 
     // Tracks go by their name, painted lines by name or profile and colour.

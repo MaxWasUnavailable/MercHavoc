@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using FluentAssertions;
@@ -122,6 +123,16 @@ public class MapLayoutFileTests
     [Test]
     public void Tile_IsNothingBeyondAShortRow() =>
         MapFixtures.Parse(MapFixtures.Json.Replace("\"# #\"", "\"#\"")).Layouts[0].Buildings[1].Tile("wall", 5, 1).Should().BeNull();
+
+    [TestCase(0, "3,5 4,5")]
+    [TestCase(90, "3,4 3,5")]
+    public void Paved_IsTheCellsWhoseMiddleItCovers(float rotation, string cells)
+    {
+        var floor = new MapBuilding { X = rotation == 0 ? 8 : 7, Y = rotation == 0 ? 11 : 10, Rotation = rotation, Size = [4, 2], Legend = new Dictionary<string, string> { ["c"] = "floor:Slab" } };
+
+        string.Join(" ", floor.Paved(2).Select(c => $"{c.X},{c.Y}")).Should().Be(cells);
+        floor.Paved(2).Should().OnlyContain(c => c.Tile == "Slab");
+    }
 
     [Test]
     public void Shipped_HasNoProblems() => MapFixtures.Shipped().Layouts.Should().NotBeEmpty();
