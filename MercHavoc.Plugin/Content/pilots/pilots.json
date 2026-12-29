@@ -22,8 +22,8 @@
     ],
     "piloting": [
       { "text": "Stands still in a fight" },
-      { "text": "Sidesteps" },
-      { "text": "Turns its undamaged side to the enemy" },
+      { "text": "Sidesteps when shot at" },
+      { "text": "Shields a damaged arm, or keeps rolling" },
       { "text": "Dodges slow shots" }
     ],
     "tactics": [
