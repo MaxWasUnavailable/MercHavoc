@@ -225,16 +225,16 @@ internal sealed class OrderWheel : MonoBehaviour
     // The world as orders are given in it: on the open tac map, else on the ground.
     private IOrderView View() => _map != null ? _map : new HudView(Camera.main!);
 
-    // On the tac map only a pointer on its picture opens the wheel.
+    // On the tac map only a pointer on its picture opens the wheel, and not where the comms box covers it.
     private void Open(bool byButton)
     {
         var at = Pointer(null);
-        if (_map != null && !_map.IsOnMap(at))
+        _panels.Read();
+        if (_map != null && (!_map.IsOnMap(at) || _panels.CommsBox is { } comms && comms.Contains(at.x, at.y)))
             return;
         var scale = Screen.height / MenuStyle.ReferenceHeight;
         var view = View();
         var spot = _map != null ? new OrderSpot(view.World(at), _map.Reach, TacMapEnemies.Read().Select(shown => shown.Enemy)) : new OrderSpot(view.World(at));
-        _panels.Read();
         List<ScreenBox> keepOut = [.._panels.Boxes];
         if (SquadPanel.Shown is { } strip)
             keepOut.Add(strip);
