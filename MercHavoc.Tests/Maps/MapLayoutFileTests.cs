@@ -27,6 +27,14 @@ public class MapLayoutFileTests
         Vector2.Distance(layout.Lines[2].Points[1], new Vector2(100, 310)).Should().BeLessThan(0.01f);
     }
 
+    [Test]
+    public void Parse_GivesALampTheGamesSizeAndColourUnlessItHasItsOwn() =>
+        MapFixtures.Layout().Lamps.Should().BeEquivalentTo(new[]
+        {
+            new { Id = "lamp", X = 150f, Y = 60f, Size = 10f, Colour = "#FF7A00" },
+            new { Id = "small lamp", X = 170f, Y = 70f, Size = 5f, Colour = "#476EFF" }
+        });
+
     [TestCase("\"name\": \"Hut\"", "\"name\": \"Tower\"", "no piece 'Tower'")]
     [TestCase("\"template\": \"Hut\", \"x\": 0", "\"template\": \"Tower\", \"x\": 0", "no piece 'Tower'")]
     [TestCase("\"name\": \"Track\"", "\"name\": \"Rail\"", "no line 'Rail'")]
@@ -83,6 +91,12 @@ public class MapLayoutFileTests
     // Field names match whatever their case.
     [TestCase("\"burn\": 0.5", "\"Burn\": 2", "line 16: wreck 'wreck' needs a burn")]
     [TestCase("\"x\": 60, \"y\": 60", "\"x\": 600, \"y\": 60", "wreck 'wreck' (600, 60) is off the map")]
+    [TestCase("\"x\": 150, \"y\": 60", "\"x\": 150, \"y\": 360", "line 40: lamp 'lamp' (150, 360) is off the map")]
+    [TestCase("\"x\": 150, \"y\": 60", "\"x\": 320, \"y\": 20", "line 40: lamp 'lamp' (320, 20) is on water 'dock' (line 19)")]
+    [TestCase("\"size\": 5", "\"size\": 0", "line 41: lamp 'small lamp' needs a size above 0, up to 20")]
+    [TestCase("\"size\": 5", "\"size\": 50", "line 41: lamp 'small lamp' needs a size above 0, up to 20")]
+    [TestCase("\"colour\": \"#476EFF\"", "\"colour\": \"blue\"", "line 41: lamp 'small lamp' needs a colour as #RRGGBB")]
+    [TestCase("\"colour\": \"#476EFF\"", "\"bulb\": \"#476EFF\"", "bulb")]
     public void Parse_RefusesALayoutWithAProblem(string from, string to, string problem)
     {
         MapFixtures.Json.Should().Contain(from);

@@ -2,7 +2,7 @@
 
 Every `*.json` file in this folder is a hand-made map: the pieces it places in the scene of one of the game's maps, its shell, and the places contracts use. A template plays on it with `"layout": "<id>"` in place of `map` (`../contracts/_format.md`).
 
-A layout with a problem is left out, with the templates on it, and the BepInEx log names the file and the problem, with the line for a piece or a stretch of water. The same goes for one that names something its shell turns out to lack as it is built: the log names it, that mission is played on the shell's own map, and contracts on the layout aren't offered until the game is restarted.
+A layout with a problem is left out, with the templates on it, and the BepInEx log names the file and the problem, with the line for a piece, a wreck, a lamp or a stretch of water. The same goes for one that names something its shell turns out to lack as it is built: the log names it, that mission is played on the shell's own map, and contracts on the layout aren't offered until the game is restarted.
 
 Coordinates are world units from the bottom left corner of the map, `[x, y]`; rotations are degrees counterclockwise. `id`s of parts are free text, shown in problems. Fields marked * are required.
 
@@ -26,6 +26,7 @@ Coordinates are world units from the bottom left corner of the map, `[x, y]`; ro
 | `pieces` | `name` of a piece of the shell, `x` `y` of its centre, `rotation`, `scale` |
 | `buildings` | a copy of the piece `template`, painted anew around `x` `y`: `legend` (`"#": "wall:<tile>"`, kinds `wall`, `window`, `floor`), `rows` of its characters and spaces from the top, `cell` units a character (1; steps of 0.25, and 2 for a floor's tiles), `under` for the floor tile under walls and windows. A floor without rows takes `size` `[width, height]` and one legend entry. A template of the city shells hides its copy more than 200 from the camera, by its corner, so lay their long floors in stretches of 80 or less. With the template `GroundTilemap`, floors pave a city shell's own ground instead, each over those before it and at any size: first the whole map, 10 beyond its edges, then the roads. Its tiles are 2 wide, so keep their edges on even numbers. The shell's `roadTiles` show as roads on the picture |
 | `wrecks` | a destroyed `unit`, a chassis by its name in `../map-shells.json`, at its own size: `x` `y`, `rotation` (at 0 it faces right), `burn` from 0 to 1 (1), `tint` to multiply its colours with (`#FFFFFF`), the parts it lacks (`without`) and those out of place (`moved`: `part`, `x` ahead and `y` to the left of its place on the unit, `rotation`). A part takes the parts on it along. Hulls and turrets are solid, small parts aren't. A scorch mark or a glow under it is a piece of its own; a lamp under a hull gives its light and its bulb isn't drawn |
+| `lamps` | the game's lamp in the ground at `x` `y`, on any shell: `size`, how far its light reaches (10, up to 20; the game's own are 10 and 5), and `colour` of the light (`#FF7A00`, the amber of the game's own). Units, shots and sight cross it, and nothing puts it out. Walls and wrecks throw shadows in its light. No lamp may be on water; one on the bank lights the waves in front of it |
 | `compounds` | `pieces`, `lines` and `buildings` around `x` `y` in units of their own, turned together by `rotation` |
 
 ## Places

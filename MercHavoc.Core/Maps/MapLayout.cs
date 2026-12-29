@@ -84,6 +84,9 @@ public sealed record MapLayout
     /// <summary>Destroyed units that stand on the map.</summary>
     public IReadOnlyList<MapWreck> Wrecks { get; init; } = [];
 
+    /// <summary>The lamps in the ground.</summary>
+    public IReadOnlyList<MapLamp> Lamps { get; init; } = [];
+
     /// <summary>The layout with its compounds' parts among its own, in world units.</summary>
     internal MapLayout Unfolded() => this with
     {
@@ -164,6 +167,31 @@ public sealed record MapWreckPart
 
     /// <summary>How it is turned against the way it stands on the unit.</summary>
     public float Rotation { get; init; }
+}
+
+/// <summary>A lamp in the ground, as the game's floor lights: units, shots and sight cross it, and nothing destroys it.</summary>
+public sealed record MapLamp
+{
+    /// <summary>The colour of the light of the game's own lamps.</summary>
+    public const string Amber = "#FF7A00";
+
+    /// <summary>What the layout calls it.</summary>
+    public string Id { get; init; } = "";
+
+    /// <summary>Its x.</summary>
+    public float X { get; init; }
+
+    /// <summary>Its y.</summary>
+    public float Y { get; init; }
+
+    /// <summary>How far its light reaches; the game's lamps reach 10 and 5.</summary>
+    public float Size { get; init; } = 10;
+
+    /// <summary>The colour of its light, as #RRGGBB.</summary>
+    public string Colour { get; init; } = Amber;
+
+    /// <summary>Its position.</summary>
+    public Vector2 At() => new(X, Y);
 }
 
 /// <summary>A rock.</summary>

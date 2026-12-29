@@ -47,6 +47,8 @@ namespace MercHavoc.Plugin.Maps;
 [RequiresMember(typeof(AICommandSector), nameof(AICommandSector._sectorDefendPoints))]
 [RequiresMember(typeof(AICommandSector), nameof(AICommandSector._connectedSectors))]
 [RequiresMember(typeof(AICommandWaves), nameof(AICommandWaves._spawnAreas))]
+[RequiresMember(typeof(DistanceDisabler), nameof(DistanceDisabler._gameData))]
+[RequiresMember(typeof(DistanceDisabler), nameof(DistanceDisabler._gameObjects))]
 internal static class BuiltMap
 {
     /// <summary>The self-check feature of hand-made maps.</summary>

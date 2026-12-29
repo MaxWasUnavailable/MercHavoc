@@ -27,6 +27,9 @@ public sealed class MapLayoutFile
     /// <summary>The largest scale of a piece.</summary>
     public const float MaxScale = 10f;
 
+    /// <summary>How far the light of a lamp can reach.</summary>
+    public const float MaxLampSize = 20f;
+
     /// <summary>How far from the map's edge enemies enter: their groups appear up to about 20 from their spawn point.</summary>
     public const float EntryMargin = 30f;
 
@@ -64,7 +67,7 @@ public sealed class MapLayoutFile
             if (Read(json, problems) is { } layout)
             {
                 problems.AddRange(Check(layout, shells.Shells, json));
-                problems.AddRange(CheckWrecks(layout, shells.Units).Select(p => $"line {MapJson.LineOf(json, p.Path)}: {p.Problem}"));
+                problems.AddRange(CheckWrecks(layout, shells.Units).Concat(CheckLamps(layout, json)).Select(p => $"line {MapJson.LineOf(json, p.Path)}: {p.Problem}"));
                 if (layouts.Any(l => l.Id == layout.Id))
                     problems.Add($"the id '{layout.Id}' is used twice");
                 if (problems.Count == 0)
@@ -179,6 +182,24 @@ public sealed class MapLayoutFile
             foreach (var (part, at) in wreck.Without.Select((p, n) => (p, $"{path}.without[{n}]")).Concat(wreck.Moved.Select((p, n) => (p.Part, $"{path}.moved[{n}]"))))
                 if (!unit.Parts.Contains(part))
                     yield return (at, $"{name}: the {wreck.Unit} has no part '{part}'");
+        }
+    }
+
+    // Each problem with where in the file it is.
+    private static IEnumerable<(string Path, string Problem)> CheckLamps(MapLayout layout, string json)
+    {
+        var map = new MapExtent(Vector2.Zero, new Vector2(layout.Width, layout.Height));
+        foreach (var (lamp, i) in layout.Lamps.Select((l, i) => (l, i)))
+        {
+            var (path, name) = ($"lamps[{i}]", $"lamp '{lamp.Id}'");
+            if (!map.Contains(lamp.At()))
+                yield return (path, FormattableString.Invariant($"{name} ({lamp.X}, {lamp.Y}) is off the map"));
+            foreach (var water in layout.Water.Where(w => w.Contains(lamp.At())))
+                yield return (path, FormattableString.Invariant($"{name} ({lamp.X}, {lamp.Y}) is on {Name(water, json)}"));
+            if (lamp.Size is not (> 0 and <= MaxLampSize))
+                yield return (path, $"{name} needs a size above 0, up to {MaxLampSize}");
+            if (!Colour.IsMatch(lamp.Colour))
+                yield return (path, $"{name} needs a colour as #RRGGBB");
         }
     }
 

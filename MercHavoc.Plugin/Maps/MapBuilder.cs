@@ -55,10 +55,11 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             .Concat(layout.Rocks.Count > 0 && shell.Rock == null ? ["a rock"] : [])
             .Concat(layout.Imports.Keys.Where(n => PieceImports.Find(n) == null).Select(n => $"unit '{n}'"))
             .Concat(UnitWrecks.Missing(layout))
+            .Concat(GroundLamps.Missing(layout))
             .Concat(_objectives.Where(o => TargetsOf(o).Count > PlacesOf(o).Count).Select(o => $"places for the targets of '{o.MissionObjectiveData.name}'"));
 
     /// <summary>
-    ///     Builds the terrain: size, rocks, water, ground lines, pieces, painted buildings and emplacements, but for those in the places
+    ///     Builds the terrain: size, rocks, water, ground lines, pieces, painted buildings, wrecks, lamps and emplacements, but for those in the places
     ///     of <paramref name="guns" /> that work.
     /// </summary>
     public void BuildTerrain(IReadOnlyCollection<ContractSite> guns)
@@ -91,7 +92,8 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             Paint(shell.Find(building.Template)!, building);
         foreach (var gun in layout.Guns.Where(g => !guns.Any(w => Numerics.Vector2.Distance(g.At(), new Numerics.Vector2((float)w.X, (float)w.Y)) < MapPicture.GunSize)))
             Stand(PieceImports.Find(gun.Name)!, gun);
-        UnitWrecks.CoverBulbs(layout.Wrecks.Select(w => UnitWrecks.Build(w, _root)).ToList(), pieces);
+        var lamps = layout.Lamps.Select(l => GroundLamps.Build(l, _root));
+        UnitWrecks.CoverBulbs(layout.Wrecks.Select(w => UnitWrecks.Build(w, _root)).ToList(), pieces.Concat(lamps).ToList());
 
         // The game rebuilds destructible tilemaps' composites only after damage. What was moved has them already.
         var moved = new HashSet<Transform>(_moved.Values.Select(m => m.transform));

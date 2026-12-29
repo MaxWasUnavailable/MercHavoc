@@ -62,6 +62,10 @@ internal static class MapFixtures
               "pieces": [ { "id": "crate", "name": "Crate", "x": 10, "y": 0 } ],
               "buildings": [ { "id": "shed", "template": "Hut", "x": 0, "y": 10, "cell": 2, "legend": { "#": "wall:Brick", ".": "floor:Slab" }, "under": "Slab", "rows": ["###", "#.#", "# #"] } ]
             }
+          ],
+          "lamps": [
+            { "id": "lamp", "x": 150, "y": 60 },
+            { "id": "small lamp", "x": 170, "y": 70, "size": 5, "colour": "#476EFF" }
           ]
         }
         """;
