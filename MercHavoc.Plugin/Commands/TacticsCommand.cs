@@ -15,6 +15,7 @@ namespace MercHavoc.Plugin.Commands;
 /// <summary>Measures how a squad fights with each level of tactics (<see cref="TacticsBench" />).</summary>
 internal sealed class TacticsCommand : ICommand
 {
+    // How many arguments come before the first level, the verb left out.
     private const int FirstLevel = 8;
 
     public string Name => "merc-tactics";

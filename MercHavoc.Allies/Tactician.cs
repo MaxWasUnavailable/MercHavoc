@@ -18,6 +18,10 @@ namespace MercHavoc.Allies;
 [Feature(AiVehicles.FeatureName)]
 [RequiresMember(typeof(HitHandler), nameof(HitHandler._unitComponent))]
 [RequiresMember(typeof(CoreComponent), nameof(CoreComponent._essentialComponents))]
+[RequiresMember(typeof(UnitComponent), nameof(UnitComponent._currentStructureHealth))]
+[RequiresMember(typeof(UnitComponent), nameof(UnitComponent._structureHealth))]
+[RequiresMember(typeof(UnitComponent), nameof(UnitComponent._currentArmorValue))]
+[RequiresMember(typeof(UnitComponent), nameof(UnitComponent._armorValue))]
 public sealed class Tactician(AiVehicle vehicle)
 {
     // How often the vehicle looks for a place to attack from, in seconds.
@@ -41,10 +45,15 @@ public sealed class Tactician(AiVehicle vehicle)
     {
         var last = _target;
         var chosen = nearest;
-        if (Level >= TacticsLevel.FinishesTarget && _opponent != null && OpponentOf(nearest) != _opponent &&
-            within.FirstOrDefault(hitbox => OpponentOf(hitbox) == _opponent && sees(hitbox)) is { } kept &&
-            TargetKept.Keeps(From(kept), From(nearest)))
-            chosen = kept;
+        if (Level >= TacticsLevel.FinishesTarget)
+        {
+            var kept = _opponent == null ? null : within.FirstOrDefault(hitbox => OpponentOf(hitbox) == _opponent && sees(hitbox));
+            if (kept == null)
+                chosen = within.Where(hitbox => TargetKept.IsAsNear(From(hitbox), From(nearest)) && sees(hitbox)).OrderBy(Condition).FirstOrDefault() ?? nearest;
+            else if (OpponentOf(nearest) != _opponent && TargetKept.Keeps(From(kept), From(nearest)))
+                chosen = kept;
+        }
+
         _opponent = OpponentOf(chosen);
         if (Level >= TacticsLevel.GoesForWeakSide)
             chosen = within.FirstOrDefault(hitbox => OpponentOf(hitbox) == _opponent && IsVital(hitbox) && sees(hitbox)) ?? chosen;
@@ -76,7 +85,8 @@ public sealed class Tactician(AiVehicle vehicle)
         _place = null;
         if (BestRange.Of(weapons, most) is not { } range)
             return given;
-        if (Level >= TacticsLevel.GoesForWeakSide)
+        // Only a unit built from components has sides that differ; a vehicle's health is one pool.
+        if (Level >= TacticsLevel.GoesForWeakSide && target.GetComponentInParent<CoreComponent>() != null)
         {
             var attack = new Attack(AiSquads.Numeric(vehicle.Position), AiSquads.Numeric(given), AiSquads.Numeric(at), AiSquads.Numeric(FacingOf(target)), range, Others(opponent));
             _place = _angle.Next(attack, point => usable(AiSquads.Unity(point))) is { } place ? AiSquads.Unity(place) : null;
@@ -89,12 +99,31 @@ public sealed class Tactician(AiVehicle vehicle)
     /// <summary>The unit <paramref name="hitbox" /> belongs to.</summary>
     public static Component OpponentOf(Collider2D hitbox) => hitbox.attachedRigidbody != null ? hitbox.attachedRigidbody : hitbox;
 
-    /// <summary>The way the unit <paramref name="hitbox" /> belongs to faces: that of its core, else of its body.</summary>
+    /// <summary>
+    ///     The way the unit <paramref name="hitbox" /> belongs to faces: that of the turret its core is on, or of a vehicle's body;
+    ///     zero for a unit built from components without such a turret.
+    /// </summary>
     public static Vector2 FacingOf(Collider2D hitbox)
     {
         var core = hitbox.GetComponentInParent<CoreComponent>();
-        var part = core == null ? null : core._essentialComponents.FirstOrDefault(essential => essential != null);
-        return part != null ? part.transform.right : OpponentOf(hitbox).transform.right;
+        if (core == null)
+            return OpponentOf(hitbox).transform.right;
+        var part = core._essentialComponents.FirstOrDefault(essential => essential != null);
+        var turret = part == null ? null : part.GetComponentInParent<UnitTurretHandler>();
+        return turret == null ? Vector2.zero : turret.transform.right;
+    }
+
+    // What is left of the unit a hitbox belongs to, as a part of full: of its essential components, or its pooled health.
+    private static float Condition(Collider2D hitbox)
+    {
+        var (left, full) = (0f, 0f);
+        var core = hitbox.GetComponentInParent<CoreComponent>();
+        if (core != null)
+            foreach (var part in core._essentialComponents.Where(part => part != null))
+                (left, full) = (left + part._currentStructureHealth + part._currentArmorValue, full + part._structureHealth + part._armorValue);
+        else if (hitbox.GetComponentInParent<HealthHandler>() is var health && health != null)
+            (left, full) = (health._currentHealth + health._currentArmor + health._currentShield, health._maxHealth + health._maxArmor + health._maxShield);
+        return full <= 0f ? 1f : left / full;
     }
 
     // True for a hitbox whose hits bring its unit down: an essential component of one built from components, or the hull of any other.

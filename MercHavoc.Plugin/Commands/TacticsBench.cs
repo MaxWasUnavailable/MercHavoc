@@ -22,8 +22,8 @@ internal sealed record TacticsRun(IReadOnlyList<Variant> Squad, string Foes, int
 
 /// <summary>
 ///     Measures how a squad fights with each level of tactics (0 for none), one fight after the other: the squad stands beside the
-///     player's unit, which can't be hurt and doesn't fire, and attacks foes that attack it. Per fight it takes the time to the
-///     first kill (the whole fight without one), the kills, the damage dealt and lost, the changes of target per member and minute,
+///     player's unit, which can't be hurt and doesn't fire, and attacks foes that attack it. Per fight it takes how long it lasts, until a side is
+///     destroyed or the time is up, the time to the first kill (the whole fight without one), the kills, the damage dealt and lost, the changes of target per member and minute,
 ///     the mean distance from the target and the part of the time a member fires from outside 60 degrees of the way its target
 ///     faces, and reports each level's mean with its error.
 /// </summary>
@@ -35,7 +35,7 @@ internal sealed class TacticsBench : MonoBehaviour
     private const float FoeDistance = 36f;
     private const float Pause = 1.5f;
 
-    private static readonly string[] Measures = ["first kill s", "kills", "dealt", "lost", "members lost", "switches/min", "distance", "off its front"];
+    private static readonly string[] Measures = ["fight s", "first kill s","kills", "dealt", "lost", "members lost", "switches/min", "distance", "off its front"];
     private static TacticsBench? _instance;
 
     private readonly Dictionary<int, List<float[]>> _fights = [];
@@ -99,7 +99,7 @@ internal sealed class TacticsBench : MonoBehaviour
         var level = _run.Levels[_fight % _run.Levels.Count];
         if (!_fights.TryGetValue(level, out var fights))
             _fights[level] = fights = [];
-        fights.Add([_firstKill ?? _run.Seconds, _foes.Count(foe => foe.IsDown), _foes.Sum(foe => foe.Lost), _squad.Sum(Lost), _squad.Count(member => member.IsDestroyed),
+        fights.Add([time, _firstKill ?? _run.Seconds, _foes.Count(foe => foe.IsDown), _foes.Sum(foe => foe.Lost), _squad.Sum(Lost), _squad.Count(member => member.IsDestroyed),
             _switches * 60f / most, _distance / most, _offFront / most]);
         Clear();
         _nextAt = Time.time + Pause;

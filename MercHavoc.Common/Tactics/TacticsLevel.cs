@@ -13,8 +13,8 @@ public enum TacticsLevel
     FightsAtBestRange = 3,
 
     /// <summary>
-    ///     It aims at what brings its target down, attacks it from where it doesn't face and keeps from between opponents
-    ///     (<see cref="AttackAngle" />).
+    ///     It aims at what brings its target down and, where the target's sides differ, attacks it from where it doesn't face and
+    ///     keeps from between opponents (<see cref="AttackAngle" />).
     /// </summary>
     GoesForWeakSide = 4
 }

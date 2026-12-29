@@ -28,6 +28,11 @@ public class TacticsRulesTests
     public void Keeps_WithAnotherOpponentWalkedUp_TurnsToIt(float target, float nearest) =>
         TargetKept.Keeps(target, nearest).Should().BeFalse();
 
+    [TestCase(36f, true)]
+    [TestCase(40f, false)]
+    public void IsAsNear_ToTheNearestOpponent_WithinAQuarterFurther(float distance, bool near) =>
+        TargetKept.IsAsNear(distance, 30f).Should().Be(near);
+
     [Test]
     public void BestRange_OfAWeaponWithoutFalloff_IsWhereAMovingTargetStaysInReach() =>
         BestRange.Of([new WeaponRange(10f, 40f)], 48f).Should().Be(34f);
