@@ -9,9 +9,9 @@ namespace MercHavoc.Plugin.UI.Native.Deployment;
 /// <summary>
 ///     The pointer on a squad selection card, a roster unit, a slot's unit or seat, or a pilot in the list: a unit or pilot
 ///     that can be dragged follows the pointer as a faded copy of its picture, its <see cref="HoverCard" /> hidden. Released over a slot (a card of this kind with a
-///     <see cref="Slot" />), the drop goes to the screen; released anywhere else, the drag is cancelled. It sits on the
-///     card's root, above the card's button, so once a drag begins the button's click is cancelled. A copy of the picture
-///     takes no raycasts, so the slot under the pointer receives the release.
+///     <see cref="Slot" />), the drop goes to the screen; released anywhere else, the drag is cancelled. Once a drag begins
+///     the card's button isn't clicked, wherever the pointer is let go. A copy of the picture takes no raycasts, so the
+///     slot under the pointer receives the release.
 /// </summary>
 internal sealed class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
@@ -49,6 +49,8 @@ internal sealed class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler,
             return;
         }
 
+        // A seat and a pilot's row are buttons themselves, so letting go over them would also click them.
+        eventData.eligibleForClick = false;
         HoverCard.Hide();
         _ghost = Ghost();
         Follow(eventData);
