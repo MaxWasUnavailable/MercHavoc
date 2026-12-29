@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Some defences are shelled by guns that set up out of sight of the site. They are marked on the map, and the shelling stops once they are destroyed.
 - In some defences the attackers come down in pods round the site.
 - Hand-made maps can have water: units can't cross it, but shots can.
+- A new map in the Open Dunes, Tollgate, with six contracts: Closed Road, Shell Stock, Toll Box, Toll House, Toll Keeper and Pass Traffic.
 - A convoy contract against the raiders, the Coalition or the Militia: Supply Trucks, at Forest Factory. Two of its three marked trucks have to be stopped.
 
 ### Changed
@@ -67,6 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Labels, objectives and the names of contracts, traits and factions have capitals, as the game's own labels do.
 
 ### Fixed
+- The gates of Cold Fork are drawn open on the map.
 - The details of units and chassis pieces show the same numbers as their cards, with what is fitted, in place of the bare chassis's.
 - A weapon variant shows its own damage in place of the base weapon's, and a unit its Reload Speed.
 - The Market no longer leaves a listing highlighted after a switch to another view and back.

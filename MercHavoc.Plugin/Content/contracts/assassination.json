@@ -216,6 +216,20 @@
         "A {target} Scavenger has walled itself in at {map}, with the guns {employer.short} left behind there. Go in and destroy it.",
         "A {target} Scavenger moved into the gun yard at {map} and has already pulled two trucks to pieces. {employer.short} {employer:wants|want} the yard back without it."
       ]
+    },
+    {
+      "id": "toll-keeper", "name": "Toll Keeper", "mission": "SD_Scavenged", "layout": "tollgate", "type": "assassination",
+      "native": "hive-industrial", "employers": ["militia", "haulers", "uee"], "targets": ["hive-industrial", "hive-haven"],
+      "objectives": [
+        { "id": "Obj_Scavenged_Boss", "label": "Destroy Prototype", "required": true },
+        { "id": "Obj_Scavenged_Turrets", "label": "Destroy Turret", "required": false },
+        { "id": "Obj_Scavenged_Ships", "label": "Destroy Ship", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 5500,
+      "briefing": [
+        "Three of {employer.short}{employer:'s|'} trucks drove into {map} last week, and none came out the other side. {target} keeps a prototype in the yard there, and it takes trucks apart. Destroy it before the next ones are due.",
+        "A driver walked eleven miles back from {map} to say that something in the yard had pulled the truck to pieces. {employer.short} {employer:wants|want} the {target} prototype there destroyed."
+      ]
     }
   ]
 }

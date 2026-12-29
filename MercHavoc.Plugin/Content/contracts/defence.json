@@ -167,6 +167,19 @@
         "{employer.short} {employer:has|have} paid for the stores in the yard at {map}, but the trucks to fetch them are running late. Keep {target.short} out until the trucks get there.",
         "The yard at {map} has good walls and nobody left to man them, since the garrison was sent elsewhere. {employer.short} {employer:wants|want} the stores inside guarded before {target.short} {target:gets|get} there."
       ]
+    },
+    {
+      "id": "toll-house", "name": "Toll House", "mission": "SD_CompoundCombat", "layout": "tollgate", "type": "defence",
+      "native": "hive-industrial", "employers": ["militia", "haulers", "uee"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
+      "objectives": [
+        { "id": "rations", "kind": "protect", "label": "Protect the Rations", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240,
+          "place": "sector:Sector_Yard", "turrets": { "min": 1, "max": 4 }, "guns": [{ "x": 288, "y": 236 }, { "x": 288, "y": 172 }] }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "{employer.short} {employer:has|have} a month of rations in the yard at {map}, and {target.short} {target:is|are} on the way there. The two guns outside the front gate still work. They won't cover the rear gate or the hole in the wall.",
+        "The yard at {map} has two gates and a hole in the wall, too much for the few people {employer.short} left there to watch. Help them keep {target.short} off the rations until relief comes."
+      ]
     }
   ]
 }

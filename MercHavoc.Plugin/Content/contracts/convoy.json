@@ -71,6 +71,20 @@
         "A {target} column is taking the winter road through {map} and could turn either way at the fork. Hit it early, because you won't catch anything that gets away down the road.",
         "The ice on the winter road will carry crawlers again, and {target} already has a convoy on it. {employer.short} {employer:wants|want} it destroyed at {map}, before it's out of reach."
       ]
+    },
+    {
+      "id": "pass-traffic", "name": "Pass Traffic", "mission": "SD_CompoundCombat", "layout": "tollgate", "type": "convoy", "recipe": "convoy",
+      "native": "hive-industrial", "employers": ["militia", "coalition", "uee", "haulers"], "targets": ["raiders", "coalition", "militia"],
+      "objectives": [
+        { "id": "trucks", "kind": "destroy", "label": "Stop Two Marked Trucks", "tag": "marked", "need": 2, "reveal": { "fromDifficulty": 4, "within": 90 }, "required": true },
+        { "id": "all-trucks", "kind": "destroy", "label": "Stop All Marked Trucks", "tag": "marked", "reveal": { "fromDifficulty": 4, "within": 90 }, "required": false },
+        { "id": "escorts", "kind": "destroy", "label": "Destroy the Escorts", "tag": "escort", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "{target.short} {target:is|are} moving ammunition down from the pass today, on three marked trucks with an escort. They have to go in one gate at {map} and out the other. Stop at least two of the three.",
+        "One of the loaders at the pass works for {employer.short} and has put a mark on each of {target.short}{target:'s|'} trucks that carries ammunition. The convoy comes through {map} today. Stop those trucks before they're across."
+      ]
     }
   ]
 }

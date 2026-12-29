@@ -252,6 +252,20 @@
         "You can hear the crushers at the {map} from the next valley now that {target.short} {target:has|have} got them going again. {employer.short} {employer:wants|want} the machines destroyed.",
         "{employer.short} closed the pit at the {map} two years ago because of what it did to the wells, and {target.short} {target:has|have} opened it again. Break the machines so that it stays shut."
       ]
+    },
+    {
+      "id": "shell-stock", "name": "Shell Stock", "mission": "SD_CompoundCombat", "layout": "tollgate", "type": "installations",
+      "native": "hive-industrial", "employers": ["militia", "uee", "holdouts"], "targets": ["hive-industrial", "hive-haven", "raiders", "coalition"],
+      "objectives": [
+        { "id": "Obj_CompoundCombat_Ordnance", "label": "Destroy Ordnance", "required": true, "count": 13, "need": 8 },
+        { "id": "rest", "kind": "rest", "label": "Destroy More Ordnance", "required": false, "of": "Obj_CompoundCombat_Ordnance" },
+        { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4000,
+      "briefing": [
+        "{target.short} {target:has|have} filled the compound at {map} with shells, stacked wherever there was room. {employer.short} {employer:wants|want} most of them blown up before anyone starts loading.",
+        "For a week {employer.short} {employer:has|have} watched ordnance go into {map} by the truckload. Go in and destroy most of it. If the gate looks too busy, the compound's side wall has a hole in it that you can drive through."
+      ]
     }
   ]
 }

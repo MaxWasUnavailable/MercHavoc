@@ -181,6 +181,23 @@
         "{employer.short} {employer:has|have} signed you up for a night in the pit at the {map}. {target.short}{target:'s|'} machines keep coming through the gates until time is called.",
         "{employer.short} sold out the {map} tonight on the promise that you'll last until the final bell. {target.short} {target:has|have} machines waiting behind the gates, and they come in round after round."
       ]
+    },
+    {
+      "id": "closed-road", "name": "Closed Road", "mission": "SD_CompoundCombat", "layout": "tollgate", "type": "strike", "recipe": "marks",
+      "native": "hive-industrial", "employers": ["militia", "haulers", "uee"], "targets": ["hive-industrial", "hive-haven"],
+      "points": [ { "name": "rear-gate", "x": 426, "y": 234 } ],
+      "objectives": [
+        { "id": "garrison", "kind": "destroy", "label": "Destroy the Garrison", "required": true },
+        { "id": "Obj_CompoundCombat_Turret", "label": "Destroy Turret", "required": false },
+        { "id": "Obj_CompoundCombat_Artillery", "label": "Destroy Artillery", "required": false },
+        { "id": "beacon", "kind": "work", "label": "Light the Beacon", "required": true, "place": "point:rear-gate", "seconds": 8,
+          "stage": 2, "notice": "Garrison's gone. Light the beacon." }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5500,
+      "briefing": [
+        "{target.short} {target:has|have} closed the road at {map} with guns at the gate and artillery behind it. Destroy the garrison, then light the beacon at the rear gate so the trucks waiting beyond it know they can come through.",
+        "{employer.short} {employer:has|have} had trucks stuck on the far side of {map} for nine days, and the drivers are down to tinned peas. Clear {target.short} out of there and light the beacon by the rear gate, which tells them the road is open."
+      ]
     }
   ]
 }

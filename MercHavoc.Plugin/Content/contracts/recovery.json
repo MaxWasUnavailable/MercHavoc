@@ -267,6 +267,20 @@
         "The garrison at {map} threw its ledger on the dump when it left, probably hoping nobody would look there. {target.short} {target:has|have} started searching the yard. Find it first.",
         "Somebody sold {map}, and {employer.short} {employer:wants|want} the ledger that says who and for how much. It's on the dump behind the yard, on the far side of {target.short}."
       ]
+    },
+    {
+      "id": "toll-box", "name": "Toll Box", "mission": "SD_CompoundCombat", "layout": "tollgate", "type": "recovery",
+      "native": "hive-industrial", "employers": ["haulers", "militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "points": [ { "name": "hall", "x": 367, "y": 248 }, { "name": "pads", "x": 409, "y": 264 }, { "name": "stores", "x": 412, "y": 138 }, { "name": "side-yard", "x": 334, "y": 150 } ],
+      "objectives": [
+        { "id": "box", "kind": "recover", "label": "Recover the Toll Box", "deliverLabel": "Deliver the Toll Box", "required": true,
+          "place": "points", "deliverTo": "nearExtraction", "radius": 30 }
+      ],
+      "difficulty": { "min": 1, "max": 8 }, "days": 1, "basePay": 4000,
+      "briefing": [
+        "The crew at {map} ran when {target.short} came through the gate, and a month of tolls is still somewhere in the compound. {employer.short} {employer:wants|want} the box back before {target.short} {target:finds|find} it.",
+        "Every driver on the pass road has paid at {map}, so {employer.short} {employer:knows|know} roughly what's in the toll box. It got left in the compound with {target.short} all around it. Go and get it."
+      ]
     }
   ]
 }

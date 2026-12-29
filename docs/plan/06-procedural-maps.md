@@ -91,7 +91,7 @@ A layout is a JSON file in `Content/maps/`, described with a guide in `_format.m
 - **Turned** (D59): a built map is turned like any other. `TurnedMap` runs after the build, turns the built terrain and the places with the scene's roots, and the tac map's and the board's picture with them.
 - **Debug commands:** `layout pieces`, `layout reach`, `layout shot`.
 
-Each layout serves the missions of its shell: *Weighbridge* (Sandy Road, 440×360) installations, defence, convoy and recovery; *Cold Fork* (Ice Circle, 520×400) convoy, defence, recovery, collection and assassination; *Holloway* (PMO OS-4, 524×458) escort, defence, recovery and assassination; *Tollgate* (Dune Compound, 624×352) has places for strikes, installations, defence, recovery, assassination and convoys, and is made for frontline contracts ([17](17-strategic-map.md)); it has no contracts yet.
+Each layout serves the missions of its shell: *Weighbridge* (Sandy Road, 440×360) installations, defence, convoy and recovery; *Cold Fork* (Ice Circle, 520×400) convoy, defence, recovery, collection and assassination; *Holloway* (PMO OS-4, 524×458) escort, defence, recovery and assassination; *Tollgate* (Dune Compound, 624×352) strike, installations, defence, recovery, assassination and convoy, and is made for frontline contracts ([17](17-strategic-map.md)).
 
 **Measured** *[game]*, with two or three copies of the game running at once:
 
