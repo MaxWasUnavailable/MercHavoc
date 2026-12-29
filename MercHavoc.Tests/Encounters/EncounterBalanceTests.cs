@@ -94,6 +94,10 @@ public class EncounterBalanceTests
     }
 
     [Test]
+    public void Shipped_OutcomesAreOneOrTwoSentences() => Shipped().SelectMany(e => e.Choices).SelectMany(c => c.Outcomes).Select(o => o.Text)
+        .Where(text => text.Split(". ").Length > 2).Should().BeEmpty();
+
+    [Test]
     public void Shipped_EightReadAFlag_AndNoneThatNeedsOneSetsAnother()
     {
         var encounters = Shipped().ToList();

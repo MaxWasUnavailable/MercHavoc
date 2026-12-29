@@ -50,7 +50,7 @@
         { "text": "Keep it closed until evening", "outcomes": [
           { "weight": 3, "text": "The drone is back at dusk. It weighs the crate and leaves the money on the deck.",
             "effects": [ { "kind": "scrip", "amount": 1200 }, { "kind": "standing", "faction": "hive-broker", "change": 1 } ] },
-          { "weight": 2, "text": "Around four it opens by itself. What was inside goes through half the unit bay before the crew has it over the side. The drone still leaves the money.",
+          { "weight": 2, "text": "Around four it opens by itself, and what was inside goes through half the unit bay before the crew has it over the side. The drone still leaves the money.",
             "effects": [ { "kind": "scrip", "amount": 1200 }, { "kind": "damage", "hull": 0.2 } ] } ] },
         { "text": "Open it", "outcomes": [
           { "text": "Under a layer of warm sand there are two machine guns. The drone comes back, weighs what's left and flies off with it.",
