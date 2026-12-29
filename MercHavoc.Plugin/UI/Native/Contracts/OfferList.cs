@@ -131,6 +131,9 @@ internal sealed class OfferList
         Notice = "";
         Arrange();
         ShowNews();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(Root);
+        foreach (var row in _rows)
+            row.Fit();
     }
 
     /// <summary>Links the controls for navigation; to be called when a row was opened or closed.</summary>

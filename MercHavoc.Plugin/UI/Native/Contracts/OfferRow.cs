@@ -146,7 +146,8 @@ internal sealed class OfferRow
         var contest = won == null ? null : state?.Contest;
         _facts = NativeWidgets.Fill(_root, "MercHavoc.OfferFacts", FactsFill);
         var layout = NativeWidgets.Layout(_facts);
-        layout.minHeight = layout.preferredHeight = (contest == null ? FactsHeight : FactsWithFrontHeight) + (Status == null ? 0f : ActionHeight + ActionGap);
+        var height = contest != null ? FactsWithFrontHeight : contract.Allies != null ? FactsHeight + FactLine : FactsHeight;
+        layout.minHeight = layout.preferredHeight = height + (Status == null ? 0f : ActionHeight + ActionGap);
         _ = new EdgeFrame(_facts, Color.white, Border);
 
         _travel = Fact(0f, 0f, FactStep, Offer.TravelDays.ToString(), "Travel Days");
@@ -155,12 +156,15 @@ internal sealed class OfferRow
         _perDay = Fact(3f * FactStep, 0f, FactStep, Formats.Amount(Offer.PayPerDay), "Pay per Day");
         var target = HolderLook.FactionOf(contract.TargetId)?.Label ?? contract.TargetName;
         Fact(0f, FactLine, LocationWidth, contract.Map, "Location");
-        Fact(LocationWidth, FactLine, contest == null ? TargetWidth : 3f * FactStep - LocationWidth, target, "Target");
-        // Without a front, Details stands there.
-        if (contest != null && contract.Allies is { } allies)
-            Fact(3f * FactStep, FactLine, FactStep, allies.Size, "Allies");
-
+        Fact(LocationWidth, FactLine, contest == null && contract.Allies == null ? TargetWidth : 3f * FactStep - LocationWidth, target, "Target");
         var detailsTop = 13f + FactLine;
+        if (contract.Allies is { } allies)
+        {
+            // Without a front, the allies take its line and Details stands beside them.
+            Fact(contest == null ? 0f : 3f * FactStep, contest == null ? 2f * FactLine : FactLine, FactStep, allies.Size, "Allies");
+            detailsTop += FactLine;
+        }
+
         if (contest != null)
         {
             var top = 15f + 2f * FactLine;
@@ -196,6 +200,7 @@ internal sealed class OfferRow
         {
             Status = status;
             _texts[1].text = Terms(offer.Contract, status);
+            Fit();
         }
 
         _texts[3].text = Formats.Days(offer.Days);
@@ -204,6 +209,17 @@ internal sealed class OfferRow
         _travel!.text = offer.TravelDays.ToString();
         _done!.text = Formats.Day(offer.DoneOn(today));
         _perDay!.text = Formats.Amount(offer.PayPerDay);
+    }
+
+    /// <summary>
+    ///     Leaves the employer out of the accepted contract's line where it would shrink and the row shows both sides'
+    ///     emblems; to be called once the row has its width.
+    /// </summary>
+    public void Fit()
+    {
+        var line = _texts[1];
+        if (Status != null && Offer.Contract.Allies != null && line.GetPreferredValues(line.text).x > line.rectTransform.rect.width)
+            line.text = Terms(Offer.Contract, Status, false);
     }
 
     /// <summary>Closes the row and takes its mark away.</summary>
@@ -227,17 +243,17 @@ internal sealed class OfferRow
     /// <summary>What the row and its open part cover.</summary>
     public RectTransform Rect => _root;
 
-    private static string Terms(Contract contract, string? status)
+    private static string Terms(Contract contract, string? status, bool named = true)
     {
         var difficulty = DifficultyChip(contract);
-        var employer = HolderLook.FactionOf(contract.EmployerId)?.Label ?? contract.EmployerName;
+        var employer = named ? $"  {HolderLook.FactionOf(contract.EmployerId)?.Label ?? contract.EmployerName}" : "";
         // Beside the difficulty and in place of the type, away from the chips for the target's reinforcements.
         var allies = contract.Allies == null ? "" : $"   {TextChips.Mark($"<color=#FFFFFF>{ContractAllies.Label}</color>")} ";
         var type = status != null ? $"   {TextChips.Mark($"<color=#FFFFFF>{status}</color>")}"
             : contract.Type == null || contract.Allies != null ? "" :$"  <alpha=#A8>{ContractTemplate.TypeName(contract.Type)}<alpha=#FF>";
         var twist = contract.Twist?.Label is { } condition ? $"   {TextChips.Mark($"<color=#FFFFFF>{condition}</color>")}" : "";
         var hostility = Hostilities.Label(contract.Hostility) is { } word ? $"   {TextChips.Mark(HubRows.Toned(word, Hostilities.Tone(contract.Hostility)))}" : "";
-        return $" {difficulty}{allies}  {employer}{type}{twist}{hostility}";
+        return $" {difficulty}{allies}{employer}{type}{twist}{hostility}";
     }
 
     /// <summary>The chip of a contract's difficulty, readable whatever the colour of the text around it.</summary>
