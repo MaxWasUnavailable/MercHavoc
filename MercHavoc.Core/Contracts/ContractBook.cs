@@ -266,7 +266,7 @@ public sealed class ContractBook
     }
 
     /// <summary>
-    ///     The record <see cref="Settle" /> would book for the accepted contract by <paramref name="report" />: its pay,
+    ///     The record <see cref="Settle(MissionReport, CalendarDate, FrontMove)" /> would book for the accepted contract by <paramref name="report" />: its pay,
     ///     the bonus part of it and the changes in reputation. The book doesn't change.
     /// </summary>
     /// <exception cref="InvalidOperationException">No contract is accepted.</exception>

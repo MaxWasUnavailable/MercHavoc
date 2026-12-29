@@ -12,7 +12,7 @@ using MercHavoc.Plugin.UI.Native.Deployment;
 namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
-///     The <c>merc deploy</c> subcommand: the squad selection under way (opened by accepting a contract), driven the way
+///     The <c>merc deploy</c> subcommand: the squad selection under way (opened by <c>merc contract</c>), driven the way
 ///     the screen is. Slots are numbered from 1, the main unit's first. Without arguments it lists the slots and the
 ///     roster as filtered and ordered, each unit with why it can't deploy. <c>escape</c> raises the game's Escape input
 ///     (<c>PlayerInputController.OnEscape</c>), which the screen handles as Cancel.
@@ -25,7 +25,7 @@ internal static class DeployCommand
 
     public static string Execute(IReadOnlyList<string> args)
     {
-        var selection = SquadSelection.Current ?? throw new CommandException("No squad selection is open; accept a contract first");
+        var selection = SquadSelection.Current ?? throw new CommandException("No squad selection is open; use 'merc contract accept <n>' or 'merc contract squad' first");
         var action = args.Count > 1 ? args[1].ToLowerInvariant() : "";
         switch (action)
         {

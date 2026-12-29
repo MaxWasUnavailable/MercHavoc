@@ -34,10 +34,12 @@ public sealed class Way
 
     /// <summary>
     ///     Where it has got to after <paramref name="days" />, a part of a day included: each leg is travelled evenly. At its
-    ///     start before the first day, at its end after the last.
+    ///     start before the first day, at its end after the last. A way within a sector takes no days, so it is at its end.
     /// </summary>
     public MapPoint At(double days)
     {
+        if (Days == 0)
+            return Points[Points.Count - 1];
         if (days <= 0)
             return Points[0];
         foreach (var stretch in _stretches)
@@ -69,7 +71,7 @@ public sealed class Way
         var behind = 0.0;
         foreach (var stretch in _stretches)
         {
-            var share = stretch.Days == 0 ? (days > 0 ? 1 : 0) : Math.Min(1, Math.Max(0, days / stretch.Days));
+            var share = stretch.Days == 0 ? 1 : Math.Min(1, Math.Max(0, days / stretch.Days));
             behind += share * Length(stretch.Points);
             days -= stretch.Days;
         }

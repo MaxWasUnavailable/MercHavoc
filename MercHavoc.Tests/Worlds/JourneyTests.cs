@@ -9,7 +9,9 @@ using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Worlds;
+using MercHavoc.Tests.Bases;
 using MercHavoc.Tests.Contracts;
+using MercHavoc.Tests.Economy;
 using MercHavoc.Tests.Reputations;
 using Newtonsoft.Json;
 
@@ -141,6 +143,43 @@ public class JourneyTests
         company.Date.Should().Be(new CalendarDate(31));
         company.Ledger.Entries.Where(e => e.Kind == LedgerEntryKind.Upkeep).Should().ContainSingle().Which.Date.Should().Be(new CalendarDate(31));
         company.HasEnded.Should().Be(bankrupt);
+    }
+
+    // Three days to the dunes: a refit of one day, an installation of two and a restock every three.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Trip_FinishesARefitAndAnInstallationAndRestocksTheMarketEachOnItsDay(bool reopenedEveryDay)
+    {
+        const string rocket = "rocket-guid";
+        var market = StockFixtures.Market();
+        var company = Company.Found(Scenario, BaseFixtures.Catalog, 7, StockFixtures.Settings(3));
+        market.Restock(company, 2);
+        company.AddStock(rocket, 1);
+        company.Refit(1, UnitLoadout.Empty with { Weapons = [new WeaponFit(0, rocket)] }, new RefitRates(1, 0));
+        company.Install("artillery", "crane");
+        var contract = AtCrossing with { Map = "Dune Gateway" };
+        var journey = Core.Worlds.Journey.To(World, Sector("frozen-wastes"), contract, company.Date)!;
+        var place = new Whereabouts(Sector("frozen-wastes"), journey);
+        var events = new List<string>();
+
+        for (var day = 2; day <= 4; day++)
+        {
+            var passed = company.Advance(1, Upkeep);
+            var restocked = market.Restock(company, 2);
+            events.AddRange(passed.Completed.Select(job => $"day {day}: refit of unit {job.UnitId}"));
+            events.AddRange(passed.Installed.Select(_ => $"day {day}: installation"));
+            if (restocked)
+                events.Add($"day {day}: restock {company.Market.RestockNumber}");
+            if (!reopenedEveryDay)
+                continue;
+            company = CompanyDocument.Read(JsonConvert.SerializeObject(CompanyDocument.From(company)), BaseFixtures.Catalog).Company!;
+            place = Reopened(place);
+        }
+
+        events.Should().Equal("day 2: refit of unit 1", "day 3: installation", "day 4: restock 2");
+        place.Journey!.HasArrived(company.Date).Should().BeTrue();
+        company.Timeline.Jobs.Should().BeEmpty();
+        company.Base.Installations.Should().BeEmpty();
     }
 
     // The war's first week step and the board's age of a week both come on day 8, on the way.

@@ -30,7 +30,7 @@ internal sealed class MercCommand : ICommand
         "lists the base's sections, installs an entry in one or repairs it, takes one down, completes the work there at once or fits any entry for testing, " +
         "lists the pilots, the candidates for hire and the lost, hires, dismisses, improves or renames one, or adds one, grants skill points, loses or seats one for testing, " +
         "shows the squad deployed or last deployed and orders its squadmates, fills, empties, drags, filters, sorts, " +
-        "confirms or cancels the squad selection opened by accepting a contract, " +
+        "confirms or cancels the squad selection opened on arrival at a contract, " +
         "shows the last contract's debrief or closes it with salvage picks, repairs a unit, " +
         "lists the market's prices or buys and sells units and items there, " +
         "checks the variants and scenarios against vanilla content alone and lists the vanilla chassis without a variant, " +
@@ -38,7 +38,7 @@ internal sealed class MercCommand : ICommand
         "lists the installed modded chassis with their derived tier, roles, threat, price and stock build, " +
         "returns to the title screen, lists or sets the outfit's notoriety and standings (setting posts a new board), " +
         "lists the strategic map's sectors with the days to them, shows the way to one or puts the outfit in one for testing, or shows a main game menu tab (with a sub-page) or the native widget kit's sample page. 'contract' lists " +
-        "the contract board, accepts a contract (opening its squad selection), reports reputation and settled contracts, completes or " +
+        "the contract board, accepts a contract or sets out for it, lets a day of the trip pass, gives it up, reports reputation and settled contracts, completes or " +
         "times out a running contract's mission or fails one of its objectives for testing, gives a board contract objectives " +
         "the game mode adds, and describes the game's missions and the loaded scene's places for authoring templates.";
 

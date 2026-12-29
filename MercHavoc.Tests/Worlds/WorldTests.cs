@@ -67,6 +67,8 @@ public class WorldTests
         way.Sectors.Should().ContainSingle();
         way.Points.Should().Equal(new MapPoint(0, 0), new MapPoint(5, 5));
         way.Marks.Should().BeEmpty();
+        way.At(0).Should().Be(new MapPoint(5, 5), "it has arrived at once");
+        way.Split(0).Behind.Should().Equal(new MapPoint(0, 0), new MapPoint(5, 5));
     }
 
     [Test]
