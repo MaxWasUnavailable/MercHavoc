@@ -20,7 +20,8 @@ namespace MercHavoc.Plugin.Commands;
 internal static class DeployCommand
 {
     public const string Usage =
-        "deploy [<main-id> [<squadmate-id>...] | click <unit-id> | empty <slot> | drag <unit-id|s<slot>> <slot|none> | " +
+        "deploy [<main-id> [<squadmate-id>...] | click <unit-id> | empty <slot> | drag <unit-id|s<slot>|p<pilot-id>|crew> <slot|none> | " +
+        "pilot <pilot-id> [<slot>] | unseat <slot> | " +
         "filter <all|walker|wheeled|tracked|hover> | sort <number|name|hull|threat> | hover <unit-id> | leave | escape | confirm | cancel]";
 
     public static string Execute(IReadOnlyList<string> args)
@@ -37,10 +38,21 @@ internal static class DeployCommand
             case "empty" when args.Count == 3:
                 selection.Empty(Slot(args[2]));
                 break;
+            case "pilot" when args.Count == 3:
+                selection.FillSeat(PilotId(args[2]));
+                break;
+            case "pilot" when args.Count == 4:
+                selection.Seat(PilotId(args[2]), Slot(args[3]));
+                break;
+            case "unseat" when args.Count == 3:
+                selection.EmptySeat(Slot(args[2]));
+                break;
             case "drag" when args.Count == 4:
-                var source = args[2].StartsWith("s", StringComparison.OrdinalIgnoreCase)
-                    ? DragSource.FromSlot(Slot(args[2].Substring(1)))
-                    : DragSource.Roster(UnitId(args[2]));
+                var dragged = args[2].ToLowerInvariant();
+                var source = dragged == "crew" ? DragSource.BaseCrew
+                    : dragged.StartsWith("s") ? DragSource.FromSlot(Slot(dragged.Substring(1)))
+                    : dragged.StartsWith("p") ? DragSource.Pilot(PilotId(dragged.Substring(1)))
+                    : DragSource.Roster(UnitId(dragged));
                 var target = args[3].ToLowerInvariant() == "none" ? (int?)null : Slot(args[3]);
                 if (SquadSelectionScreen.Current is { } screen)
                     screen.Drop(source, target);
@@ -99,7 +111,8 @@ internal static class DeployCommand
             (SquadSelectionScreen.Current is { CardUnit: { } card } ? $" | card of #{card}" : "")
         };
         lines.AddRange(selection.Slots.Units.Select((id, slot) =>
-            $"Slot {slot + 1}{(slot == 0 ? " (main)" : "")}: {(id is { } unitId ? company.Units.FirstOrDefault(u => u.Id == unitId)?.ToString() ?? $"#{unitId}" : "empty")}"));
+            $"Slot {slot + 1}{(slot == 0 ? " (main)" : "")}: {(id is { } unitId ? company.Units.FirstOrDefault(u => u.Id == unitId)?.ToString() ?? $"#{unitId}" : "empty")}" +
+            (selection.Slots.PilotAt(slot) is { } pilot ? $" with {pilot}" : "")));
         lines.Add(selection.Slots.CanDeploy ? "Can deploy" : "Can't deploy: the main slot is empty");
         lines.Add("Roster:");
         lines.AddRange(selection.Roster(items).Select(entry =>
@@ -112,6 +125,9 @@ internal static class DeployCommand
 
     private static int UnitId(string arg) =>
         int.TryParse(arg.TrimStart('#'), out var id) ? id : throw new CommandException($"'{arg}' isn't a unit id");
+
+    private static int PilotId(string arg) =>
+        int.TryParse(arg.TrimStart('#'), out var id) ? id : throw new CommandException($"'{arg}' isn't a pilot id");
 
     private static int Slot(string arg) =>
         int.TryParse(arg, out var slot) && slot >= 1 ? slot - 1 : throw new CommandException($"'{arg}' isn't a slot number from 1");

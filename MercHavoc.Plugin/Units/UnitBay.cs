@@ -234,10 +234,10 @@ internal static class UnitBay
         _activeId = unit.Id;
     }
 
-    // The unit swapped in when none is active: the last deployed squad's main unit, else the first unit.
+    // The unit swapped in when none is active: the remembered squad's main unit, else the first unit.
     private static UnitInstance? DefaultUnit(Company company)
     {
-        var main = OutfitSquad.Last.Main;
+        var main = OutfitSquad.Remembered.Main;
         return company.Units.FirstOrDefault(u => u.Id == main) ?? company.Units.FirstOrDefault();
     }
 

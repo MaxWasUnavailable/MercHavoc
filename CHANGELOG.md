@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Squadmates can be told to take a position in an arc, line, wedge or column, facing the way you drag.
+- Squadmates can be told to flank an enemy, attacking it from the side.
+- Squadmates can be told to focus their fire on one enemy.
+- Squadmates can be told to guard an escorted unit or a site.
+- Orders can be given on the tac map: hold F or the right mouse button on a spot. Time slows while the map is open and there is someone to order.
+- The tac map shows your squadmates, where each is going and the way there.
+- The tac map shows the enemies your squad has seen. One out of sight is dimmer, at the place it was last seen.
+- Pilots can be hired on the Hub's Pilots page. They are paid with the monthly upkeep and earn skill points by completing contracts.
+- A new outfit starts with a pilot, whose wage comes out of the outfit's own upkeep.
+- The squad selection has a seat beside each squadmate, for one of your pilots or else the base crew. The last pairing is remembered.
+- The squad selection opens with your usual squad, also after a contract that takes fewer units. A unit in repair is back in its slot once it is repaired.
+- A squadmate shoots as well as its pilot's Gunnery.
+- In a fight a squadmate moves as well as its pilot's Piloting: sidestepping under fire, shielding a damaged arm or rolling, and dodging slow shots.
+- A squadmate picks its fights by its pilot's Tactics: finishing a target, keeping to its weapons' best range, and aiming at weak spots.
+- Each pilot has a habit: shooting at your target, picking the toughest enemy, firing on at one that ducked out of sight, watching the rear, or bailing out more often.
+- The squad strip shows each squadmate's pilot.
+- A pilot whose unit is destroyed bails out or is killed: a 20% chance in a completed contract, 40% in any other, half that for a pilot with Gets Out.
+- The mission's end screen and the after-action report show what became of each pilot. Skill points can be spent in the report.
+- Loading tips on pilots.
+
+### Changed
+- The tac map is larger, and your weapons don't fire while the pointer is on it.
+- Squadmates react only to enemies that were on your screen or in their sight, whatever their order. On Engage they stay with you without any.
+
+### Fixed
+- Closing the game on a contract's end screen no longer abandons the contract: it ends as the screen showed.
+- Squadmates no longer fire a Petard, Bombard or PL-S-Catapult where its blast would hit you, each other or what you protect. Enemy vehicles hold such fire near their own side too.
+- An HT C32 B-3 under AI control fires its lasers sooner at a target beside it: its rifles wait instead of spinning it with their recoil.
+- Squadmates attacking an enemy pick places with a clear view of it and leave one that turns out to have none.
+- Squadmates attacking an enemy drive round you in a narrow street instead of waiting behind you for the whole fight.
+
 ## [0.10.0] - 2026-12-29
 
 ### Added

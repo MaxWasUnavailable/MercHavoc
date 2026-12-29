@@ -63,5 +63,23 @@ public class KeepPaceTests
         at.Should().BeApproximately(Walk * 20f, 1f);
     }
 
+    // Its engine stops within 3 of the place, and it rolls on by its drag.
+    [TestCase(39f, 1.5f)]
+    [TestCase(26f, 3.5f)]
+    [TestCase(6f, 4.5f)]
+    public void AVehicleAtFullSpeedComesToRestAtAStandingPlace(float top, float drag)
+    {
+        const float step = 0.02f, arrived = 3f;
+        float left = 100f, speed = top;
+        for (var time = 0f; time < 30f; time += step)
+        {
+            var engine = left < arrived ? 0f : MathF.Min(KeepPace.Speed(left), top);
+            speed += (engine - speed) * drag * step;
+            left -= speed * step;
+        }
+
+        MathF.Abs(left).Should().BeLessThan(arrived + 1f);
+    }
+
     private static float SpeedFrom(Vector2 at) => KeepPace.Speed(Vector2.Distance(at, KeepPace.Ahead(at, Vector2.Zero, Walking)));
 }

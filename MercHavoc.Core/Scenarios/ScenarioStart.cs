@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Pilots;
 
 namespace MercHavoc.Core.Scenarios;
 
@@ -48,6 +49,11 @@ public sealed record StartGear(string? Item, int Count, bool Drawn = false)
 /// <param name="Drawn">True if a pick drew it.</param>
 public sealed record StartDamage(string? Section, int Count, bool Drawn = false);
 
+/// <summary>A founding pilot as the New Game and Outfit Founded screens list them.</summary>
+/// <param name="Profile">Who they are; null until founding draws them.</param>
+/// <param name="Skills">The levels of their skills.</param>
+public sealed record StartPilot(PilotProfile? Profile, PilotSkills Skills);
+
 /// <summary>
 ///     An outfit's start as a scenario gives it: before founding (<see cref="Preview" />), with a random row in place of
 ///     each unit a pick draws and one per pick of items or sections; after founding (<see cref="Drawn" />), what the picks drew.
@@ -55,7 +61,12 @@ public sealed record StartDamage(string? Section, int Count, bool Drawn = false)
 /// <param name="Units">The starter units, in the order the outfit gets them.</param>
 /// <param name="Gear">The items in stock.</param>
 /// <param name="Damaged">The damaged sections of the base.</param>
-public sealed record ScenarioStart(IReadOnlyList<StartUnit> Units, IReadOnlyList<StartGear> Gear, IReadOnlyList<StartDamage> Damaged)
+/// <param name="Pilots">The founding pilots.</param>
+public sealed record ScenarioStart(
+    IReadOnlyList<StartUnit> Units,
+    IReadOnlyList<StartGear> Gear,
+    IReadOnlyList<StartDamage> Damaged,
+    IReadOnlyList<StartPilot> Pilots)
 {
     /// <summary>The label of a pick's random items.</summary>
     public const string RandomItem = "Random Item";
@@ -73,13 +84,15 @@ public sealed record ScenarioStart(IReadOnlyList<StartUnit> Units, IReadOnlyList
         new(scenario.Units.SelectMany(entry => entry.IsFixed ? [Known(entry.Options[0].Value, false)] : Random(entry, kindOf)).ToList(),
             scenario.Gear.Select(entry => entry.IsFixed ? new StartGear(entry.Options[0].Value.Item, entry.Options[0].Value.Count) : new StartGear(null, entry.Count))
                 .ToList(),
-            scenario.Damaged.Select(entry => entry.IsFixed ? new StartDamage(entry.Options[0].Value, 1) : new StartDamage(null, entry.Count)).ToList());
+            scenario.Damaged.Select(entry => entry.IsFixed ? new StartDamage(entry.Options[0].Value, 1) : new StartDamage(null, entry.Count)).ToList(),
+            scenario.Pilots.Select(skills => new StartPilot(null, skills)).ToList());
 
-    /// <summary>The start an outfit was founded with, drawn as <paramref name="roll" />.</summary>
-    public static ScenarioStart Drawn(ScenarioRoll roll) =>
+    /// <summary>The start an outfit was founded with, drawn as <paramref name="roll" />, with its <paramref name="pilots" />.</summary>
+    public static ScenarioStart Drawn(ScenarioRoll roll, IEnumerable<Pilot> pilots) =>
         new(roll.Units.Select(unit => Known(unit, roll.PickedUnits.Any(picked => ReferenceEquals(picked, unit)))).ToList(),
             roll.Gear.Select(stock => new StartGear(stock.Item, stock.Count, roll.PickedGear.Any(picked => ReferenceEquals(picked, stock)))).ToList(),
-            roll.Damaged.Select(section => new StartDamage(section, 1, roll.PickedDamaged.Contains(section))).ToList());
+            roll.Damaged.Select(section => new StartDamage(section, 1, roll.PickedDamaged.Contains(section))).ToList(),
+            pilots.Select(pilot => new StartPilot(pilot.Profile, pilot.Skills)).ToList());
 
     private static StartUnit Known(UnitSpec unit, bool drawn) => new(unit, unit.Name, unit.Condition, unit.Condition, drawn);
 

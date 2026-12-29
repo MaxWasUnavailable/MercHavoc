@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Units;
 
 namespace MercHavoc.Core.Debriefs;
@@ -23,16 +24,17 @@ namespace MercHavoc.Core.Debriefs;
 ///     A completed contract rolls its reward, granted outright, and each destroyed enemy's salvage into the pool
 ///     (<see cref="Kill.RollSalvage" />: a HIVE unit's loot table, an enemy vehicle's wreck), from which the salvage share
 ///     sets the picks. Claimed chassis pieces go to stock, where the outfit assembles them (<see cref="Company.Assemble" />).
+///     The squadmates' pilots roll apart from all this (<see cref="PilotFates" />).
 /// </remarks>
 public static class Debriefing
 {
     /// <summary>
     ///     Resolves the debrief of <paramref name="record" /> into <paramref name="company" /> and makes it the company's
     ///     debrief, replacing an earlier one. Returns the company's debrief unchanged if it already is this contract's.
-    ///     Every roll is made before the company changes.
+    ///     Every roll is made before the company changes. Without <paramref name="pilots" /> nothing happens to the pilots.
     /// </summary>
     /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
-    public static Debrief Resolve(Company company, ContractRecord record, MissionOutcome outcome, DebriefRules rules)
+    public static Debrief Resolve(Company company, ContractRecord record, MissionOutcome outcome, DebriefRules rules, PilotBook? pilots = null)
     {
         if (company.Debrief is { } existing && existing.ContractId == record.ContractId)
             return existing;
@@ -40,6 +42,7 @@ public static class Debriefing
 
         var random = SeededRandom.From(record.ContractId);
         var rolls = RollUnits(company, record, outcome, rules.Losses, random);
+        var pilotFates = PreviewPilots(company, record, outcome, pilots);
 
         var rewards = new List<Salvage>();
         var pool = new List<Salvage>();
@@ -53,11 +56,13 @@ public static class Debriefing
         }
 
         var fates = rolls.Select(roll => roll.Apply(company)).ToList();
+        if (pilots != null)
+            PilotFates.Apply(company, record, pilotFates, pilots);
         foreach (var reward in rewards)
             Grant(company, reward);
         var debrief = new Debrief(record.ContractId, record.Name, record.EmployerName, record.Ending, record.Date, record.Pay, record.StandingChange,
             fates, outcome.Kills.Select(kill => kill.Name).ToList(), rewards, pool, picks, [], false, record.Bonus,
-            record.NotorietyChange, record.Opposition);
+            record.NotorietyChange, record.Opposition) { Pilots = pilotFates };
         company.Debrief = debrief;
         return debrief;
     }
@@ -68,6 +73,10 @@ public static class Debriefing
     /// </summary>
     public static IReadOnlyList<UnitFate> Preview(Company company, ContractRecord record, MissionOutcome outcome, LossRules losses) =>
         RollUnits(company, record, outcome, losses, SeededRandom.From(record.ContractId)).Select(roll => roll.Fate).ToList();
+
+    /// <summary>What <see cref="Resolve" /> would make of the pilots of <paramref name="company" />; nobody without <paramref name="pilots" />. The company doesn't change.</summary>
+    public static IReadOnlyList<PilotFate> PreviewPilots(Company company, ContractRecord record, MissionOutcome outcome, PilotBook? pilots) =>
+        pilots == null ? [] : PilotFates.Roll(company, record, outcome, pilots);
 
     /// <summary>
     ///     Claims the salvage at <paramref name="picks" /> (indexes in the pool) into stock and closes the company's debrief.

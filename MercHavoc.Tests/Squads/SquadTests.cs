@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Economy;
@@ -5,6 +6,7 @@ using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Units;
+using MercHavoc.Tests.Pilots;
 using Newtonsoft.Json;
 
 namespace MercHavoc.Tests.Squads;
@@ -60,6 +62,27 @@ public class SquadTests
         read.Failure.Should().Be(SquadReadFailure.None);
         read.Squad!.Main.Should().Be(1);
         read.Squad.Squadmates.Should().Equal(3, 2);
+    }
+
+    [Test]
+    public void Pilots_FlySquadmatesOnly_AndAreKeptWithTheSquad()
+    {
+        var squad = new Squad(1, [3, 2, 4], new Dictionary<int, int> { [1] = 9, [3] = 7, [4] = 8, [5] = 6 });
+
+        squad.Pilots.Should().Equal(new Dictionary<int, int> { [3] = 7, [4] = 8 });
+        SquadDocument.Read(JsonConvert.SerializeObject(SquadDocument.From(squad))).Squad!.Pilots.Should().Equal(squad.Pilots);
+        squad.OnRoster(Outfit()).Pilots.Should().BeEmpty("the outfit has no pilots");
+    }
+
+    [Test]
+    public void OnRoster_KeepsTheSeatsOfPilotsStillInTheOutfit()
+    {
+        var company = PilotFixtures.Outfit(pilots: PilotFixtures.Founding);
+        var squad = new Squad(null, [1], new Dictionary<int, int> { [1] = 1 });
+
+        squad.OnRoster(company).Pilots.Should().Equal(squad.Pilots);
+        company.Dismiss(1);
+        squad.OnRoster(company).Pilots.Should().BeEmpty();
     }
 
     [Test]

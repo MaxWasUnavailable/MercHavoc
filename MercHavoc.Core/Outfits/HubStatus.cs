@@ -29,6 +29,16 @@ public static class HubStatus
             ? new StatusLine($"Restock {Formats.DaysLeft(company.Date, restock)}")
             : null;
 
+    /// <summary>"2 skill points" to spend, as a warning, else "3 for hire", or null while there is neither.</summary>
+    public static StatusLine? Pilots(Company company)
+    {
+        if (company.End != null)
+            return null;
+        if (company.Pilots.Pilots.Sum(pilot => pilot.SkillPoints) is var points and > 0)
+            return new StatusLine(Formats.Count(points, "skill point"), StatusTone.Warning);
+        return company.Pilots.Hiring.Candidates.Count is var candidates and > 0 ? new StatusLine($"{candidates} for hire") : null;
+    }
+
     /// <summary>"Catapults in 3 days", the section whose installation or repair is done next, or null while none is in work.</summary>
     public static StatusLine? Base(Company company) =>
         company.End == null && company.Base.Upcoming.FirstOrDefault() is { } next

@@ -7,7 +7,8 @@
     uv run tools/pathing-bench/trace.py <trace.csv or folder>...                        # a table line per member
         # while the player walks: how often a member brakes, how much its speed swings, how far it is off the player's, how far it
         # is from its place (mean and 95th percentile), how often its place changes; from its first walk on: seconds it drives in reverse, in the
-        # player's way and in its line of fire; while the player stands: how far it drives and turns a minute
+        # player's way and in its line of fire; while the player stands: how far it drives and turns a minute,
+        # and for how long and how far a minute with no hit on it in the last four seconds
     uv run tools/pathing-bench/trace.py --draw out.png --title Before a.csv --title After b.csv [--from 0 --to 60]
 """
 import argparse
@@ -16,13 +17,14 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-FIELDS = ["x", "y", "vx", "vy", "facing", "px", "py", "kept", "number", "yield", "backing", "strikes", "input"]
+FIELDS = ["x", "y", "vx", "vy", "facing", "px", "py", "kept", "number", "yield", "backing", "strikes", "input", "hits"]
 COLOURS = [(214, 84, 52), (40, 120, 190), (60, 150, 80), (150, 90, 180), (190, 140, 30)]
 PLAYER = (60, 60, 60)
 WALKING, STOPPED = 2.0, 0.5  # speeds, in units a second
 DRIVING, BRAKED = 0.9, 0.5  # parts of the player's speed: a member that drove and then falls below the lower one brakes
 WAY, CONE, SETTLING = 15.0, 6.0, 4.0  # units ahead of the player, degrees either side of its aim, seconds
 LEAST_REST = 0.05  # minutes the player has to stand for a member's rest to count
+UNDER_FIRE = 4.0  # seconds after a hit
 JUMP = 3.0  # units a place moves relative to the player from one sample to the next
 
 
@@ -64,6 +66,12 @@ def held_for(flags, t, seconds):
     return out
 
 
+def for_after(flags, t, seconds):
+    """True where the flag was set within the time before."""
+    last = np.maximum.accumulate(np.where(flags, t, -np.inf))
+    return t - last <= seconds
+
+
 def measure(trace, i):
     m = trace.member(i)
     at = np.stack([m["x"], m["y"]], 1)
@@ -74,6 +82,8 @@ def measure(trace, i):
     standing = held_for(trace.speed < STOPPED, trace.t, SETTLING)
     minutes = max(trace.dt[walking].sum() / 60, 1e-6)
     rest = trace.dt[standing].sum() / 60
+    calm = standing & ~for_after(np.diff(m["hits"], prepend=0) > 0, trace.t, UNDER_FIRE)
+    calm_rest = trace.dt[calm].sum() / 60
 
     brakes, moving = 0, False
     for k in range(len(speed)):
@@ -115,7 +125,9 @@ def measure(trace, i):
         "way s": trace.dt[in_way & begun].sum(),
         "line s": trace.dt[in_line & begun].sum(),
         "rest drive/min": (speed * trace.dt)[standing].sum() / rest if rest > LEAST_REST else float("nan"),
-        "rest turn/min": turn[standing[1:]].sum() / rest if rest > LEAST_REST else float("nan"),
+        "calm s": calm_rest * 60,
+        "calm drive/min": (speed * trace.dt)[calm].sum() / calm_rest if calm_rest > LEAST_REST else float("nan"),
+        "rest turn/min":turn[standing[1:]].sum() / rest if rest > LEAST_REST else float("nan"),
     }
 
 

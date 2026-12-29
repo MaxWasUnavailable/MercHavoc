@@ -104,6 +104,7 @@ public class BaseFileTests
         new BerthsEffect(2).Describe().Should().Be("2 berths");
         new MarketOffersEffect(2, 1, 0, 0).Describe().Should().Be("+3 market offers");
         new MarketOffersEffect(0, 0, 0, 1).Describe().Should().Be("+1 market offer");
+        new MarketOffersEffect(1, 1, 0, 0, 1).Describe().Should().Be("+2 market offers, +1 pilot for hire");
         new MarketRestockEffect(20).Describe().Should().Be("Restock 20% sooner");
         new IntelEffect(1).Describe().Should().Be("Rough enemy strength");
         new IntelEffect(2).Describe().Should().Be("Enemy strength and heaviest unit");

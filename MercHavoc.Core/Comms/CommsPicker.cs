@@ -13,6 +13,9 @@ public enum CommsOutcome
     /// <summary>Its chance failed.</summary>
     Chance,
 
+    /// <summary>An order was answered shortly before.</summary>
+    Soon,
+
     /// <summary>It waited too long for the box.</summary>
     Late,
 
@@ -41,7 +44,7 @@ public sealed record CommsLogEntry(double Raised, double Time, CommsEvent Event,
 ///     <see cref="CommsEventRules.StaleSeconds" />, or when one that overtakes it (<see cref="CommsEvent.Overtakes" />) and isn't
 ///     older can be said. The line is drawn by <see cref="CommsLine.Weight" /> from the candidates not said
 ///     in this mission, those not said in earlier ones first. Once all of them have been said, they are in the draw again,
-///     without the one said last if there are others.
+///     without the one said last if there are others. Answers to orders have rules of their own (<see cref="CommsEvent.IsAnswer" />).
 /// </summary>
 public sealed class CommsPicker(CommsContent content, SeededRandom random)
 {
@@ -52,6 +55,9 @@ public sealed class CommsPicker(CommsContent content, SeededRandom random)
     // The texts of the lines said, the latest last.
     private readonly List<string> _said = [];
     private readonly HashSet<string> _saidThisMission = [];
+
+    // When an order was last answered in this mission.
+    private double _answered = double.NegativeInfinity;
 
     /// <summary>The content lines are picked from. Lines said are remembered by their text, across contents.</summary>
     public CommsContent Content { get; set; } = content;
@@ -68,15 +74,27 @@ public sealed class CommsPicker(CommsContent content, SeededRandom random)
         _pending.Clear();
         _log.Clear();
         _saidThisMission.Clear();
+        _answered = double.NegativeInfinity;
     }
 
     /// <summary>
     ///     Raises <paramref name="event" />, which finds <paramref name="situation" />, at mission time <paramref name="now" />;
-    ///     <paramref name="certain" /> passes over its chance.
+    ///     <paramref name="certain" /> passes over its chance, and for an answer over the last one.
     /// </summary>
     public void Raise(CommsEvent @event, CommsSituation situation, double now, bool certain = false)
     {
         var rules = Content.Settings.Rules(@event);
+        if (@event.IsAnswer)
+        {
+            foreach (var older in _pending.Where(p => p.Event.IsAnswer).ToList())
+                End(older, now, CommsOutcome.Overtaken);
+            if (!certain && now - _answered < rules.Threshold)
+            {
+                _log.Add(new CommsLogEntry(now, now, @event, CommsOutcome.Soon, null));
+                return;
+            }
+        }
+
         if (certain || random.Chance(rules.Chance))
             _pending.Add(new Pending(@event, situation, now, now + rules.Wait));
         else
@@ -108,6 +126,8 @@ public sealed class CommsPicker(CommsContent content, SeededRandom random)
 
         var spoken = Pick(next);
         End(next, now, CommsOutcome.Said, spoken.Line);
+        if (next.Event.IsAnswer)
+            _answered = now;
         return spoken;
     }
 
@@ -115,9 +135,9 @@ public sealed class CommsPicker(CommsContent content, SeededRandom random)
 
     private static bool Overtakes(Pending newer, Pending older) => newer.Event.Overtakes.Contains(older.Event) && newer.Raised >= older.Raised;
 
-    // The candidates not said in this mission.
+    // The candidates not said in this mission; for an answer all of them.
     private List<CommsSpoken> Unsaid(Pending pending) =>
-        Content.Candidates(pending.Event, pending.Situation).Where(c => !_saidThisMission.Contains(c.Line.Text)).ToList();
+        Content.Candidates(pending.Event, pending.Situation).Where(c => pending.Event.IsAnswer || !_saidThisMission.Contains(c.Line.Text)).ToList();
 
     private CommsSpoken Pick(Pending pending)
     {

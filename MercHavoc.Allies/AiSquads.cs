@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Common.Driving;
+using MercHavoc.Common.Orders;
 using MercHavoc.Common.Units;
 using UnityEngine;
 using Numerics = System.Numerics;
@@ -12,7 +13,7 @@ namespace MercHavoc.Allies;
 ///     A squad: the player-side AI vehicles following one vehicle, what they read from their leader's movement
 ///     (<see cref="SquadLead" />), the way they face (<see cref="SquadFront" />), the place each member keeps in the
 ///     squad's arc or file (<see cref="SquadSlots" />), given to the members still in the fight by least travel, where the
-///     engaging members stand (<see cref="Positions" />), and the places of its rear block (<see cref="AiVehicle.Rear" />,
+///     engaging members stand (<see cref="EngageSpot" />), and the places of its rear block (<see cref="AiVehicle.Rear" />,
 ///     Common's <see cref="SquadRear" />), given to the following vehicles of the block by least travel as well
 ///     (<see cref="RearSlots" />).
 /// </summary>
@@ -25,8 +26,11 @@ internal sealed class AiSquad
     private const float FireCone = 10f;
     private const float FireMargin = 2f;
 
+    // The engaging members by how they stand: closing in, in line and standing off.
+    private static readonly Footing[] Footings = [Footing.Ordered, Footing.Line, Footing.StandOff];
+
     private readonly Transform _leader;
-    private readonly List<(int Id, Numerics.Vector2 Position)> _engaging = [];
+    private readonly List<EngagingGroup> _groups;
     private readonly List<(int Id, Numerics.Vector2 Position)> _places = [];
     private readonly List<(int Id, Numerics.Vector2 Position)> _filing = [];
     private readonly List<(int Id, Numerics.Vector2 Position)> _rearPlaces = [];
@@ -42,25 +46,26 @@ internal sealed class AiSquad
     private Numerics.Vector2 _rearHeading;
     private float _rearDepth;
     private float _arcRadius;
-    private readonly Func<Numerics.Vector2, bool> _firingSpot;
-    private AiVehicle? _probe;
-    private Collider2D? _threat;
+    private EngagingGroup? _nearest;
     private readonly FacedOpponent<Collider2D> _faced = new();
-    private readonly FacedOpponent<Collider2D> _engaged = new(memory: 0f);
     private readonly List<(Collider2D Opponent, float Distance)> _seen = [];
+    private readonly SquadKnowledge _knowledge;
+    private readonly KnownOpponents<Collider2D> _known;
     private float _nextLay;
     private int _frame = -1;
 
     public AiSquad(Transform leader, List<AiVehicle> members)
     {
         _leader = leader;
+        _knowledge = SquadKnowledge.Of(leader);
+        _known = _knowledge.Opponents;
         _place = (place, files) => files
             ? SquadFormation.Column(_placeLeader, FileHeading, place, _placeDistance, Reach)
             : SquadFormation.Slot(_placeLeader, Front.Facing, place, _placeDistance);
         _filePlace = (place, _) => _place(place, true);
         _rearPlace = (place, files) => SquadRear.Place(_placeLeader, _rearHeading, place, _rearPlaces.Count, _rearDepth, RearSpacing, files);
-        _firingSpot = point => _probe != null && _threat != null && _probe.FiringSpot(AiSquads.Unity(point), _threat);
         Members = members;
+        _groups = Footings.Select(footing => new EngagingGroup(footing)).ToList();
         var position = (Vector2)leader.position;
         Lead = new SquadLead(AiSquads.Numeric(position), AiSquads.Numeric(InitialHeading(position, members)));
         Front = new SquadFront(AiSquads.Numeric(position), Lead.Heading);
@@ -74,13 +79,6 @@ internal sealed class AiSquad
 
     /// <summary>The slot of the arc each member keeps, or would while it files.</summary>
     public SquadSlots Slots { get; } = new();
-
-    /// <summary>
-    ///     Where the engaging members stand: an arc round <see cref="Threat" />, facing the leader, at the
-    ///     members' engage distance or the leader's distance from it if that is nearer, out of the player's fire cone and
-    ///     where the opponent is in sight.
-    /// </summary>
-    public SquadPositions Positions { get; } = new();
 
     /// <summary>The members in spawn order, gathered once a frame.</summary>
     public List<AiVehicle> Members { get; }
@@ -104,7 +102,7 @@ internal sealed class AiSquad
     public float RearSpacing { get; private set; }
 
     /// <summary>The opponent the engaging members stand round; null while none engages.</summary>
-    public Vector2? Threat => _threat == null ? null : (Vector2)_threat.bounds.center;
+    public Vector2? Threat => _nearest?.Threat;
 
     /// <summary>The player's fire lane while members engage; null otherwise.</summary>
     public FireLane? Lane { get; private set; }
@@ -137,6 +135,18 @@ internal sealed class AiSquad
         }
     }
 
+    /// <summary>
+    ///     Where <paramref name="member" /> stands while it engages: its spot in the arc of the members that stand as it does
+    ///     (<see cref="EngagingGroup" />); null without one.
+    /// </summary>
+    public Vector2? EngageSpot(AiVehicle member)
+    {
+        foreach (var group in _groups)
+            if (group.Positions.TryGet(member.Index, out var spot))
+                return AiSquads.Unity(spot);
+        return null;
+    }
+
     /// <summary>The place <paramref name="place" /> of the rear block, in its file when <paramref name="files" />.</summary>
     public Vector2 RearPlace(int place, bool files) => AiSquads.Unity(_rearPlace(place, files));
 
@@ -154,6 +164,19 @@ internal sealed class AiSquad
                 if (RearSlots.PlaceOf(vehicle.Index) == place - 1)
                     return (vehicle.Position, RearSpacing);
         return ((Vector2)_leader.position, _rearDepth);
+    }
+
+    /// <summary>
+    ///     The opponent the squad knows of (Common's <see cref="KnownOpponents{T}" />) that it last saw nearest to
+    ///     <paramref name="point" />, within <paramref name="radius" />, the one of <paramref name="mark" /> before any other, and
+    ///     where that was, null while the squad has it in sight. No opponent for none.
+    /// </summary>
+    public (Collider2D? Opponent, Vector2? SeenAt) Known(Vector2 point, float radius, MarkedOpponent? mark)
+    {
+        var opponent = _known.Nearest(AiSquads.Numeric(point), radius, mark == null ? null : mark.IsAt);
+        return opponent == null || _known.Sees(opponent) || _known.At(opponent) is not { } at
+            ? (opponent, null)
+            : (opponent, AiSquads.Unity(at));
     }
 
     /// <summary>
@@ -191,7 +214,7 @@ internal sealed class AiSquad
             _places.Add((member.Index, AiSquads.Numeric(member.Position)));
             if (member.SquadSpotKept == PlaceKept.File)
                 _filing.Add((member.Index, AiSquads.Numeric(member.Position)));
-            distance += member.Behaviour.Tuning.FollowDistance;
+            distance += member.Tuning.FollowDistance;
             Reach = Mathf.Max(Reach, member.Reach);
         }
 
@@ -202,6 +225,7 @@ internal sealed class AiSquad
         Front.Face(Time.time, leader, faced == null ? null : AiSquads.Numeric(faced.bounds.center), Lead.IsMoving);
         if (Active.Count > 0)
         {
+            _knowledge.Look();
             distance /= Active.Count;
             _placeDistance = distance;
             var room = Room(distance, Active);
@@ -214,11 +238,11 @@ internal sealed class AiSquad
                 LayEngaging(distance);
             }
         }
-        else if (_threat != null || Positions.Count > 0)
+        else if (_nearest != null || AnyLaid())
         {
-            Positions.Clear();
-            _engaged.Forget();
-            _threat = null;
+            foreach (var group in _groups)
+                group.Clear();
+            _nearest = null;
             Lane = null;
         }
 
@@ -234,14 +258,27 @@ internal sealed class AiSquad
         foreach (var member in Active)
             if (member.IsEngaged && member.EngageTarget is { } target)
                 _seen.Add((target, ((Vector2)target.bounds.center - leader).magnitude));
-        return Choose(_faced);
+        return Choose(_faced, _seen);
     }
 
-    private Collider2D? Choose(FacedOpponent<Collider2D> kept)
+    /// <summary>
+    ///     The opponent <paramref name="kept" /> chooses among the <paramref name="seen" /> ones and their distances from the
+    ///     leader, once it has forgotten one that is out of the fight.
+    /// </summary>
+    public static Collider2D? Choose(FacedOpponent<Collider2D> kept, List<(Collider2D Opponent, float Distance)> seen)
     {
         if (kept.Current == null || !kept.Current.isActiveAndEnabled)
             kept.Forget();
-        return kept.Choose(Time.time, _seen);
+        return kept.Choose(Time.time, seen);
+    }
+
+    // True while a group has places in its arc. Runs every frame, so without an enumerator.
+    private bool AnyLaid()
+    {
+        for (var i = 0; i < _groups.Count; i++)
+            if (_groups[i].Positions.Count > 0)
+                return true;
+        return false;
     }
 
     // Lays the rear block out behind the places of the members that keep them, away from the threat and beyond the
@@ -252,7 +289,7 @@ internal sealed class AiSquad
         var reach = 0f;
         foreach (var vehicle in Rear)
         {
-            distance += vehicle.Behaviour.Tuning.FollowDistance;
+            distance += vehicle.Tuning.FollowDistance;
             reach = Mathf.Max(reach, vehicle.Reach);
         }
 
@@ -282,48 +319,62 @@ internal sealed class AiSquad
 
     // A member that follows keeps its place: on Follow, or on Engage with no opponent to close in on.
     private static bool KeepsPlace(AiVehicle member) =>
-        member.ActingOn == AiOrder.Follow || member.ActingOn == AiOrder.Engage && member.EngageTarget == null;
+        member.ActingOn == AiOrder.Follow || member.ActingOn == AiOrder.Engage && member.EngageTarget == null && member.Mark == null;
 
-    // Lays the engaging members' arc round the opponent nearest the leader that one of them has, kept while one of them has it
-    // as the one the formation faces is (Common's FacedOpponent), so that opponents about as near don't have the members change
-    // sides.
+    // Lays an arc for the engaging members of each footing, those on a Focus Fire or Flank order apart, each round an opponent
+    // of its own (EngagingGroup.Threat) and clear of the arcs before it. The squad's threat is the nearest of those opponents,
+    // its arc's radius the widest, and its fire lane goes out past the furthest. A member that attacks without a place on the
+    // flank for a while (Common's Placeless) goes on as on Engage.
     private void LayEngaging(float followDistance)
     {
         var leader = (Vector2)_leader.position;
-        _engaging.Clear();
-        _seen.Clear();
-        _probe = null;
-        var engageDistance = 0f;
-        var reach = 0f;
-        foreach (var member in Active)
+        GroupMarking();
+        _nearest = null;
+        _arcRadius = 0f;
+        var (furthest, reach) = (leader, 0f);
+        foreach (var group in _groups)
         {
-            if (member.ActingOn != AiOrder.Engage || member.EngageTarget is not { } target || _engaging.Count >= SquadPositions.MaxMembers)
+            group.Gather(Active, leader);
+            if (group.Threat is not { } threat)
                 continue;
-            _engaging.Add((member.Index, AiSquads.Numeric(member.Position)));
-            engageDistance += member.Behaviour.Tuning.EngageDistance;
-            reach = Mathf.Max(reach, member.Reach);
-            _seen.Add((target, ((Vector2)target.bounds.center - leader).magnitude));
-            if (_probe == null)
-                _probe = member;
+            var distance = (threat - leader).sqrMagnitude;
+            if (_nearest?.Threat is not { } nearest || distance < (nearest - leader).sqrMagnitude)
+                _nearest = group;
+            if (distance > (furthest - leader).sqrMagnitude)
+                furthest = threat;
+            reach = Mathf.Max(reach, group.Reach);
         }
 
-        if (_engaging.Count == 0)
-            _engaged.Forget();
-        _threat = _engaging.Count == 0 ? null : Choose(_engaged);
-        if (_threat == null)
+        Lane = _nearest == null ? null : FireLane(leader, furthest, reach);
+        for (var i = 0; i < _groups.Count; i++)
         {
-            Positions.Clear();
-            Lane = null;
-            return;
+            var group = _groups[i];
+            if (group.Threat is not { } threat)
+            {
+                group.Clear();
+                continue;
+            }
+
+            var lane = FireLane(leader, threat, group.Reach);
+            _arcRadius = Mathf.Max(_arcRadius, group.Lay(leader, followDistance, lane, _groups.Take(i)));
         }
 
-        var threat = (Vector2)_threat.bounds.center;
-        var radius = Mathf.Clamp((leader - threat).magnitude, followDistance, engageDistance / _engaging.Count);
-        _arcRadius = radius;
-        var spacing = Mathf.Max(followDistance, 2f * reach + GiveWay.Margin);
-        Lane = FireLane(leader, threat, reach);
-        Positions.Lay(new SquadArc(AiSquads.Numeric(threat), AiSquads.Numeric(leader - threat), radius, spacing), _engaging,
-            Lane, _firingSpot);
+        foreach (var member in Active)
+            if (member.GivenMark is { IsFlanked: true } flank &&
+                flank.Placeless.GivesUp(member.Index, Time.time, !Attacks(member) || EngageSpot(member) != null))
+                member.Command(AiOrder.Engage);
+    }
+
+    // True for a member that is to have a place in the arc of its Focus Fire or Flank order.
+    private static bool Attacks(AiVehicle member) => member.Mark != null && Footings.Contains(member.Footing);
+
+    // Keeps a group for the members of each footing on each Focus Fire or Flank order, after those of the members without one.
+    private void GroupMarking()
+    {
+        _groups.RemoveAll(group => group.Mark != null && !Active.Any(group.Takes));
+        foreach (var member in Active)
+            if (Attacks(member) && !_groups.Any(group => group.Takes(member)))
+                _groups.Add(new EngagingGroup(member.Footing, member.Mark));
     }
 
     // The player's fire cone from its vehicle toward where it aims, out past the threat; none when the leader isn't the
@@ -365,6 +416,11 @@ internal sealed class AiSquad
 /// </summary>
 internal static class AiSquads
 {
+    // How far an opponent's line of fire goes, its cone either side in degrees, and the room beyond a vehicle's reach kept from it.
+    private const float OpponentFireLength = 120f;
+    private const float OpponentFireCone = 5f;
+    private const float OpponentFireMargin = 2f;
+
     private static readonly Dictionary<Transform, AiSquad?> Squads = new();
 
     /// <summary>The squad of <paramref name="vehicle" />, refreshed this frame; null if it belongs to none.</summary>
@@ -397,6 +453,29 @@ internal static class AiSquads
             if (all[i].Side == UnitSide.Player && all[i].Leader == leader)
                 into.Add(all[i]);
         return into;
+    }
+
+    /// <summary>
+    ///     The ground the opponent at <paramref name="threat" /> fires over: the way from it through the vehicle of
+    ///     <paramref name="side" /> nearest to it, which opponents fire at, and on past it, as wide as the
+    ///     <paramref name="reach" /> of who keeps out of it. None while that vehicle is one of <paramref name="evading" />: its
+    ///     fire follows them.
+    /// </summary>
+    public static FireLane? OpponentLane(Vector2 threat, UnitSide side, float reach, Func<AiVehicle, bool> evading)
+    {
+        Vector2? nearest = side == UnitSide.Player ? PlayerUnit.Position() : null;
+        AiVehicle? vehicle = null;
+        foreach (var other in AiVehicles.OnSide(side))
+        {
+            if (other.IsDestroyed || other.IsStoodDown || nearest is { } at && (at - threat).sqrMagnitude <= (other.Position - threat).sqrMagnitude)
+                continue;
+            nearest = other.Position;
+            vehicle = other;
+        }
+
+        if (nearest is not { } mark || mark == threat || vehicle != null && evading(vehicle))
+            return null;
+        return new FireLane(Numeric(threat), Numeric(threat + (mark - threat).normalized * OpponentFireLength), reach + OpponentFireMargin, OpponentFireCone);
     }
 
     public static Numerics.Vector2 Numeric(Vector2 v) => new(v.x, v.y);

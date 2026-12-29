@@ -1,0 +1,18 @@
+// The names of pilots: a "given" and a "family" name, drawn apart, so any may stand beside any other. The family name is the
+// pilot's callsign until the player gives them another, so it is at most 20 characters. Changing a list changes no pilot an
+// outfit has.
+{
+  "schemaVersion": 1,
+  "given": [
+    "Ada", "Bea", "Benno", "Carla", "Dina", "Edwin", "Farid", "Gerda", "Greet",
+    "Hamid", "Hanne", "Ilse", "Imre", "Ines", "Joost", "Karim", "Lena", "Lou",
+    "Magda", "Marek", "Nadia", "Nils", "Odile", "Omar", "Pavel", "Petra", "Renske",
+    "Rosa", "Salma", "Samir", "Stan", "Tilda", "Tomas", "Vera", "Wim", "Yusuf"
+  ],
+  "family": [
+    "Aydin", "Bakker", "Barros", "Brandt", "Castell", "Coyle", "Danso", "Dekker", "Diallo",
+    "Ekman", "Farkas", "Garza", "Haddad", "Halloran", "Ibarra", "Kaya", "Kovac", "Lindqvist",
+    "Lowe", "Maes", "Moreau", "Nakata", "Novak", "Okafor", "Osei", "Pell", "Quist",
+    "Rahimi", "Sadler", "Sato", "Strand", "Toth", "Ueda", "Varga", "Weiss", "Zeman"
+  ]
+}

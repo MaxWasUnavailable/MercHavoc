@@ -9,6 +9,7 @@
     "ops": { "name": "<Base> Dobbs", "color": "#1F3A44" },
     "bay": { "name": "<Base> Sunny", "color": "#4A3A14" },
     "driver": { "name": "Tortoise", "color": "#1D2E16" },
+    "squad": { "name": "<Squad> {squadmate}", "color": "#4A3214" },
     "client": { "name": "{employer}", "color": "#2A2A2A" }
   },
   "contacts": {
@@ -40,6 +41,16 @@
     "escort-moving": { "urgency": 2, "staleSeconds": 20 },
     "escort-armor": { "urgency": 2, "staleSeconds": 20 },
     "escort-half": { "urgency": 2, "staleSeconds": 20 },
-    "escort-critical": { "urgency": 3, "staleSeconds": 10 }
+    "escort-critical": { "urgency": 3, "staleSeconds": 10 },
+    "order-follow": { "staleSeconds": 3, "apartSeconds": 12 },
+    "order-engage": { "staleSeconds": 3, "apartSeconds": 12 },
+    "order-hold": { "staleSeconds": 3, "apartSeconds": 12 },
+    "order-take-position": { "staleSeconds": 3, "apartSeconds": 12 },
+    "order-flank": { "staleSeconds": 3, "apartSeconds": 12 },
+    "order-focus-fire": { "staleSeconds": 3, "apartSeconds": 12 },
+    "order-guard": { "staleSeconds": 3, "apartSeconds": 12 },
+    "stance-aggressive": { "staleSeconds": 3, "apartSeconds": 12 },
+    "stance-defensive": { "staleSeconds": 3, "apartSeconds": 12 },
+    "stance-evasive": { "staleSeconds": 3, "apartSeconds": 12 }
   }
 }

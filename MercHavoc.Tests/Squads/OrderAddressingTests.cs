@@ -34,6 +34,16 @@ public class OrderAddressingTests
     }
 
     [Test]
+    public void Stands_IsFalseOnceOrdersWouldGoToOthers()
+    {
+        OrderAddressing.Stands(Addressee.Squadmate(Squad[0]), Squad, true).Should().BeTrue();
+        OrderAddressing.Stands(Addressee.Squadmate(5), Squad, true).Should().BeFalse();
+        OrderAddressing.Stands(Addressee.Escort, Squad, false).Should().BeFalse();
+        OrderAddressing.Stands(Addressee.All, Squad, true).Should().BeTrue();
+        OrderAddressing.Stands(Addressee.All, [], true).Should().BeFalse();
+    }
+
+    [Test]
     public void Resolve_AddressesTheEscort_WhenNoSquadmateStands()
     {
         OrderAddressing.Resolve(Addressee.All, [], true).Should().Be(Addressee.Escort);
@@ -41,12 +51,18 @@ public class OrderAddressingTests
     }
 
     [Test]
-    public void TakesOrder_LetsTheEscortFollowAndHoldOnly()
+    public void TakesOrder_LetsTheEscortFollowAndHoldOnly([Values] SquadOrder order)
     {
-        Addressee.Escort.TakesOrder(SquadOrder.Follow).Should().BeTrue();
-        Addressee.Escort.TakesOrder(SquadOrder.Hold).Should().BeTrue();
-        Addressee.Escort.TakesOrder(SquadOrder.Engage).Should().BeFalse();
-        Addressee.All.TakesOrder(SquadOrder.Engage).Should().BeTrue();
+        Addressee.Escort.TakesOrder(order).Should().Be(order is SquadOrder.Follow or SquadOrder.Hold);
+        Addressee.All.TakesOrder(order).Should().BeTrue();
+    }
+
+    [Test]
+    public void TakesStance_LeavesOutTheEscort()
+    {
+        Addressee.All.TakesStance.Should().BeTrue();
+        Addressee.Squadmate(4).TakesStance.Should().BeTrue();
+        Addressee.Escort.TakesStance.Should().BeFalse();
     }
 
     [Test]

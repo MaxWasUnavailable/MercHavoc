@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using MercHavoc.Core.Debriefs;
+using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Text;
 using MercHavoc.Core.Units;
 
@@ -11,7 +12,7 @@ namespace MercHavoc.Core.Tips;
 public static class TipNumbers
 {
     /// <summary>The numbers by placeholder, as a tip shows them; those of rules that couldn't be loaded (null) are left out.</summary>
-    public static IReadOnlyDictionary<string, string?> Of(RefitRates? refit, DebriefRules? debrief)
+    public static IReadOnlyDictionary<string, string?> Of(RefitRates? refit, DebriefRules? debrief, PilotRules? pilots)
     {
         var numbers = new Dictionary<string, string?>();
         if (refit != null)
@@ -22,6 +23,12 @@ public static class TipNumbers
             numbers["sectionItemLoss"] = Percent(1 - debrief.Losses.SectionItemSurvival);
             numbers["recoveryCompleted"] = Percent(debrief.Losses.RecoveryChanceCompleted);
             numbers["recoveryFailed"] = Percent(debrief.Losses.RecoveryChanceFailed);
+        }
+
+        if (pilots != null)
+        {
+            numbers["killedCompleted"] = Percent(pilots.KilledInCompleted);
+            numbers["killedFailed"] = Percent(pilots.KilledInFailed);
         }
 
         return numbers;

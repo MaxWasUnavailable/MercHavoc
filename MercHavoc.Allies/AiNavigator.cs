@@ -102,6 +102,23 @@ internal sealed class AiNavigator
         return nearest.node == null ? point : nearest.position;
     }
 
+    /// <summary>
+    ///     True if the vehicle can stand within <paramref name="slack" /> of <paramref name="point" /> and drive there from
+    ///     <paramref name="from" />: the ground there is one with the ground nearest to that.
+    /// </summary>
+    public bool Reaches(Vector2 from, Vector2 point, float slack)
+    {
+        if (!Ready())
+            return true;
+        var constraint = NearestNodeConstraint.Walkable;
+        constraint.graphMask = _graphMask;
+        var there = AstarPath.active.GetNearest(point, constraint);
+        if (there.node == null || ((Vector2)there.position - point).magnitude > slack)
+            return false;
+        var here = AstarPath.active.GetNearest(from, constraint).node;
+        return here != null && here.Area == there.node.Area;
+    }
+
     /// <summary>True if no obstacle stands on the line between the two points.</summary>
     public bool InSight(Vector2 from, Vector2 to) => Physics2D.Linecast(from, to, _obstacles, _hits) == 0;
 
@@ -142,6 +159,20 @@ internal sealed class AiNavigator
             return _waypoints[_waypoint];
         return Clear(position, destination) ? destination : Exit(position, destination);
     }
+
+    /// <summary>Adds the points left on the path, as far as <paramref name="length" /> along them from the last one in <paramref name="way" />.</summary>
+    public void Ahead(List<System.Numerics.Vector2> way, float length)
+    {
+        for (var i = _waypoint; i < _waypoints.Count && length > 0f; i++)
+        {
+            var next = AiSquads.Numeric(_waypoints[i]);
+            length -= System.Numerics.Vector2.Distance(way[^1], next);
+            way.Add(next);
+        }
+    }
+
+    /// <summary>True if the path is one to <paramref name="destination" />, or to within <paramref name="slack" /> of it.</summary>
+    public bool LeadsTo(Vector2 destination, float slack) => _waypoints.Count > 0 && _path != null && _path.IsDone() && (destination - _pathDestination).magnitude <= slack;
 
     /// <summary>Drops the path, so the next step paths again from where the vehicle is.</summary>
     public void Drop()

@@ -69,5 +69,6 @@ public class EconomyFileTests
 
         file.Errors.Should().BeEmpty();
         file.Upkeep.Should().NotBeNull();
+        file.Upkeep!.PerPilotPoint.Should().Be(400);
     }
 }

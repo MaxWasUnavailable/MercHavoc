@@ -1,6 +1,7 @@
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Scenarios;
+using MercHavoc.Tests.Pilots;
 using static MercHavoc.Tests.Scenarios.TestContent;
 
 namespace MercHavoc.Tests.Scenarios;
@@ -70,7 +71,7 @@ public class ScenarioStartTests
         var scenario = Scenario([Tagalong, Pick(1, Creaker, Unit("B", Mech, 0.45))], new GearStock(Plate, 1), gear);
         var roll = scenario.Roll(5);
 
-        var start = ScenarioStart.Drawn(roll);
+        var start = ScenarioStart.Drawn(roll, []);
 
         start.Units.Select(unit => (unit.Unit, unit.Drawn)).Should().Equal((roll.Units[0], false), (roll.Units[1], true));
         start.Units[1].Should().BeEquivalentTo(new { MinCondition = roll.Units[1].Condition, MaxCondition = roll.Units[1].Condition, IsRandom = false });
@@ -85,7 +86,17 @@ public class ScenarioStartTests
         var roll = scenario.Roll(5);
 
         ScenarioStart.Preview(scenario, KindOf).Damaged.Should().Equal(new StartDamage("catapults", 1), new StartDamage(null, 2));
-        ScenarioStart.Drawn(roll).Damaged.Should().Equal(new StartDamage("catapults", 1), new StartDamage(roll.Damaged[1], 1, true), new StartDamage(roll.Damaged[2], 1, true));
+        ScenarioStart.Drawn(roll, []).Damaged.Should().Equal(new StartDamage("catapults", 1), new StartDamage(roll.Damaged[1], 1, true), new StartDamage(roll.Damaged[2], 1, true));
         ScenarioStart.Preview(Scenario([Creaker]), KindOf).Damaged.Should().BeEmpty();
+    }
+
+    [Test]
+    public void FoundingPilots_AreListedByTheirSkills_AndByNameOnceDrawn()
+    {
+        var scenario = Scenario([Creaker]) with { Pilots = [PilotFixtures.Founding] };
+        var pilots = PilotFixtures.Outfit(pilots: PilotFixtures.Founding).Pilots.Pilots;
+
+        ScenarioStart.Preview(scenario, KindOf).Pilots.Should().Equal(new StartPilot(null, PilotFixtures.Founding));
+        ScenarioStart.Drawn(scenario.Roll(5), pilots).Pilots.Should().Equal(new StartPilot(pilots.Single().Profile, PilotFixtures.Founding));
     }
 }

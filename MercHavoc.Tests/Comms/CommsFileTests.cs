@@ -65,6 +65,7 @@ public class CommsFileTests
     [TestCase("# deployed\n- ops: Hello.\nA note.\n  bay: Yes.", 4, "an answer without a line above it")]
     [TestCase("# deployed\n- boss: Hello.", 2, "unknown speaker 'boss'")]
     [TestCase("# deployed\n- big_boss: Hello.", 2, "unknown speaker 'big_boss'")]
+    [TestCase("# deployed\n- squad: Hello.", 2, "speaker 'squad' doesn't go with deployed")]
     [TestCase("# deployed\n- ops:", 2, "the text is missing")]
     [TestCase("# deployed\n- ops: Hello {unit.", 2, "a brace isn't matched; braces only enclose placeholders")]
     [TestCase("# deployed\n- ops: Hello {targt}.", 2, "unknown placeholder {targt} under deployed")]

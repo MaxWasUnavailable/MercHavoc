@@ -1,0 +1,10 @@
+# Flank against Engage over the same ground: three Badgers beside the standing player against four that hold a point and deal
+# 0.15 of their damage, on the open field of Crossing (42 ahead) and down one of its streets (45 ahead, at the street's mouth).
+# Run it with -KeepScene, a few times over, and compare "flank at", "fight lane total" and "lost". The last two lines are Flank
+# in the stances that change it.
+M_Crossing | fight Badger 3 80 310 122 310 Badger 4 30 flank none 0.15 | 45
+M_Crossing | fight Badger 3 80 310 122 310 Badger 4 30 engage none 0.15 | 45
+M_Crossing | fight Badger 3 308 345 308 300 Badger 4 30 flank none 0.15 | 45
+M_Crossing | fight Badger 3 308 345 308 300 Badger 4 30 engage none 0.15 | 45
+M_Crossing | fight Badger 3 80 310 122 310 Badger 4 30 flank defensive 0.15 | 45
+M_Crossing | fight Badger 3 80 310 122 310 Badger 4 30 flank evasive 0.15 | 45

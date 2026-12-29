@@ -47,7 +47,8 @@ public sealed record CompanyRead(Company? Company, CompanyReadFailure Failure, s
 ///     section conditions (a destroyed section's items with their mounts, and its locked items) and whether they are
 ///     wrecks, the next unit id, the stock, the chassis pieces by chassis and variant, the ledger (entries may reference what
 ///     they settle, such as a contract), the jobs in work (refits and repairs), the last contract's debrief (its chassis pieces with their variants), the market's stock
-///     (absent for a stock never drawn), the outfit's settings, its base (the entry fitted in each section, the damaged sections and the installations and repairs in work) and how the outfit ended. Other versions aren't read.
+///     (absent for a stock never drawn), the outfit's settings, its base (the entry fitted in each section, the damaged sections and the installations and repairs in work), its pilots
+///     (absent for an outfit without any: the pilots with their skills and experience, those lost, the next pilot id and the candidates for hire) and how the outfit ended. Other versions aren't read.
 /// </summary>
 public sealed class CompanyDocument
 {
@@ -100,6 +101,10 @@ public sealed class CompanyDocument
     /// <summary>The outfit's base, or null for one with each section's start.</summary>
     public OutfitBaseDocument? Base { get; set; }
 
+    /// <summary>The outfit's pilots, or null if it has never had any nor a hiring list; left out of the JSON when null.</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public PilotRosterDocument? Pilots { get; set; }
+
     /// <summary>How the outfit ended, or null while it is running.</summary>
     public OutfitEndDocument? End { get; set; }
 
@@ -121,6 +126,7 @@ public sealed class CompanyDocument
         Market = company.Market.RestockDay == 0 ? null : MarketStockDocument.From(company.Market),
         Settings = company.Settings.Values.ToDictionary(value => value.Key, value => value.Value),
         Base = OutfitBaseDocument.From(company.Base),
+        Pilots = company.Pilots.NextId == 1 && company.Pilots.Hiring.RestockNumber == 0 ? null : PilotRosterDocument.From(company.Pilots),
         End = company.End == null ? null : new OutfitEndDocument { Reason = company.End.Reason, Day = company.End.Date.Day }
     };
 
@@ -169,7 +175,8 @@ public sealed class CompanyDocument
             FoundingSeed,
             Market?.ToStock(),
             settings,
-            (Base ?? new OutfitBaseDocument()).ToBase(baseCatalog));
+            (Base ?? new OutfitBaseDocument()).ToBase(baseCatalog),
+            Pilots?.ToRoster());
     }
 
     private static Ledger ToLedger(IEnumerable<LedgerEntryDocument> entries) =>
@@ -561,6 +568,10 @@ public sealed class DebriefDocument
     /// <summary>The units that deployed and what became of them.</summary>
     public List<UnitFateDocument> Units { get; set; } = [];
 
+    /// <summary>The squadmates' pilots and what became of them, or null for none; left out of the JSON when null.</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public List<PilotFateDocument>? Pilots { get; set; }
+
     /// <summary>The enemies destroyed, once per enemy.</summary>
     public List<string> Kills { get; set; } = [];
 
@@ -593,6 +604,7 @@ public sealed class DebriefDocument
         NotorietyChange = debrief.NotorietyChange,
         Opposition = debrief.Opposition,
         Units = debrief.Units.Select(UnitFateDocument.From).ToList(),
+        Pilots = debrief.Pilots.Count == 0 ? null : debrief.Pilots.Select(PilotFateDocument.From).ToList(),
         Kills = debrief.Kills.ToList(),
         Rewards = debrief.Rewards.Select(SalvageDocument.From).ToList(),
         SalvagePool = debrief.SalvagePool.Select(SalvageDocument.From).ToList(),
@@ -604,7 +616,35 @@ public sealed class DebriefDocument
     internal Debrief ToDebrief() => new(ContractId, ContractName, EmployerName, Ending, new CalendarDate(Day), Pay, StandingChange,
         Units.Select(fate => fate.ToFate()).ToList(), Kills, Rewards.Select(salvage => salvage.ToSalvage()).ToList(),
         SalvagePool.Select(salvage => salvage.ToSalvage()).ToList(), Picks, Claimed, Closed, Bonus,
-        NotorietyChange, Opposition);
+        NotorietyChange, Opposition) { Pilots = (Pilots ?? []).Select(fate => fate.ToFate()).ToList() };
+}
+
+/// <summary>A stored <see cref="PilotFate" />.</summary>
+public sealed class PilotFateDocument
+{
+    /// <summary>The pilot's id.</summary>
+    public int PilotId { get; set; }
+
+    /// <summary>The pilot's name.</summary>
+    public string Name { get; set; } = "";
+
+    /// <summary>The unit they flew.</summary>
+    public string Unit { get; set; } = "";
+
+    /// <summary>What became of them.</summary>
+    [JsonConverter(typeof(StringEnumConverter))]
+    public PilotFateKind Fate { get; set; }
+
+    /// <summary>True if the contract earned them a skill point.</summary>
+    public bool SkillPoint { get; set; }
+
+    /// <summary>The document that stores <paramref name="fate" />.</summary>
+    public static PilotFateDocument From(PilotFate fate) => new()
+    {
+        PilotId = fate.PilotId, Name = fate.Name, Unit = fate.Unit, Fate = fate.Fate, SkillPoint = fate.SkillPoint
+    };
+
+    internal PilotFate ToFate() => new(PilotId, Name, Unit, Fate, SkillPoint);
 }
 
 /// <summary>A stored <see cref="UnitFate" />.</summary>

@@ -85,6 +85,22 @@ internal static class MercText
         _ => fate.ToString()
     };
 
+    /// <summary>"Returned", "Bailed out" or "Killed", with its tone.</summary>
+    public static StatusLine Fate(PilotFateKind fate) => fate switch
+    {
+        PilotFateKind.Returned => new StatusLine("Returned", StatusTone.Good),
+        PilotFateKind.BailedOut => new StatusLine("Bailed out", StatusTone.Warning),
+        PilotFateKind.Killed => new StatusLine("Killed", StatusTone.Alert),
+        _ => new StatusLine(fate.ToString())
+    };
+
+    /// <summary>"Returned", "Bailed out of #2 Pothole" or "Killed in #4 Tagalong", with its tone.</summary>
+    public static StatusLine Fate(PilotFate pilot)
+    {
+        var fate = Fate(pilot.Fate);
+        return pilot.Fate == PilotFateKind.Returned ? fate : fate with { Text = $"{fate.Text} {(pilot.Fate == PilotFateKind.Killed ? "in" : "of")} {pilot.Unit}" };
+    }
+
     /// <summary>"92.6 km/h".</summary>
     public static string Speed(float speed) => $"{speed.ToString("0.0", CultureInfo.InvariantCulture)} {SpeedUnit}";
 

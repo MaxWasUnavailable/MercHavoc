@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
@@ -38,6 +39,12 @@ public sealed record ContractRecord(
     public bool Success => Ending == ContractEnding.Completed;
 }
 
+/// <summary>How the mission of a contract ended: what the contract settles with.</summary>
+/// <param name="ContractId">The contract's id.</param>
+/// <param name="Report">How the mission ended and what was done in it.</param>
+/// <param name="Outcome">What happened to the outfit's units and the enemy.</param>
+public sealed record Conclusion(string ContractId, MissionReport Report, MissionOutcome Outcome);
+
 /// <summary>
 ///     An outfit's contracts: the board of offered contracts, the accepted one, the outfit's reputation and the settled
 ///     contracts. A board is posted from a seed and the reputation; settling a contract clears the board and moves to the
@@ -49,8 +56,10 @@ public sealed class ContractBook
     private readonly List<ContractRecord> _history;
 
     /// <summary>Restores a book from its parts.</summary>
-    public ContractBook(long seed, IEnumerable<Contract> board, Contract? accepted, Reputation reputation, IEnumerable<ContractRecord> history)
+    public ContractBook(long seed, IEnumerable<Contract> board, Contract? accepted, Reputation reputation, IEnumerable<ContractRecord> history,
+        Conclusion? concluded = null)
     {
+        Concluded = concluded;
         Seed = seed;
         _board = board.ToList();
         Accepted = accepted;
@@ -66,6 +75,12 @@ public sealed class ContractBook
 
     /// <summary>The accepted contract, or null.</summary>
     public Contract? Accepted { get; private set; }
+
+    /// <summary>
+    ///     How the mission of the accepted contract ended, or of the one settled last, whose debrief may still have to be
+    ///     resolved from it; null while a mission is open and after one that left nothing known.
+    /// </summary>
+    public Conclusion? Concluded { get; private set; }
 
     /// <summary>The units on each side of the largest duel on offer with more than <paramref name="squadLimit" /> of them, or 0 without one.</summary>
     public int LargestDuelOver(int squadLimit) => _board.Select(contract => contract.DuelSize).Where(size => size > squadLimit).DefaultIfEmpty(0).Max();
@@ -137,8 +152,24 @@ public sealed class ContractBook
 
         _board.Remove(contract);
         Accepted = contract;
+        Concluded = null;
         return contract;
     }
+
+    /// <summary>Keeps how the accepted contract's mission ended, for the contract to settle with.</summary>
+    /// <exception cref="InvalidOperationException">No contract is accepted.</exception>
+    public void Conclude(MissionReport report, MissionOutcome outcome) =>
+        Concluded = new Conclusion((Accepted ?? throw new InvalidOperationException("No contract is accepted")).Id, report, outcome);
+
+    /// <summary>
+    ///     Settles the accepted contract (<see cref="Settle" />) by how its mission ended (<see cref="Conclude" />), or as
+    ///     abandoned if the mission is gone without that, as when the game was closed during it.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">No contract is accepted.</exception>
+    public ContractRecord SettleConcluded(CalendarDate today) => Settle(Concluded?.Report ?? new MissionReport(ContractEnding.Withdrawn, 0), today);
+
+    /// <summary>What happened in the mission of the contract <paramref name="record" /> settled last, or that nothing is known of it.</summary>
+    public MissionOutcome OutcomeOf(ContractRecord record) => Concluded is { } concluded && concluded.ContractId == record.ContractId ? concluded.Outcome : MissionOutcome.Unknown;
 
     /// <summary>Gives the board's contract <paramref name="id" /> <paramref name="force" /> (null for none), for testing; returns it.</summary>
     /// <exception cref="InvalidOperationException">There is no such contract on the board.</exception>

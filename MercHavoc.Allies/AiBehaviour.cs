@@ -1,19 +1,7 @@
 using System.Collections.Generic;
+using MercHavoc.Common.Orders;
 
 namespace MercHavoc.Allies;
-
-/// <summary>What an AI vehicle has been ordered to do.</summary>
-public enum AiOrder
-{
-    /// <summary>Keep near the leader, firing on opponents in reach.</summary>
-    Follow,
-
-    /// <summary>Close in on the nearest known opponent, or follow the leader while there is none.</summary>
-    Engage,
-
-    /// <summary>Stay where the order was given, firing on opponents in reach.</summary>
-    Hold
-}
 
 /// <summary>The ranges and limits an AI vehicle fights and moves by.</summary>
 /// <param name="DetectionRadius">Opponents within this distance and in sight are fired on.</param>
@@ -50,8 +38,9 @@ public sealed record AiSituation(float HealthFraction, bool HasTarget, float? Le
 
 /// <summary>
 ///     How an AI vehicle carries out its orders: the ranges it fights by, and the order it acts on given the one it has.
-///     Pilot personalities implement it; e.g. a cautious pilot falls back to <see cref="AiOrder.Follow" /> when badly
-///     hurt.
+///     A behaviour that drives a vehicle its own way acts on another order than the one given, as
+///     <see cref="DrivingBehaviour" /> does; a pilot personality tunes how the vehicle fights and leaves its order and
+///     stance as given. The vehicle's stance applies on top of both (<see cref="AiConduct" />).
 /// </summary>
 public interface IAiBehaviour
 {

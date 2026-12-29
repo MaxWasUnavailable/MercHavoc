@@ -1,5 +1,6 @@
 using System.Linq;
 using MercHavoc.Allies;
+using MercHavoc.Common.Orders;
 using MercHavoc.Core.Factions;
 
 namespace MercHavoc.Plugin.Contracts;

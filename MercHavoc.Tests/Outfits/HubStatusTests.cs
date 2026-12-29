@@ -2,9 +2,11 @@ using System.Collections.Generic;
 using FluentAssertions;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Tests.Economy;
+using MercHavoc.Tests.Pilots;
 
 namespace MercHavoc.Tests.Outfits;
 
@@ -78,6 +80,22 @@ public class HubStatusTests
     }
 
     [Test]
+    public void Pilots_CountsTheSkillPointsToSpend_ElseTheCandidates()
+    {
+        var company = PilotFixtures.Outfit(pilots: [PilotFixtures.Founding, PilotSkills.Lowest]);
+        HubStatus.Pilots(company).Should().BeNull();
+
+        HiringList.Restock(company, PilotFixtures.Book, 2);
+        HubStatus.Pilots(company).Should().Be(new StatusLine("3 for hire"));
+
+        company.GrantSkillPoint(1);
+        HubStatus.Pilots(company).Should().Be(new StatusLine("1 skill point", StatusTone.Warning));
+
+        company.GrantSkillPoint(2);
+        HubStatus.Pilots(company).Should().Be(new StatusLine("2 skill points", StatusTone.Warning));
+    }
+
+    [Test]
     public void AnEndedOutfit_HasOnlyItsFunds()
     {
         var company = Stocked(1300);
@@ -89,6 +107,18 @@ public class HubStatusTests
         HubStatus.Market(company).Should().BeNull();
         HubStatus.Base(company).Should().BeNull();
         HubStatus.Overview(company, Upkeep).Should().Be(new StatusLine("-500 Scrip", StatusTone.Alert));
+    }
+
+    [Test]
+    public void Pilots_OfAnEndedOutfit_AreNothing()
+    {
+        var company = PilotFixtures.Outfit(1300, pilots: PilotFixtures.Founding);
+        HiringList.Restock(company, PilotFixtures.Book, 2);
+        company.GrantSkillPoint(1);
+        company.Advance(30, Upkeep);
+
+        company.HasEnded.Should().BeTrue();
+        HubStatus.Pilots(company).Should().BeNull();
     }
 
     [Test]

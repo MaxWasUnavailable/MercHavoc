@@ -6,6 +6,7 @@ using Combat;
 using MercHavoc.Allies.Isolation;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Items;
+using MercHavoc.Common.Orders;
 using MercHavoc.Common.Units;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -109,6 +110,12 @@ internal abstract class SideCommand : ICommand
         var index = Int(args[position]);
         return Vehicles(Side).Where(v => v.Index == index).ToList();
     }
+
+    /// <summary>The stance <paramref name="value" /> names; null for "none".</summary>
+    internal static Stance? StanceNamed(string value) =>
+        value.Equals("none", StringComparison.OrdinalIgnoreCase) ? null
+        : Enum.TryParse<Stance>(value, true, out var stance) ? stance
+        : throw new CommandException($"'{value}' is not a stance");
 
     protected static int Int(string value) =>
         int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var result) ? result : throw new CommandException($"'{value}' is not a number");

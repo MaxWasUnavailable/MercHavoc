@@ -3,8 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Allies;
 using MercHavoc.Common.Commands;
+using MercHavoc.Common.Piloting;
+using MercHavoc.Common.Tactics;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
+using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Squads;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.Contracts;
@@ -21,7 +25,8 @@ namespace MercHavoc.Plugin.Squads;
 ///     Fields the squadmates of the squad deployed on the running contract (<see cref="ContractRun.Deployed" />): once the
 ///     player's vehicle has spawned in a mission scene (the game raises the spawn and the mission scene's load in either
 ///     order), each squadmate that can still deploy (<see cref="Squad.Refusal" />) spawns beside it as a player-side AI
-///     vehicle with its own loadout and its condition of health (<see cref="UnitHull" />), following the player.
+///     vehicle with its own loadout, its condition of health (<see cref="UnitHull" />) and its pilot or the base crew
+///     (<see cref="CrewOf" />), following the player.
 ///     Once the mission has ended for the player (the main unit destroyed, the mission failed, extracted, or the contract
 ///     concluded on the end screen, as when the escape menu's Exit abandons it), the squadmates stand down
 ///     (<see cref="AiVehicle.StandDown" />) and their outcome is final, however long the result screen stays up. How
@@ -55,6 +60,9 @@ internal static class SquadDeployment
     /// <summary>The squadmates deployed in the current mission: the unit and its AI vehicle.</summary>
     public static IEnumerable<(int UnitId, AiVehicle Ally)> Deployed =>
         Squadmates.Where(l => l.Ally != null).Select(l => (l.UnitId, l.Ally));
+
+    /// <summary>Who flies the squadmate <paramref name="unitId" /> in the current mission; null for a unit that isn't deployed, or without pilot content.</summary>
+    public static Crew? CrewOf(int unitId) => Squadmates.FirstOrDefault(l => l.UnitId == unitId)?.Crew;
 
     /// <summary>
     ///     Ends the squadmates' part in the current mission as its contract concludes, standing down those still in the
@@ -156,9 +164,11 @@ internal static class SquadDeployment
                 loadout.name = $"MercHavoc squadmate {unit}";
                 var ally = AiVehicles.Spawn(loadout, AiVehicles.FreeSpotNear(player.transform.position, GroundSpots.Walkable), UnitSide.Player, player.transform,
                     $"MercHavoc squadmate {unit} ({vehicle.ItemName})");
+                ally.Stance = OrderTerms.Of(SquadOrderRules.StartingStance);
                 UnitHull.Apply(ally.Health, unit);
-                Squadmates.Add(new Squadmate(unit.Id, ally));
-                _logger.Info($"Deployed squadmate {unit}");
+                var crew = Man(ally, squad, unit.Id, company);
+                Squadmates.Add(new Squadmate(unit.Id, ally, crew));
+                _logger.Info($"Deployed squadmate {unit} with {Describe(crew)}");
                 Raise(() => SquadmateDeployed?.Invoke(unit, ally), "squadmate deployed");
             }
             catch (Exception e)
@@ -166,6 +176,20 @@ internal static class SquadDeployment
                 _logger.Error($"Could not deploy squadmate {unit}", e);
             }
         }
+    }
+
+    // Has a squadmate shoot, move and pick its fights as well as whoever flies it, with their habit, and returns who does; null, and as
+    // spawned, without pilot content.
+    private static Crew? Man(AiVehicle ally, Squad squad, int unitId, Company company)
+    {
+        if (PilotContent.Book is not { Rules: var rules, Habits: var habits })
+            return null;
+        var crew = squad.CrewOf(unitId, company, rules);
+        ally.Habit = crew.Habit == null ? null : habits.Find(crew.Habit).Driving();
+        ally.Gunnery = rules.Gunnery(crew.Skills);
+        ally.Piloting = (PilotingLevel)crew.Skills.Piloting;
+        ally.Tactics = (TacticsLevel)crew.Skills.Tactics;
+        return crew;
     }
 
     private static void OnDestroyed(AiVehicle ally)
@@ -243,9 +267,13 @@ internal static class SquadDeployment
         string.Join("; ", report.Squadmates.Select(o =>
             $"#{o.UnitId} {(o.Destroyed ? "destroyed" : $"health {o.Health:0%}, armor {o.Armor:0%}")}"));
 
+    /// <summary>Who flies a squadmate, with the levels of their skills.</summary>
+    internal static string Describe(Crew? crew) =>
+        crew == null ? "nobody" : $"{crew.Pilot?.ToString() ?? crew.Name} {crew.Skills.Gunnery}/{crew.Skills.Piloting}/{crew.Skills.Tactics}";
+
     private static string Describe()
     {
-        var deployed = string.Join(", ", Deployed.Select(d => $"#{d.UnitId} {d.Ally.State}"));
+        var deployed = string.Join(", ", Squadmates.Where(l => l.Ally != null).Select(l => $"#{l.UnitId} {l.Ally.State}, {Describe(l.Crew)}, {l.Ally.Gunnery}, {l.Ally.Habit?.ToString() ?? "no driving habit"}"));
         return $"deployed [{deployed}]; last report {(LastReport == null ? "none" : Describe(LastReport))}";
     }
 
@@ -253,17 +281,20 @@ internal static class SquadDeployment
     // outcome no longer changes once final.
     private sealed class Squadmate
     {
-        public Squadmate(int unitId, AiVehicle ally)
+        public Squadmate(int unitId, AiVehicle ally, Crew? crew)
         {
             UnitId = unitId;
             Ally = ally;
-            Outcome = new SquadmateOutcome(unitId, false, 1, 1);
+            Crew = crew;
+            Outcome = new SquadmateOutcome(unitId, false, 1, 1, crew?.Pilot?.Id);
             Record();
         }
 
         public int UnitId { get; }
 
         public AiVehicle Ally { get; }
+
+        public Crew? Crew { get; }
 
         public SquadmateOutcome Outcome { get; private set; }
 
@@ -274,7 +305,7 @@ internal static class SquadDeployment
             if (Final || Ally == null)
                 return;
             var status = Ally.Status;
-            Outcome = new SquadmateOutcome(UnitId, status.Destroyed, status.HealthFraction, status.ArmorFraction);
+            Outcome = Outcome with { Destroyed = status.Destroyed, Health = status.HealthFraction, Armor = status.ArmorFraction };
         }
 
         public void Finish()

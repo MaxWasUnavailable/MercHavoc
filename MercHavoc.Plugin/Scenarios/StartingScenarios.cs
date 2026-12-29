@@ -5,7 +5,6 @@ using System.Linq;
 using MercHavoc.Common.Logging;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Outfits;
-using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Plugin.GameMode;
 
@@ -112,7 +111,8 @@ internal static class StartingScenarios
     ///     the loaded game items and the variants, with its units built as the variants they name and the pick options
     ///     missing for a mod left out; throws
     ///     <see cref="InvalidOperationException" /> with a player-facing message if no scenario is available, there is no
-    ///     such scenario, or it references items or variants that aren't there.
+    ///     such scenario, it references items or variants that aren't there, or it has pilots and their content
+    ///     couldn't be loaded.
     /// </summary>
     public static StartingScenario Resolve(string? id)
     {
@@ -125,6 +125,8 @@ internal static class StartingScenarios
         var variants = UnitVariants.Current;
         var content = GameContent.Catalog();
         var check = scenario.Check(content, variants);
+        if (scenario.Pilots.Count > 0 && PilotContent.Book == null)
+            throw new InvalidOperationException("The pilot files failed to load; see the log.");
         if (!check.Offered)
             throw new InvalidOperationException($"The starting scenario '{scenario.Name}' needs a mod that isn't installed.");
         var problems = check.Errors;
@@ -139,11 +141,11 @@ internal static class StartingScenarios
     }
 
     /// <summary>
-    ///     The documents of an outfit founded with <paramref name="scenario" />, its picks drawn with <paramref name="seed" />
-    ///     and its <paramref name="settings" />, by file name.
+    ///     The company of an outfit founded with <paramref name="scenario" />, its picks and pilots drawn with
+    ///     <paramref name="seed" />, and its <paramref name="settings" />.
     /// </summary>
-    public static IReadOnlyDictionary<string, object> FoundingDocuments(StartingScenario scenario, long seed, OutfitSettings settings) =>
-        new Dictionary<string, object> { [CompanyDocument.FileName] = CompanyDocument.From(Company.Found(scenario, BaseContent.Catalog, seed, settings)) };
+    public static Company Found(StartingScenario scenario, long seed, OutfitSettings settings) =>
+        Company.Found(scenario, BaseContent.Catalog, seed, settings, PilotContent.Book);
 
     /// <summary>A scenario's unit, gear and damaged section entries as readable text, with item names where the game has the items.</summary>
     public static string DescribeContents(StartingScenario scenario)

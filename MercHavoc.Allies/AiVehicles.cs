@@ -7,6 +7,7 @@ using MercHavoc.Allies.Isolation;
 using MercHavoc.Allies.Patches;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Driving;
+using MercHavoc.Common.Orders;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using UnityEngine;
@@ -96,6 +97,7 @@ public static class AiVehicles
 
         P_VehicleSpawner.OnPlayerLoadoutSpawned += loadout => PlayerLoadout = loadout;
         P_VehicleSpawner.OnPlayerSpawned += vehicle => PlayerVehicle = vehicle;
+        PlayerFire.Initialize();
         DebugState.Register("ai-vehicles", () => All.Count == 0 ? "none" : string.Join("; ", All.Select(v => $"[{v.Index}] {v.name} {v.Side} {v.State}")));
         DebugState.Register("ai-subscriptions-blocked", () => PlayerEventGuard.Blocked);
         DebugState.Register("ai-triggers-ignored", () => CollisionTriggerPatch.Ignored);
@@ -103,8 +105,25 @@ public static class AiVehicles
         DebugState.Register("ai-unnoticed", () => $"{All.Count(v => v.Unnoticed)} vehicle(s), passed over {UnitDetectorPatch.Passed + AiDetectorPatch.Passed} time(s)");
     }
 
+    /// <summary>The places <paramref name="vehicles" /> would take on <paramref name="order" />, a position to take, in their order.</summary>
+    public static IReadOnlyList<Vector2> PlacesOn(UnitOrder order, IReadOnlyList<AiVehicle> vehicles) => HeldPosition.Preview(order, vehicles);
+
     /// <summary>The AI vehicles on <paramref name="side" />, in spawn order.</summary>
     public static IEnumerable<AiVehicle> OnSide(UnitSide side) => All.Where(vehicle => vehicle.Side == side);
+
+    /// <summary>
+    ///     The hitboxes of the opponents that the player's vehicle and those that follow it know of
+    ///     (<see cref="SquadKnowledge" />), as they last saw them.
+    /// </summary>
+    public static IEnumerable<Sighting<Collider2D>> KnownOpponents() =>
+        PlayerVehicle == null ? [] : SquadKnowledge.Of(PlayerVehicle.transform).Opponents.Sightings();
+
+    /// <summary>Has the player's vehicle look for opponents if it is time to, as a squad does on its own; call every frame.</summary>
+    public static void Look()
+    {
+        if (PlayerVehicle != null)
+            SquadKnowledge.Of(PlayerVehicle.transform).Look();
+    }
 
     /// <summary>
     ///     Spawns <paramref name="loadout" />'s vehicle at <paramref name="position" /> under AI control on

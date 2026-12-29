@@ -21,6 +21,7 @@ public class CommsPickerTests
         """;
 
     private static readonly CommsSituation Situation = CommsFixtures.Situation();
+    private static readonly CommsSituation Ordered = Situation with { Squadmate = "Pothole" };
 
     // A line per event.
     private static readonly string AllLines = string.Join("\n", CommsEvent.All.Select(e => $"# {e.Name}\n- ops: {e.Name}"));
@@ -167,6 +168,45 @@ public class CommsPickerTests
     [Test]
     public void Update_RepeatsTheOnlyLineInALaterMission() =>
         Missions(Picker(), 3).Should().Equal("Read you.", "Read you.", "Read you.");
+
+    [Test]
+    public void Update_AnswersOrdersAllMissionAndNeverTheSameTwiceInARow()
+    {
+        var picker = Picker("# order-hold\n- squad: A.\n- squad: B.\n- squad: C.");
+        var texts = Enumerable.Range(0, 100).Select(i =>
+        {
+            picker.Raise(CommsEvent.OrderHold, Ordered, i * 20);
+            return Text(picker.Update(i * 20, false));
+        }).ToList();
+
+        texts.Take(3).Should().BeEquivalentTo("A.", "B.", "C.");
+        texts.Zip(texts.Skip(1)).Should().OnlyContain(pair => pair.First != null && pair.First != pair.Second);
+    }
+
+    [Test]
+    public void Raise_LeavesAnOrderShortlyAfterAnAnswerUnanswered()
+    {
+        var picker = Picker("# order-hold\n- squad: A.\n# order-follow\n- squad: B.");
+        picker.Raise(CommsEvent.OrderHold, Ordered, 0);
+        picker.Update(1, false).Should().NotBeNull();
+
+        picker.Raise(CommsEvent.OrderFollow, Ordered, 12);
+        picker.Update(12, false).Should().BeNull();
+        picker.Raise(CommsEvent.OrderFollow, Ordered, 13);
+        Text(picker.Update(13, false)).Should().Be("B.");
+        picker.Log.Select(e => e.Outcome).Should().Equal(CommsOutcome.Said, CommsOutcome.Soon, CommsOutcome.Said);
+    }
+
+    [Test]
+    public void Raise_AnswersOnlyTheNewestOrder()
+    {
+        var picker = Picker("# order-hold\n- squad: A.\n# order-follow\n- squad: B.");
+        picker.Raise(CommsEvent.OrderHold, Ordered, 0);
+        picker.Raise(CommsEvent.OrderFollow, Ordered, 0);
+
+        Text(picker.Update(0, false)).Should().Be("B.");
+        picker.Update(20, false).Should().BeNull();
+    }
 
     [Test]
     public void Update_DrawsSpecificLinesMoreOften()

@@ -18,7 +18,8 @@ namespace MercHavoc.Plugin.UI.Native.AfterAction;
 /// <summary>
 ///     The after-action report's content for one open debrief. On the left the outfit's funds and next upkeep, and each
 ///     deployed unit that came back damaged or as a wreck with its chassis picture tinted by its damage, its repair quote
-///     per part and a repair button, or its job once repaired. On the right the contract's reward and the salvage pool
+///     per part and a repair button, or its job once repaired; under them, always in view, the pilots who flew
+///     (<see cref="PilotFateRow" />). On the right the contract's reward and the salvage pool
 ///     as tiles to pick up to the share, each with its <see cref="HoverCard" /> (<see cref="StatCards" />), with each kind of chassis piece's count against a full set once the picks are claimed.
 ///     Chassis pieces of a variant are named by its designation (<see cref="ChassisBuilds.NameOf" />).
 ///     Under both, the button that claims the picks and closes the debrief. A pick changes its tile, the counts and that
@@ -32,6 +33,8 @@ internal sealed class AfterActionPage
     private readonly SalvagePicks _picks;
     private readonly ILogger _logger;
     private readonly GameItems _items = GameItems.Load();
+    // Brings the next upkeep up to date.
+    private Action _showUpkeep = () => { };
 
     public AfterActionPage(Debrief debrief, ILogger logger)
     {
@@ -53,7 +56,10 @@ internal sealed class AfterActionPage
         NativeWidgets.Header(column, $"After Action: {debrief.ContractName} for {debrief.EmployerName}, {MercText.Outcome(debrief.Ending)}");
         var row = NativeWidgets.Row(column, PaneSpacing);
         NativeWidgets.Layout(row).flexibleHeight = 1f;
-        var repairs = HubRows.Pane(row, 1f, true);
+        var left = HubRows.Pane(row, 1f, true);
+        var repairs = NativeWidgets.Column(left);
+        NativeWidgets.Layout(repairs).flexibleHeight = 1f;
+        var pilots = NativeWidgets.Column(left);
         var salvage = HubRows.Pane(row, 1f, true);
 
         var confirm = NativeWidgets.Row(column, 0f, false);
@@ -62,7 +68,8 @@ internal sealed class AfterActionPage
         NativeWidgets.Layout(claim).preferredWidth = ActionWidth;
 
         Fill(repairs, "Repairs", () => BuildRepairs(repairs, context));
-        Fill(salvage, "Salvage", () => BuildSalvage(salvage, context, claim));
+        Fill(pilots, "Pilots", () => BuildPilots(pilots, context));
+        Fill(salvage, "Salvage",() => BuildSalvage(salvage, context, claim));
     }
 
     // Names what is given up while picks are left.
@@ -91,10 +98,16 @@ internal sealed class AfterActionPage
         NativeWidgets.PropertyRow(table, "Funds", MercText.Scrip(company.Funds));
         if (EconomyRates.Upkeep is { } upkeepRates)
         {
-            var upkeep = company.NextUpkeep(upkeepRates);
-            NativeWidgets.PropertyRow(table, "Next Upkeep", $"{MercText.Scrip(upkeep.Amount)}, {MercText.DaysLeft(company.Date, upkeep.Due)}");
-            if (upkeep.WouldBankrupt)
-                NativeWidgets.Label(pane, MercText.Shortfall(-upkeep.FundsAfter, upkeep.Due), NativeWidgets.RefusalColor);
+            var row = NativeWidgets.PropertyRow(table, "Next Upkeep", "");
+            var shortfall = NativeWidgets.Label(pane, "", NativeWidgets.RefusalColor);
+            _showUpkeep = () =>
+            {
+                var upkeep = company.NextUpkeep(upkeepRates);
+                row.SetItemProperty("Next Upkeep", $"{MercText.Scrip(upkeep.Amount)}, {MercText.DaysLeft(company.Date, upkeep.Due)}");
+                shortfall.gameObject.SetActive(upkeep.WouldBankrupt);
+                shortfall.text = upkeep.WouldBankrupt ? MercText.Shortfall(-upkeep.FundsAfter, upkeep.Due) : "";
+            };
+            _showUpkeep();
         }
 
         StatTable.Rows(table, [RepairRows.Berths(company)]);
@@ -129,6 +142,28 @@ internal sealed class AfterActionPage
             }
 
             NativeWidgets.Spacer(list, 6f);
+        }
+    }
+
+    // The pilots who flew, under the repairs. A skill point changes its pilot's row and the upkeep, which has the wage, in place.
+    private void BuildPilots(Transform pane, PageContext context)
+    {
+        if (PilotContent.Book is not { } book)
+            return;
+        var roster = context.Company.Pilots;
+        var flown = _picks.Debrief.Pilots.Where(fate => roster.FindAny(fate.PilotId) != null).ToList();
+        if (flown.Count == 0)
+            return;
+
+        NativeWidgets.SubHeader(pane, "Pilots");
+        foreach (var fate in flown)
+        {
+            PilotFateRow row = null!;
+            row = new PilotFateRow(pane, book.Faces, roster.FindAny(fate.PilotId)!, fate, skill => context.Change(() => OutfitPilots.Improve(fate.PilotId, skill), () =>
+            {
+                row.Show();
+                _showUpkeep();
+            }));
         }
     }
 

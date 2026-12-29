@@ -6,7 +6,8 @@ namespace MercHavoc.Common.Driving;
 /// <summary>
 ///     How a vehicle keeps a place that moves with its leader: it drives to where the place will be in <see cref="Horizon" />
 ///     seconds, at the speed that takes it there by then. At its place it so drives as fast as the leader; behind it, faster by
-///     what it lags; ahead of it, slower, and it waits rather than turn back while the leader is on its way to it.
+///     what it lags; ahead of it, slower, and it waits rather than turn back while the leader is on its way to it. To a place
+///     that stands, such as one in a <see cref="SquadPost" />, it slows down as it nears it, so it stops there without running past.
 /// </summary>
 public static class KeepPace
 {

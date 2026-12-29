@@ -5,12 +5,16 @@ using MercHavoc.Core.Economy;
 
 namespace MercHavoc.Core.Bases;
 
-/// <summary>Adds general offers to each of the market's restocks; several add up (<see cref="OutfitBase.AddedOffers" />).</summary>
+/// <summary>
+///     Adds general offers (<see cref="OutfitBase.AddedOffers" />) and candidates for hire
+///     (<see cref="OutfitBase.AddedCandidates" />) to each of the market's restocks; several add up.
+/// </summary>
 /// <param name="Units">The units and bare chassis added.</param>
 /// <param name="Weapons">The weapons added.</param>
 /// <param name="Modules">The modules added.</param>
 /// <param name="Pieces">The chassis pieces added.</param>
-public sealed record MarketOffersEffect(int Units, int Weapons, int Modules, int Pieces) : BaseEffect
+/// <param name="Pilots">The candidates for hire added.</param>
+public sealed record MarketOffersEffect(int Units, int Weapons, int Modules, int Pieces, int Pilots = 0) : BaseEffect
 {
     private IEnumerable<(string Name, int Count)> Fields => [("unit", Units), ("weapon", Weapons), ("module", Modules), ("piece", Pieces)];
 
@@ -28,16 +32,19 @@ public sealed record MarketOffersEffect(int Units, int Weapons, int Modules, int
     public override string Describe()
     {
         var total = Fields.Sum(field => field.Count);
-        return $"+{total} market offer{(total == 1 ? "" : "s")}";
+        var offers = $"+{total} market offer{(total == 1 ? "" : "s")}";
+        var pilots = $"+{Pilots} pilot{(Pilots == 1 ? "" : "s")} for hire";
+        return Pilots == 0 ? offers : total == 0 ? pilots : $"{offers}, {pilots}";
     }
 
     /// <inheritdoc />
     internal override IEnumerable<string> Problems()
     {
-        foreach (var (name, count) in Fields)
+        var fields = Fields.Append(("pilot", Pilots)).ToList();
+        foreach (var (name, count) in fields)
             if (count < 0)
                 yield return $"{name}s can't be negative";
-        if (Fields.All(field => field.Count == 0))
-            yield return "needs at least one of units, weapons, modules, pieces";
+        if (fields.All(field => field.Item2 == 0))
+            yield return "needs at least one of units, weapons, modules, pieces, pilots";
     }
 }

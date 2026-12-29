@@ -39,6 +39,12 @@ internal sealed class ButtonStyle
     /// </summary>
     public static readonly ButtonStyle Shape = new("Shape", White(0f), White(0.3f), White(0.4f), true);
 
+    /// <summary>The fill of a framed row that isn't selected.</summary>
+    public static readonly ButtonStyle Card = new("Card", White(0.06f), White(0.12f), White(0.2f), true);
+
+    /// <summary>The fill of the selected framed row, a faint amber.</summary>
+    public static readonly ButtonStyle SelectedCard = new("SelectedCard", Amber(0.2f), Amber(0.25f), Amber(0.25f), true);
+
     private readonly string _name;
     private readonly Color _rest;
     private readonly Color _lit;
@@ -55,6 +61,12 @@ internal sealed class ButtonStyle
         _pressed = pressed;
         _seeThrough = seeThrough;
     }
+
+    /// <summary>The tint at rest.</summary>
+    public Color Rest => _rest;
+
+    /// <summary>The tint under the pointer and with the keyboard's focus.</summary>
+    public Color Lit => _lit;
 
     /// <summary>Gives <paramref name="button" /> this style: at once while it is inactive, else easing into it.</summary>
     public void Apply(Button button)
@@ -89,4 +101,6 @@ internal sealed class ButtonStyle
     private static Color Grey(float value) => new(value, value, value);
 
     private static Color White(float alpha) => new(1f, 1f, 1f, alpha);
+
+    private static Color Amber(float alpha) => new(NativeWidgets.SelectedColor.r, NativeWidgets.SelectedColor.g, NativeWidgets.SelectedColor.b, alpha);
 }

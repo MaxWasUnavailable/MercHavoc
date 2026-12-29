@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AI.Commanding;
 using MercHavoc.Allies;
+using MercHavoc.Common.Orders;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;

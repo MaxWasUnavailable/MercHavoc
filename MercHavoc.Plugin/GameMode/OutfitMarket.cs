@@ -7,6 +7,7 @@ using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
@@ -150,8 +151,8 @@ internal static class OutfitMarket
     }
 
     /// <summary>
-    ///     The market, as <see cref="Current" />, with the active outfit's stock drawn anew if a restock has come since it
-    ///     was last drawn; the outfit is saved when it is. A stock that can't be drawn, as the outfit's contract ceiling is
+    ///     The market, as <see cref="Current" />, with the active outfit's stock and candidates for hire drawn anew if a
+    ///     restock has come since they were last drawn; the outfit is saved when they are. A stock that can't be drawn, as the outfit's contract ceiling is
     ///     unavailable, is logged and kept as it is.
     /// </summary>
     public static Market? Stocked(out string unavailable)
@@ -162,7 +163,10 @@ internal static class OutfitMarket
 
         try
         {
-            if (market.Restock(company, OutfitContracts.Book().Reputation.Ceiling))
+            var ceiling = OutfitContracts.Book().Reputation.Ceiling;
+            var restocked = market.Restock(company, ceiling);
+            var candidates = PilotContent.Book is { } pilots && HiringList.Restock(company, pilots, ceiling);
+            if (restocked || candidates)
                 Saved(company);
         }
         catch (InvalidOperationException e)
@@ -178,14 +182,17 @@ internal static class OutfitMarket
     {
         var market = Required();
         var company = Running();
-        market.RestockNext(company, OutfitContracts.Book().Reputation.Ceiling);
+        var ceiling = OutfitContracts.Book().Reputation.Ceiling;
+        market.RestockNext(company, ceiling);
+        if (PilotContent.Book is { } pilots)
+            HiringList.Restock(company, pilots, ceiling);
         Saved(company);
     }
 
     private static void Saved(Company company)
     {
         _logger.Info($"Outfit '{ActiveOutfit.Name}': market stock of restock {company.Market.RestockNumber} (day {company.Market.RestockDay}, every " +
-                     $"{company.Market.RestockDays} days), {company.Market.Entries.Count} entries");
+                     $"{company.Market.RestockDays} days), {company.Market.Entries.Count} entries, {company.Pilots.Hiring.Candidates.Count} pilots for hire");
         ActiveOutfit.Save();
     }
 

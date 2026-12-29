@@ -124,15 +124,16 @@ internal static class SiteArtilleryPieces
 
         var piece = unit.AddComponent<SiteArtilleryPiece>();
         piece.Place(spot);
+        // Its shots are those of its artillery, its longest-ranged weapon.
         CountShots(artillery, piece);
         unit.transform.SetParent(null, true);
         return $"{prefab.name} at ({spot.x:0}, {spot.y:0}), {flip}";
     }
 
-    // Counts the shots of the piece's artillery, its longest-ranged weapon.
-    private static void CountShots(UnitWeaponHandler? artillery, SiteArtilleryPiece piece)
+    /// <summary>Has <paramref name="piece" /> count the shots of <paramref name="weapon" />.</summary>
+    internal static void CountShots(UnitWeaponHandler? weapon, SiteArtilleryPiece piece)
     {
-        switch (artillery == null ? null : artillery.GetComponent<IWeaponHandler>())
+        switch (weapon == null ? null : weapon.GetComponent<IWeaponHandler>())
         {
             case ProjectileWeaponHandler projectile: projectile.OnShoot.AddListener(piece.CountShot); break;
             case BeamWeaponHandler beam: beam.OnShoot.AddListener(piece.CountShot); break;

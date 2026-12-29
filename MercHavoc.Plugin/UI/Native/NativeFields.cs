@@ -12,7 +12,7 @@ namespace MercHavoc.Plugin.UI.Native;
 
 /// <summary>
 ///     The widget kit's input widgets: a dropdown copied from the game's display settings, and a search field and a
-///     text area made of the same box, and a header whose title can be edited in place; the dropdown and the search field
+///     text area made of the same box, and a header and a name that can be edited in place; the dropdown and the search field
 ///     are the height of a <see cref="NativeWidgets.FilterButton" />. While a field is focused or a list is open, Escape and Back only leave it (<see cref="EscapeGuard" />).
 /// </summary>
 [Feature(MenuTabs.FeatureName)]
@@ -28,6 +28,9 @@ internal static class NativeFields
     private const float ListGap = 2f;
     private const int MaxTextLength = 40;
     private const float MinAreaHeight = 120f;
+
+    /// <summary>The share of its size a name shrinks to before it is cut off.</summary>
+    public const float SmallestName = 0.6f;
 
     private static readonly Color SelectionColor = new(0f, 0f, 0f, 0.3f);
 
@@ -128,7 +131,57 @@ internal static class NativeFields
     public static TMP_InputField HeaderField(Transform parent, string title, string text, string placeholder, int maxLength, Action<string> onSubmit)
     {
         var shown = NativeWidgets.Header(parent, title);
-        var header = parent.GetChild(parent.childCount - 1).gameObject;
+        return EditInPlace(parent.GetChild(parent.childCount - 1).gameObject, shown, NativeWidgets.SelectedColor, text, placeholder, maxLength, onSubmit);
+    }
+
+    /// <summary>
+    ///     A name in a page's own text, <paramref name="size" /> large and smaller where it doesn't fit, that edits
+    ///     <paramref name="text" /> in place as a <see cref="HeaderField" /> does. It has no fill but a faint one under the
+    ///     pointer and a faint orange one while it is edited.
+    /// </summary>
+    public static TMP_InputField NameField(Transform parent, string title, float size, string text, string placeholder, int maxLength, Action<string> onSubmit)
+    {
+        var line = new GameObject("MercHavoc.NameField", typeof(RectTransform)).transform;
+        line.SetParent(parent, false);
+        // The fill reaches past the name, whose first letter stays at the column's edge.
+        var box = NativeWidgets.Fill(line, "MercHavoc.NameBox", Color.white);
+        Stretch(box, new Vector2(-TextMargin, 0f), Vector2.zero);
+        var area = (RectTransform)new GameObject("Text Area", typeof(RectTransform), typeof(RectMask2D)).transform;
+        area.SetParent(box, false);
+        Stretch(area, new Vector2(TextMargin, 0f), Vector2.zero);
+        var shown = NativeWidgets.Label(area, title);
+        shown.fontSize = size;
+        shown.alignment = TextAlignmentOptions.Left;
+        shown.textWrappingMode = TextWrappingModes.NoWrap;
+        shown.overflowMode = TextOverflowModes.Overflow;
+        Stretch(shown.rectTransform, Vector2.zero, Vector2.zero);
+        var layout = NativeWidgets.Layout(line);
+        layout.minHeight = layout.preferredHeight = Mathf.Ceil(shown.GetPreferredValues(title).y);
+        layout.flexibleWidth = 1f;
+
+        var field = EditInPlace(box.gameObject, shown, ButtonStyle.SelectedCard.Rest, text, placeholder, maxLength, onSubmit);
+        field.selectionColor = ButtonStyle.SelectedCard.Lit;
+        shown.overflowMode = TextOverflowModes.Ellipsis;
+        shown.enableAutoSizing = true;
+        shown.fontSizeMin = size * SmallestName;
+        shown.fontSizeMax = size;
+        var colors = field.colors;
+        colors.normalColor = colors.disabledColor = ButtonStyle.Entry.Rest;
+        colors.highlightedColor = colors.pressedColor = ButtonStyle.Entry.Lit;
+        field.colors = colors;
+        return field;
+    }
+
+    /// <summary>Starts editing <paramref name="field" />, as a click on it does.</summary>
+    public static void Edit(TMP_InputField field)
+    {
+        field.Select();
+        field.ActivateInputField();
+    }
+
+    // Makes the box that shows a title edit a text in its place, filled with a colour while it does.
+    private static TMP_InputField EditInPlace(GameObject header, TMP_Text shown, Color editing, string text, string placeholder, int maxLength, Action<string> onSubmit)
+    {
         var edited = Object.Instantiate(shown.gameObject, shown.transform.parent, false).GetComponent<TMP_Text>();
         edited.name = "Edited";
         edited.richText = false;
@@ -157,7 +210,7 @@ internal static class NativeFields
         field.selectionColor = SelectionColor;
         field.navigation = new Navigation { mode = Navigation.Mode.None };
         var colors = field.colors;
-        colors.selectedColor = NativeWidgets.SelectedColor;
+        colors.selectedColor = editing;
         field.colors = colors;
         header.SetActive(true);
 

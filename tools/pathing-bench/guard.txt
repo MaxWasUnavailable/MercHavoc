@@ -1,0 +1,5 @@
+# Guard against Follow over the same ground: an unarmed Mathilde stands 30 from the player on the open field of Crossing, four
+# Badgers that deal 0.15 of their damage hold a point 42 from it, and three Badgers of the squad are beside the player. Run it
+# with -KeepScene, a few times over, and compare what the ward lost.
+M_Crossing | fight Badger 3 80 280 122 310 Badger 4 30 guard none 0.15 ward:Mathilde:80:310 | 45
+M_Crossing | fight Badger 3 80 280 122 310 Badger 4 30 follow none 0.15 ward:Mathilde:80:310 | 45

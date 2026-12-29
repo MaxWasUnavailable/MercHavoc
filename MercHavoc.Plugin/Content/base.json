@@ -15,7 +15,7 @@
 // - "intel": the contract window tells of a contract's force at "level" 1 (strength), 2 (closer, and the heaviest unit) or 3
 //   (reinforcements too).
 // - "marketOffers": each restock of the market offers "units", "weapons", "modules" and "pieces" (chassis pieces) more, each
-//   0 if left out, than "slots" in market.json.
+//   0 if left out, than "slots" in market.json, and "pilots" more candidates for hire than "candidates" in pilots/pilots.json.
 // - "marketRestock": the outfit's days between restocks are "percent" shorter, 1 to 99, rounded and at least 1 day.
 // The upkeep of a start is part of "base" of "monthlyUpkeep" in economy.json, so its entry has none of its own.
 {
@@ -48,9 +48,9 @@
     ] },
     { "id": "comms", "label": "Comms", "repairPrice": 2000, "repairDays": 2, "levels": [
       { "id": "one", "label": "Small Dish", "price": 18000, "installDays": 3, "upkeep": 1500, "effects": [
-        { "kind": "marketOffers", "units": 1, "weapons": 1, "modules": 1, "pieces": 1 }, { "kind": "marketRestock", "percent": 20 } ] },
+        { "kind": "marketOffers", "units": 1, "weapons": 1, "modules": 1, "pieces": 1 }, { "kind": "marketOffers", "pilots": 1 }, { "kind": "marketRestock", "percent": 20 } ] },
       { "id": "two", "label": "Large Dish", "price": 40000, "installDays": 5, "upkeep": 3500, "effects": [
-        { "kind": "marketOffers", "units": 2, "weapons": 3, "modules": 2, "pieces": 2 }, { "kind": "marketRestock", "percent": 40 } ] }
+        { "kind": "marketOffers", "units": 2, "weapons": 3, "modules": 2, "pieces": 2 }, { "kind": "marketOffers", "pilots": 2 }, { "kind": "marketRestock", "percent": 40 } ] }
     ] }
   ]
 }

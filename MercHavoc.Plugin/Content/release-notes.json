@@ -4,6 +4,20 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.11.0",
+      "date": "unreleased",
+      "highlights": [
+        "Squadmates have pilots. Hire them on the Hub's Pilots page and give them a seat on the squad selection.",
+        "Pilots have three skills and a habit. Completed contracts earn them skill points for better aim, movement and choice of targets.",
+        "A pilot whose unit is destroyed may not get out.",
+        "Tell squadmates to take a position in a formation, flank or focus on an enemy, or guard an escort or a site.",
+        "The tac map is larger and takes orders. Time slows while it's open, and it shows your squad and the enemies it has seen.",
+        "Squadmates look for places with a clear shot, and keep explosives away from you and each other.",
+        "The squad selection remembers your usual squad and its pilots."
+      ],
+      "general": []
+    },
+    {
       "version": "0.10.0",
       "date": "2026-12-29",
       "highlights": [

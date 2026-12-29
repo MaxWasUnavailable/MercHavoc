@@ -46,17 +46,18 @@ internal static class CommsSettingsFile
             return null;
         }
 
-        var speakers = ToSpeakers("speaker", file.Speakers, errors);
+        var speakers = ToSpeakers("speaker", file.Speakers, [..CommsText.Placeholders, ..CommsEvent.All.SelectMany(e => e.Placeholders)], errors);
         errors.AddRange(speakers.Keys.Where(id => !ContentId.IsValid(id)).Select(id => $"speaker '{id}': {ContentId.Rule}"));
         if (!speakers.ContainsKey(CommsSettings.Client))
             errors.Add($"there is no speaker '{CommsSettings.Client}'");
-        var contacts = ToSpeakers("contact", file.Contacts, errors);
+        var contacts = ToSpeakers("contact", file.Contacts, CommsText.Placeholders, errors);
         errors.AddRange(contacts.Keys.Where(id => contracts.Employer(id) == null).Select(id => $"contact '{id}': no such employer"));
         var events = ToRules(file.Events ?? [], errors);
         return errors.Count > 0 ? null : new CommsSettings(speakers, contacts, events);
     }
 
-    private static Dictionary<string, CommsSpeaker> ToSpeakers(string kind, Dictionary<string, SpeakerDto?>? speakers, List<string> errors)
+    private static Dictionary<string, CommsSpeaker> ToSpeakers(string kind, Dictionary<string, SpeakerDto?>? speakers, IReadOnlyList<string> placeholders,
+        List<string> errors)
     {
         var result = new Dictionary<string, CommsSpeaker>();
         foreach (var (id, dto) in speakers ?? [])
@@ -64,7 +65,7 @@ internal static class CommsSettingsFile
             var speaker = new CommsSpeaker(dto?.Name ?? "", dto?.Color ?? "");
             if (string.IsNullOrWhiteSpace(speaker.Name))
                 errors.Add($"{kind} '{id}': the name is missing");
-            errors.AddRange(BriefingText.Problems(speaker.Name, CommsText.Placeholders).Select(p => $"{kind} '{id}': {p}"));
+            errors.AddRange(BriefingText.Problems(speaker.Name, placeholders).Select(p => $"{kind} '{id}': {p}"));
             if (!Color.IsMatch(speaker.Color))
                 errors.Add($"{kind} '{id}': the color must be #RRGGBB");
             result[id] = speaker;
@@ -128,10 +129,11 @@ internal static class CommsSettingsFile
         public double? Distance { get; set; }
         public double? Below { get; set; }
         public double? Seconds { get; set; }
+        public double? ApartSeconds { get; set; }
 
         public IReadOnlyDictionary<string, double?> Thresholds() => new Dictionary<string, double?>
         {
-            ["afterSeconds"] = AfterSeconds, ["distance"] = Distance, ["below"] = Below, ["seconds"] = Seconds
+            ["afterSeconds"] = AfterSeconds, ["distance"] = Distance, ["below"] = Below, ["seconds"] = Seconds, ["apartSeconds"] = ApartSeconds
         };
     }
 }

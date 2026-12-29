@@ -188,8 +188,8 @@ internal sealed class ContractRun : MonoBehaviour
 
     /// <summary>
     ///     Concludes the running contract's mission as its end screen shows: its ending, bonus objectives, kills and the
-    ///     units' outcome are final, and the contract settles with them when the mission is left. Returns them, or null
-    ///     when no contract mission is being played.
+    ///     units' outcome are final and saved, and the contract settles with them when the mission is left, or on the next
+    ///     start if the game is closed before. Returns them, or null when no contract mission is being played.
     /// </summary>
     public static ConcludedRun? Conclude()
     {
@@ -205,6 +205,15 @@ internal sealed class ContractRun : MonoBehaviour
             run.Tracker.ExitReason);
         _logger.Info($"Contract '{run.Contract.Name}' concluded: {run.Concluded.Report.Ending}, {run.Concluded.Report.BonusObjectivesCompleted} bonus " +
                      $"objective(s), {run.Concluded.Report.RestPieces} piece(s) beyond the share, {run.Kills.Count} kill(s){(run.MainUnitDestroyed ? ", main unit destroyed" : "")}");
+        try
+        {
+            OutfitContracts.Conclude(run.Concluded.Report, run.Concluded.Outcome);
+        }
+        catch (Exception e)
+        {
+            _logger.Error($"Could not keep how the mission of contract '{run.Contract.Name}' ended; closing the game before leaving it abandons the contract", e);
+        }
+
         return run.Concluded;
     }
 

@@ -22,6 +22,9 @@ internal sealed class MenuStyle
     /// <summary>Errors and losses.</summary>
     public static readonly Color ErrorColor = new(1f, 0.45f, 0.4f);
 
+    /// <summary>What can't be pressed or picked.</summary>
+    public static readonly Color DisabledColor = new(0.4f, 0.4f, 0.4f);
+
     private const int NoticeFontSize = 20;
     private const int HudFontSize = 16;
     private const string RegularFontAsset = "8bitOperatorPlus-Regular SDF";
@@ -47,7 +50,11 @@ internal sealed class MenuStyle
         };
         HudValue = new GUIStyle(HudText) { alignment = TextAnchor.MiddleRight };
         HudName = new GUIStyle(HudText) { font = bold, fontSize = HudFontSize + 2 };
+        WheelOrder = new GUIStyle(HudText) { font = bold, fontSize = HudFontSize - 1, alignment = TextAnchor.MiddleCenter };
+        WheelStance = new GUIStyle(HudText) { fontSize = HudFontSize - 2, alignment = TextAnchor.MiddleCenter };
+        HudTitle = new GUIStyle(HudText) { alignment = TextAnchor.MiddleCenter };
         HudButton = new GUIStyle(HudText) { font = bold, alignment = TextAnchor.MiddleCenter };
+        HudCaption = new GUIStyle(HudName) { alignment = TextAnchor.MiddleCenter };
         HudClock = new GUIStyle(HudName) { fontSize = HudFontSize + 6 };
     }
 
@@ -66,8 +73,20 @@ internal sealed class MenuStyle
     /// <summary>A unit's or contract's name in the docked HUD.</summary>
     public GUIStyle HudName { get; }
 
+    /// <summary>The label of an order on the order wheel.</summary>
+    public GUIStyle WheelOrder { get; }
+
+    /// <summary>The label of a stance on the order wheel.</summary>
+    public GUIStyle WheelStance { get; }
+
+    /// <summary>The centred title of a section of the tac map's legend.</summary>
+    public GUIStyle HudTitle { get; }
+
     /// <summary>The centred label of a docked HUD button.</summary>
     public GUIStyle HudButton { get; }
+
+    /// <summary>A unit's name centred under a part of the HUD.</summary>
+    public GUIStyle HudCaption { get; }
 
     /// <summary>The contract's time left in the docked HUD.</summary>
     public GUIStyle HudClock { get; }

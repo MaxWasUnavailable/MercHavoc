@@ -5,6 +5,8 @@ using System.Linq;
 using System.Text;
 using AI.Units;
 using MercHavoc.Common.Commands;
+using MercHavoc.Common.Orders;
+using MercHavoc.Common.Piloting;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using Pathfinding;
@@ -28,7 +30,7 @@ internal sealed class PathBench : MonoBehaviour
     public const string Usage =
         "drive <chassis> <n> <legs> <seed> [speed] | route <chassis> <n> <x1> <y1> <x2> <y2> <legs> [speed] | " +
         "escort <chassis> <n> <path> <rounds> [speed] | follow <chassis>[+<chassis>...] <n> <legs> <seed> [stop:<s>] [walk:<speed>] [foe:<x>,<y>[+<x>,<y>...]] [hurt:<part>] [order:<order>] | " +
-        "followroute <chassis>[+<chassis>...] <n> <x1> <y1> <x2> <y2> ... [stop:<s>] [walk:<speed>] [foe:<x>,<y>[+<x>,<y>...]] [hurt:<part>] [order:<order>] | trace | " +
+        "followroute <chassis>[+<chassis>...] <n> <x1> <y1> <x2> <y2> ... [stop:<s>] [walk:<speed>] [foe:<x>,<y>[+<x>,<y>...]] [hurt:<part>] [order:<order>] [take:<shape>] [piloting:<level>] | trace | " +
         "pin <chassis> <x> <y> <degrees> <gx> <gy> [back] [speed] [held] | " + FightBench.Usage + " | room <x> <y> | clear | report | stop";
 
     private const float ClearInterval = 2f;
@@ -46,6 +48,10 @@ internal sealed class PathBench : MonoBehaviour
     private const float NearVehicle = 8.5f;
     private const float PinSettle = 0.25f;
     private const float WallSearch = 30f;
+
+    // How far beyond the player's stop the squad takes a position.
+    private const float TakeAhead = 15f;
+
     private const int ObstacleLayers = (1 << 0) | (1 << 1) | (1 << 15) | (1 << 21);
     private const int MaxContacts = 16;
     private const float TrailInterval = 0.25f;
@@ -83,6 +89,7 @@ internal sealed class PathBench : MonoBehaviour
     private bool _done;
     private float _stopTime = PlayerStop;
     private float? _playerWalk;
+    private PositionShape? _take;
     private readonly List<AiVehicle> _foes = [];
     private float? _hurt;
     private FollowTrace? _trace;
@@ -123,6 +130,8 @@ internal sealed class PathBench : MonoBehaviour
         var order = AiOrder.Follow;
         if (Option(args, "order:") is { } given && !Enum.TryParse(given, true, out order))
             throw new CommandException($"No order '{given}'");
+        PositionShape? take = Option(args, "take:") is { } named ? Enum.TryParse<PositionShape>(named, true, out var shape) ? shape : throw new CommandException($"No shape '{named}'") : null;
+        PilotingLevel? piloting = Option(args, "piloting:") is { } level ? (PilotingLevel)Int(level) : null;
         args = args.Where(arg => !arg.Contains(':')).ToList();
         if (args.Count < 5)
             throw new CommandException($"Usage: pathing bench {Usage}");
@@ -145,7 +154,7 @@ internal sealed class PathBench : MonoBehaviour
                 return $"Driving {chassis} on escort path {args[3]} of {points.Length} points";
             }
             case "follow":
-                Create().StartFollow(chassis, Int(args[2]), Int(args[3]), Int(args[4]), null, stop, walk, foes, hurt, order);
+                Create().StartFollow(chassis, Int(args[2]), Int(args[3]), Int(args[4]), null, stop, walk, foes, hurt, order, take);
                 return $"{chassis} following the player";
             case "pin" when args.Count >= 7:
             {
@@ -161,7 +170,9 @@ internal sealed class PathBench : MonoBehaviour
                 var points = new Vector2[(args.Count - 3) / 2];
                 for (var i = 0; i < points.Length; i++)
                     points[i] = new Vector2(Float(args[3 + 2 * i]), Float(args[4 + 2 * i]));
-                Create().StartFollow(chassis, Int(args[2]), points.Length - 1, 0, points, stop, walk, foes, hurt, order);
+                Create().StartFollow(chassis, Int(args[2]), points.Length - 1, 0, points, stop, walk, foes, hurt, order, take);
+                foreach (var runner in _instance!._runners)
+                    runner.Vehicle.Piloting = piloting;
                 return $"{chassis} following the player on a route of {points.Length} points";
             }
         }
@@ -276,8 +287,8 @@ internal sealed class PathBench : MonoBehaviour
     // With a route, the player starts at its first point and stops at each of the others in turn. The members take the
     // chassis in turn. With a walking speed the player drives no faster. With foes, invulnerable ones hold those points and the
     // player aims at the nearest; they do no harm, or with a part to hurt by deal that part of their damage to the members, whose
-    // loss is counted and healed at once.
-    private void StartFollow(string chassis, int count, int legs, int seed, Vector2[]? route, float stop, float? walk, Vector2[] foes, float? hurt, AiOrder order)
+    // loss is counted and healed at once. With a shape to take, the members take a position in it beyond each of the player's stops.
+    private void StartFollow(string chassis, int count, int legs, int seed, Vector2[]? route, float stop, float? walk, Vector2[] foes, float? hurt, AiOrder order, PositionShape? take)
     {
         _mode = route == null ? $"follow {chassis}" : $"followroute {chassis}";
         _random = new Random(seed);
@@ -295,6 +306,7 @@ internal sealed class PathBench : MonoBehaviour
         _playerNavigator = new AiNavigator(1f, 0.6f, turnsInPlace: true);
         _stopTime = stop;
         _playerWalk = walk;
+        _take = take;
         var names = chassis.Split('+');
         for (var i = 0; i < count; i++)
         {
@@ -495,7 +507,8 @@ internal sealed class PathBench : MonoBehaviour
             runner.RejoinFrom = 0f;
         }
 
-        if (vehicle.Velocity.magnitude < StoppedSpeed && !vehicle.IsBackingOff && !vehicle.IsSettled && !vehicle.IsGoalHeld && lag > Rejoined)
+        if (vehicle.Velocity.magnitude < StoppedSpeed && !vehicle.IsBackingOff && !vehicle.IsSettled && !vehicle.IsGoalHeld && !(vehicle.HeldPosition != null && vehicle.IsArrived) &&
+            lag > Rejoined)
         {
             runner.StoppedFar += Time.deltaTime;
             runner.Standing += Time.deltaTime;
@@ -581,7 +594,7 @@ internal sealed class PathBench : MonoBehaviour
 
         runner.Goal!.position = target.Value;
         runner.LegStart = Time.time;
-        var top = Mathf.Max(runner.Vehicle.TopSpeed * Mathf.Min(runner.Vehicle.Behaviour.Tuning.Speed, 1f), 2f);
+        var top = Mathf.Max(runner.Vehicle.TopSpeed * Mathf.Min(runner.Vehicle.Tuning.Speed, 1f), 2f);
         runner.LegLimit = 15f + 2.5f * length / top;
         runner.PathTotal += length;
         runner.Active = true;
@@ -653,6 +666,14 @@ internal sealed class PathBench : MonoBehaviour
     }
 
     // Drives the player from stop to stop; a stop lasts the run's stop time (PlayerStop seconds unless given), and the player skips a leg it is stuck on.
+    // Has the squad take a position beyond the player's next stop, facing on, as the player sets off for it.
+    private void TakePosition(Vector2 stop, Vector2 way, PositionShape shape)
+    {
+        var order = UnitOrder.TakePosition(AiSquads.Numeric(stop + way.normalized * TakeAhead), AiSquads.Numeric(way), shape);
+        foreach (var runner in _runners.Where(r => r.Vehicle != null && !r.Vehicle.IsDestroyed))
+            runner.Vehicle.Command(order);
+    }
+
     private void PlayerUpdate()
     {
         var p = _player!.position;
@@ -686,6 +707,8 @@ internal sealed class PathBench : MonoBehaviour
 
             _playerTarget = target.Value;
             _playerLeg++;
+            if (_take is { } shape && target.Value != p)
+                TakePosition(target.Value, target.Value - p, shape);
             _playerLegStart = Time.time;
             _playerAnchor = p;
             _playerAnchorTime = Time.time;

@@ -1,4 +1,5 @@
 using System;
+using MercHavoc.Core.Pilots;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -6,11 +7,11 @@ using UnityEngine.UI;
 namespace MercHavoc.Plugin.UI.Native.Deployment;
 
 /// <summary>
-///     The pointer on a squad selection card, a roster unit or a slot: a unit that can be dragged follows the pointer as a
-///     faded copy of its picture, its <see cref="HoverCard" /> hidden. Released over a slot (a card of this kind with a
-///     <see cref="Slot" />), the drop goes to the screen; released anywhere else, the drag is cancelled. It sits on the
-///     card's root, above the card's button, so once a drag begins the button's click is cancelled. A copy of the picture
-///     takes no raycasts, so the slot under the pointer receives the release.
+///     The pointer on a squad selection card, a roster unit, a slot's unit or seat, or a pilot in the list: a unit or pilot
+///     that can be dragged follows the pointer as a faded copy of its picture, its <see cref="HoverCard" /> hidden. Released over a slot (a card of this kind with a
+///     <see cref="Slot" />), the drop goes to the screen; released anywhere else, the drag is cancelled. Once a drag begins
+///     the card's button isn't clicked, wherever the pointer is let go. A copy of the picture takes no raycasts, so the
+///     slot under the pointer receives the release.
 /// </summary>
 internal sealed class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
@@ -20,13 +21,13 @@ internal sealed class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler,
     private SquadSelectionScreen _screen = null!;
     private RectTransform? _ghost;
 
-    /// <summary>The slot this card is, or null for a roster card.</summary>
+    /// <summary>The slot this card belongs to, or null for a roster unit and a pilot in the list.</summary>
     public int? Slot { get; private set; }
 
     /// <summary>What this card drags, or null when it can't be dragged (an empty slot, a unit that can't deploy).</summary>
     public DragSource? Source { get; private set; }
 
-    /// <summary>The unit on this card, or null for an empty slot.</summary>
+    /// <summary>The unit on this card, or null for an empty slot, a seat and a pilot.</summary>
     public int? UnitId { get; private set; }
 
     /// <summary>Makes <paramref name="card" /> a squad selection card of <paramref name="screen" />.</summary>
@@ -48,6 +49,8 @@ internal sealed class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler,
             return;
         }
 
+        // A seat and a pilot's row are buttons themselves, so letting go over them would also click them.
+        eventData.eligibleForClick = false;
         HoverCard.Hide();
         _ghost = Ghost();
         Follow(eventData);
@@ -79,6 +82,17 @@ internal sealed class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler,
         ghost.SetAsLastSibling();
         ghost.sizeDelta = new Vector2(GhostSize, GhostSize);
         ghost.pivot = new Vector2(0.5f, 0.5f);
+        var face = GetComponentInChildren<PilotPicture>();
+        if (face != null)
+        {
+            ghost.sizeDelta = new Vector2(GhostSize * PilotFace.Width / PilotFace.Height, GhostSize);
+            var lines = ghost.gameObject.AddComponent<RawImage>();
+            lines.texture = face.Lines;
+            lines.color = new Color(1f, 1f, 1f, GhostAlpha);
+            lines.raycastTarget = false;
+            return ghost;
+        }
+
         var image = ghost.gameObject.AddComponent<Image>();
         var preview = Array.Find(GetComponentsInChildren<Image>(), i => i.sprite != null && i.preserveAspect);
         image.sprite = preview == null ? null : preview.sprite;

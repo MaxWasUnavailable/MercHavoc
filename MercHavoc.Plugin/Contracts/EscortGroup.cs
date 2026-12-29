@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Allies;
 using MercHavoc.Common.Driving;
+using MercHavoc.Common.Orders;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
 using MercHavoc.Core.Contracts;
@@ -343,6 +344,7 @@ internal sealed class EscortGroup : MonoBehaviour
         loadout.name = $"MercHavoc escorted {name}";
         var vehicle = AiVehicles.Spawn(loadout, AiVehicles.FreeSpotNear(at, GroundSpots.Walkable), UnitSide.Player, leader,
             $"MercHavoc escorted {name}", behaviour);
+        vehicle.TakesStance = false;
         StartDamaged(vehicle);
         var unit = new Escortee(name, vehicle);
         _units.Add(unit);

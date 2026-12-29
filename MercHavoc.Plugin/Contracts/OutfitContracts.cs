@@ -6,6 +6,7 @@ using MercHavoc.Common.Logging;
 using MercHavoc.Plugin.Scenarios;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
+using MercHavoc.Core.Economy;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
@@ -27,11 +28,13 @@ namespace MercHavoc.Plugin.Contracts;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A settlement is written to the contracts document first and then applied to the company: its debrief
+///         How a mission ended is written to the contracts document before its end screen shows it (<see cref="Conclude" />).
+///         A settlement is written there too and then applied to the company: its debrief
 ///         (<see cref="OutfitDebrief.Resolve" />), then the ledger entry referencing the contract
 ///         (<see cref="ContractBook.ApplyLastTo" />). Whenever the contracts are used, and when the main game menu loads,
-///         they are reconciled with the company: a settled contract the company lacks is applied without a debrief, and a contract still accepted with no mission running (the game closed during its mission, or its
-///         settlement failed) is settled as abandoned.
+///         they are reconciled with the company: a settled contract the company lacks is applied, and a contract still
+///         accepted with no mission running is settled by how its mission ended, or as abandoned if the game was closed
+///         during it.
 ///     </para>
 ///     <para>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</para>
 /// </remarks>
@@ -94,14 +97,13 @@ internal static class OutfitContracts
         {
             if (book.Accepted != null)
             {
-                _logger.Warn($"Contract '{book.Accepted.Name}' is accepted but no mission is running; settling it as abandoned");
-                Settle(new MissionReport(ContractEnding.Withdrawn, 0), MissionOutcome.Unknown);
+                _logger.Warn($"Contract '{book.Accepted.Name}' is accepted but no mission is running; settling it as {(book.Concluded == null ? "abandoned" : "its mission concluded")}");
+                Settle(book, company, upkeep);
             }
-            else if (book.ApplyLastTo(company, upkeep) is { } days)
+            else if (book.History.LastOrDefault() is { } last && !company.Ledger.HasReference(last.ContractId))
             {
-                _logger.Warn($"Applied settled contract '{book.History[book.History.Count - 1].Name}' to the company, which lacked it");
-                LogDays(days);
-                ActiveOutfit.Save();
+                _logger.Warn($"Applying settled contract '{last.Name}' to the company, which lacks it");
+                Apply(book, last, company, upkeep);
             }
         }
         finally
@@ -181,9 +183,9 @@ internal static class OutfitContracts
     ///     Replaces the board's contract at <paramref name="index" /> with one generated from the template
     ///     <paramref name="templateId" />, of any difficulty of its range, with the pay and stakes of the outfit's reputation
     ///     and, where it fits, the twist <paramref name="twistId" /> (null for none), whatever the outfit's squad limit, for
-    ///     testing; returns it.
+    ///     testing; returns it. The same <paramref name="seedGiven" /> gives the same contract to outfits alike; without one it is drawn.
     /// </summary>
-    public static Contract Repost(int index, string templateId, string? twistId = null)
+    public static Contract Repost(int index, string templateId, string? twistId = null, long? seedGiven = null)
     {
         var board = Board();
         if (index < 0 || index >= board.Count)
@@ -198,7 +200,7 @@ internal static class OutfitContracts
             : ContractRules.Twists?.Twist(twistId) ?? throw new InvalidOperationException($"There is no twist '{twistId}'.");
 
         var book = Book();
-        var seed = DateTime.UtcNow.Ticks;
+        var seed = seedGiven ?? DateTime.UtcNow.Ticks;
         ContractGenerator generator;
         try
         {
@@ -260,7 +262,7 @@ internal static class OutfitContracts
     /// <summary>
     ///     Accepts the board's contract <paramref name="contractId" /> and loads its mission with the squad in
     ///     <paramref name="slots" />: the main unit is swapped into the active loadout, its squadmates deploy beside it,
-    ///     and the squad is kept as the last deployed one. Everything is checked before anything changes: the contract,
+    ///     and the squad is remembered (<see cref="OutfitSquad" />). Everything is checked before anything changes: the contract,
     ///     the slots (<see cref="SquadSlots.Check" />: their number, the main unit, every unit able to deploy) and the
     ///     active loadout, which must hold no pending refit (<see cref="UnitBay.PendingRefusal" />). A refusal after the
     ///     swap (a backstop) swaps the previous unit back in.
@@ -309,7 +311,7 @@ internal static class OutfitContracts
 
         try
         {
-            OutfitSquad.Record(squad);
+            OutfitSquad.Remember(OutfitSquad.Remembered.AfterDeploying(squad, slots.Count, ActiveOutfit.Company!));
         }
         catch (Exception e)
         {
@@ -355,26 +357,47 @@ internal static class OutfitContracts
     }
 
     /// <summary>
-    ///     Settles the accepted contract by its mission's report: writes the contracts, then resolves the debrief from the
-    ///     mission's <paramref name="outcome" /> into the company, applies the settlement to it and saves it.
+    ///     Keeps how the accepted contract's mission ended, and the company with the damage its units took, so the contract
+    ///     settles the same way if the game is closed before the mission is left.
     /// </summary>
+    internal static void Conclude(MissionReport report, MissionOutcome outcome)
+    {
+        var book = Load(ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played."));
+        book.Conclude(report, outcome);
+        ActiveOutfit.Save();
+        Save(book);
+    }
+
+    /// <summary>Settles the accepted contract by its mission's <paramref name="report" /> and <paramref name="outcome" />.</summary>
     internal static void Settle(MissionReport report, MissionOutcome outcome)
     {
         var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
         var book = Load(company);
         var upkeep = EconomyRates.Upkeep ?? throw new InvalidOperationException("The economy rates are unavailable; see the log.");
+        book.Conclude(report, outcome);
+        Settle(book, company, upkeep);
+    }
 
-        var record = book.Settle(report, company.Date);
+    // Settles the accepted contract by how its mission concluded: writes the contracts, then applies it to the company.
+    private static void Settle(ContractBook book, Company company, UpkeepRates upkeep)
+    {
+        var record = book.SettleConcluded(company.Date);
         Save(book);
         _logger.Info($"Settled contract '{record.Name}': {record.Ending}, {record.Pay} Scrip, " +
                      $"standing with {record.EmployerName} {record.StandingChange:+0;-0;0}, notoriety {record.NotorietyChange:+0;-0;0}" +
                      (record.Opposition is { } opposition ? $", standing with {opposition.Name} {opposition.Change:+0;-0;0}" : ""));
+        Apply(book, record, company, upkeep);
+    }
 
+    // Resolves the debrief of the contract settled last into the company, books the contract there and saves the company,
+    // unless it has the contract already.
+    private static void Apply(ContractBook book, ContractRecord record, Company company, UpkeepRates upkeep)
+    {
         if (!company.Ledger.HasReference(record.ContractId))
         {
             try
             {
-                OutfitDebrief.Resolve(company, record, outcome);
+                OutfitDebrief.Resolve(company, record, book.OutcomeOf(record));
             }
             catch (Exception e)
             {

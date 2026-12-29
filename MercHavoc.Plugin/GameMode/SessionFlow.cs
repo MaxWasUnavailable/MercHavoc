@@ -76,8 +76,9 @@ internal static class SessionFlow
         var seed = DateTime.UtcNow.Ticks;
         settings ??= OutfitSettingsContent.Catalog.Defaults();
         OutfitSettingsContent.Catalog.Complete(settings);
-        var slot = _store.Create(outfitName!, scenario.Id, StartingScenarios.FoundingDocuments(scenario, seed, settings));
-        var founded = new FoundedOutfit(slot, scenario, scenario.Roll(seed));
+        var company = StartingScenarios.Found(scenario, seed, settings);
+        var slot = _store.Create(outfitName!, scenario.Id, new Dictionary<string, object> { [CompanyDocument.FileName] = CompanyDocument.From(company) });
+        var founded = new FoundedOutfit(slot, scenario, scenario.Roll(seed), company);
 
         var drawn = scenario.HasPicks ? $"; its picks drew {string.Join(", ", founded.Picks)}" : "";
         var chosen = string.Join(", ", settings.Values.Select(value => $"{value.Key}={value.Value}"));
@@ -322,15 +323,15 @@ internal static class SessionFlow
     }
 }
 
-/// <summary>An outfit just founded: its slot, its starting scenario and its start as drawn.</summary>
-internal sealed class FoundedOutfit(Slot slot, StartingScenario scenario, ScenarioRoll roll)
+/// <summary>An outfit just founded: its slot, its starting scenario and its start as drawn, with its company's pilots.</summary>
+internal sealed class FoundedOutfit(Slot slot, StartingScenario scenario, ScenarioRoll roll, Company company)
 {
     public Slot Slot { get; } = slot;
 
     public StartingScenario Scenario { get; } = scenario;
 
     /// <summary>The outfit's start as drawn, with what the picks drew.</summary>
-    public ScenarioStart Start { get; } = ScenarioStart.Drawn(roll);
+    public ScenarioStart Start { get; } = ScenarioStart.Drawn(roll, company.Pilots.Pilots);
 
     /// <summary>What the picks drew, one line per unit, item or damaged section; empty for a scenario without picks.</summary>
     public IReadOnlyList<string> Picks { get; } = StartingScenarios.DescribePicks(roll);

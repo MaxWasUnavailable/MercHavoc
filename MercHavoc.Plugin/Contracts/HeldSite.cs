@@ -48,6 +48,9 @@ internal sealed class HeldSite
     /// <summary>Where it is.</summary>
     public Vector2 Position => _site.transform.position;
 
+    /// <summary>How far it reaches from there.</summary>
+    public float Reach => HullReach.Of(_site, Position, GroundSpots.Blocking);
+
     /// <summary>Its health at full; 0 without any.</summary>
     public float FullHealth => _core != null ? _core._maxHealth : _health != null ? _health._maxHealth : 0f;
 

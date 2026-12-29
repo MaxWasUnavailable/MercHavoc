@@ -99,10 +99,13 @@ public sealed record StockRules(
         GradeBands.TryGetValue(kind == ListingKind.Piece ? ListingKind.Unit : kind, out var bands) ? 1 + bands.Count(band => price > band) : 1;
 
     /// <summary>The weights of grades 1 to 4 at the contract ceiling <paramref name="ceiling" />, or at the nearest ceiling with a row.</summary>
-    public IReadOnlyList<int> GradeWeightsAt(int ceiling) =>
-        GradeWeights.TryGetValue(ceiling, out var row)
+    public IReadOnlyList<int> GradeWeightsAt(int ceiling) => RowAt(GradeWeights, ceiling);
+
+    /// <summary>The row of <paramref name="rows" /> at the contract ceiling <paramref name="ceiling" />, or at the nearest ceiling with one.</summary>
+    internal static IReadOnlyList<int> RowAt(IReadOnlyDictionary<int, IReadOnlyList<int>> rows, int ceiling) =>
+        rows.TryGetValue(ceiling, out var row)
             ? row
-            : GradeWeights.OrderBy(entry => Math.Abs(entry.Key - ceiling)).ThenBy(entry => entry.Key).First().Value;
+            : rows.OrderBy(entry => Math.Abs(entry.Key - ceiling)).ThenBy(entry => entry.Key).First().Value;
 
     /// <summary>The quantity of an offer of <paramref name="kind" /> and <paramref name="grade" />.</summary>
     public QuantityRange Quantity(ListingKind kind, int grade) => kind switch
