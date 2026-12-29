@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Squadmates can be told to take a position in an arc, line, wedge or column, facing the way you drag.
 - Squadmates can be told to flank an enemy, attacking it from the side.
 - Squadmates can be told to focus their fire on one enemy.
-- Squadmates can be told to guard an escorted unit or a site.- Orders can be given on the tac map: hold F or the right mouse button on a spot. Time slows while the map is open and there is someone to order.
+- Squadmates can be told to guard an escorted unit or a site.
+- Orders can be given on the tac map: hold F or the right mouse button on a spot. Time slows while the map is open and there is someone to order.
 - The tac map shows your squadmates, where each is going and the way there.
 - The tac map shows the enemies your squad has seen. One out of sight is dimmer, at the place it was last seen.
 - The Hub has a Base page, where the sections of the outfit's base are upgraded for Scrip and days of work.
