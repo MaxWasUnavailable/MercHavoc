@@ -17,6 +17,7 @@ public class BoardOfferTests
         offer.Days.Should().Be(6);
         offer.DoneOn(new CalendarDate(14)).Should().Be(new CalendarDate(20));
         offer.PayPerDay.Should().Be(2700);
+        (offer with { TravelDays = 0, Travelled = 2 }).Should().BeEquivalentTo(new { Days = 4, PayPerDay = 2700 }, "the days on the way count as well");
     }
 
     [TestCase(OfferOrder.Pay, "b,d,a,c")]

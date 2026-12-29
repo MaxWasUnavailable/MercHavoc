@@ -15,6 +15,7 @@ internal sealed class WalkerMark
     private const float NameWidth = 220f;
     private const float NameHeight = 24f;
     private const float NameSize = 17f;
+    private const float NamePadding = 6f;
 
     // How far its feet stand below the point it is at.
     private const float Feet = 12f;
@@ -25,6 +26,7 @@ internal sealed class WalkerMark
 
     private readonly RectTransform _root;
     private readonly TMP_Text _name;
+    private readonly RectTransform _plate;
 
     /// <summary>Adds the walker to <paramref name="parent" />, whose bottom-left corner is the map's origin.</summary>
     public WalkerMark(Transform parent)
@@ -41,6 +43,10 @@ internal sealed class WalkerMark
         Picture(_mask, Ground);
         Picture(_lines, Color.white);
 
+        _plate = NativeWidgets.Fill(_root, "MercHavoc.Plate", Ground);
+        _plate.anchorMin = _plate.anchorMax = new Vector2(0.5f, 0f);
+        _plate.pivot = new Vector2(0.5f, 1f);
+        _plate.anchoredPosition = Vector2.zero;
         _name = NativeWidgets.Label(_root, "", NativeWidgets.SelectedColor);
         _name.fontSize = NameSize;
         // An outfit's name as typed.
@@ -62,7 +68,7 @@ internal sealed class WalkerMark
         get
         {
             var at = _root.anchoredPosition;
-            var half = Mathf.Max(Width, Mathf.Min(_name.preferredWidth, NameWidth)) / 2f;
+            var half = Mathf.Max(Width, _plate.sizeDelta.x) / 2f;
             return new MapArea(new MapPoint(at.x - half, at.y - NameHeight), new MapPoint(at.x + half, at.y + Height));
         }
     }
@@ -70,7 +76,11 @@ internal sealed class WalkerMark
     /// <summary>The outfit's name.</summary>
     public string Name
     {
-        set => _name.text = value;
+        set
+        {
+            _name.text = value;
+            _plate.sizeDelta = new Vector2(Mathf.Min(_name.preferredWidth + 2f * NamePadding, NameWidth), NameHeight);
+        }
     }
 
     /// <summary>Puts it at <paramref name="point" />.</summary>

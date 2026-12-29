@@ -68,10 +68,10 @@ internal static class DeployCommand
             case "confirm":
                 var contract = selection.Contract;
                 selection.Deploy();
-                return $"Accepted contract '{contract.Name}'; loading {contract.Map}";
+                return $"Launched contract '{contract.Name}'; loading {contract.Map}";
             case "cancel":
                 selection.Cancel();
-                return $"Cancelled; contract '{selection.Contract.Name}' stays on the board";
+                return $"Cancelled; contract '{selection.Contract.Name}' waits";
             default:
                 if (args.Skip(1).All(a => int.TryParse(a.TrimStart('#'), out _)))
                 {

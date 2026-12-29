@@ -41,6 +41,7 @@ internal sealed class ContractMapView : MonoBehaviour
     private static readonly Vector3[] Corners = new Vector3[4];
 
     private readonly List<OfferPin> _pins = [];
+    private readonly List<GameObject> _days = [];
     private readonly Dictionary<string, SectorLabel> _labels = new();
     private LocationNote _template = null!;
     private UiEscapeMenuManager? _escapeMenu;
@@ -227,6 +228,12 @@ internal sealed class ContractMapView : MonoBehaviour
         _travelling = refusal == null && stop == TravelStop.None;
         ShowTrip();
         ShowAction();
+        if (!_travelling)
+        {
+            PlacePins();
+            ShowWay(_pins.FirstOrDefault(p => p.Contract.Id == SelectedId));
+        }
+
         if (refusal != null)
             _list!.Notice = refusal;
         else if (stop == TravelStop.JobDone)
@@ -252,7 +259,7 @@ internal sealed class ContractMapView : MonoBehaviour
         ShowStates(OutfitWorld.World);
         var today = ActiveOutfit.Company!.Date;
         foreach (var row in _list.Rows)
-            row.Update(new BoardOffer(row.Offer.Contract, OutfitWorld.DaysTo(row.Offer.Contract)), StatusOf(row.Offer.Contract), today);
+            row.Update(OfferOf(row.Offer.Contract), StatusOf(row.Offer.Contract), today);
         _list.ShowNews();
         ShowTrip();
         ShowAction();
@@ -265,6 +272,9 @@ internal sealed class ContractMapView : MonoBehaviour
         var board = OutfitContracts.Board();
         return OutfitContracts.Book().Accepted is { } accepted ? [accepted, .. board] : board;
     }
+
+    private static BoardOffer OfferOf(Contract contract) => new(contract, OutfitWorld.DaysTo(contract),
+        OutfitWorld.Journey is { } journey && journey.ContractId == contract.Id ? journey.Travelled(ActiveOutfit.Company!.Date) : 0);
 
     private static string? StatusOf(Contract contract) =>
         OutfitContracts.Book().Accepted?.Id != contract.Id ? null : OutfitWorld.DaysTo(contract) == 0 ? "Arrived" : "Under Way";
@@ -302,7 +312,7 @@ internal sealed class ContractMapView : MonoBehaviour
         _walker!.Name = ActiveOutfit.Name ?? "";
         ShowTrip();
         ShowPins(world, board);
-        _list!.Fill(board.Select(c => new BoardOffer(c, OutfitWorld.DaysTo(c))).ToList(), StatusOf, Toggle);
+        _list!.Fill(board.Select(OfferOf).ToList(), StatusOf, Toggle);
         Select(SelectedId ?? OutfitWorld.Journey?.ContractId);
         _list.Notice = refusal ?? Notices.Take() ?? "";
     }
@@ -323,8 +333,8 @@ internal sealed class ContractMapView : MonoBehaviour
         _key = SectorKey.Create(transform, world, states);
     }
 
-    // The walker where the outfit is, and on a trip the way behind and ahead of it. The one ahead is drawn from its end, so
-    // its dashes stay in place.
+    // The walker where the outfit is, and on a trip the way behind and ahead of it and the marks of the days ahead. The way
+    // ahead is drawn from its end, so its dashes stay in place.
     private void ShowTrip()
     {
         if (OutfitWorld.Journey is not { } journey)
@@ -339,6 +349,8 @@ internal sealed class ContractMapView : MonoBehaviour
         _behind.Show(behind);
         _way.Show(ahead.Reverse().ToList());
         _walker!.Place(journey.Way.At(days));
+        for (var i = 0; i < _days.Count; i++)
+            _days[i].SetActive(i + 1 > days);
     }
 
     // What stays for as long as the menu is open, from the lowest to the highest.
@@ -366,6 +378,12 @@ internal sealed class ContractMapView : MonoBehaviour
                 _pins.Add(new OfferPin(_template, _pinLayer, contract, place.At, () => Toggle(contract.Id)));
         }
 
+        PlacePins();
+    }
+
+    // Puts the pins' boxes beside their places, clear of the labels and the walker.
+    private void PlacePins()
+    {
         var boxes = ContractMap.Pins(_pins.Select(p => p.At).ToList(), _pins.Select(p => (double)p.Width).ToList(), OfferPin.Height,
             LabelAreas().Append(_walker!.Box).ToList(), Bounds());
         for (var i = 0; i < _pins.Count; i++)
@@ -377,6 +395,7 @@ internal sealed class ContractMapView : MonoBehaviour
     private void ShowWay(OfferPin? pin)
     {
         NativeWidgets.Discard(_dayLayer);
+        _days.Clear();
         var world = OutfitWorld.World;
         var from = OutfitWorld.Sector;
         var target = pin?.At ?? OutfitWorld.Journey?.Site.At ?? from.Stand;
@@ -386,7 +405,6 @@ internal sealed class ContractMapView : MonoBehaviour
         if (OutfitWorld.Journey is { } journey)
         {
             (way, set) = (journey.Way, journey.Departed);
-            ShowTrip();
         }
         else if (pin != null && world.SectorOf(pin.Contract.Map, pin.Contract.Layout) is { } to)
         {
@@ -404,6 +422,7 @@ internal sealed class ContractMapView : MonoBehaviour
             taken.Add(pin.Box);
         for (var i = 0; i < way.Marks.Count; i++)
             taken.Add(DayMark(way.Marks[i], set.AddDays(i + 1), i == way.Marks.Count - 1, taken));
+        ShowTrip();
     }
 
     private MapArea DayMark(MapPoint at, CalendarDate day, bool end, IReadOnlyList<MapArea> taken)
@@ -413,6 +432,7 @@ internal sealed class ContractMapView : MonoBehaviour
             box.Frame.color = NativeWidgets.SelectedColor;
         box.Text.fontSize = DayMarkFont;
         box.LetPointerThrough();
+        _days.Add(box.Rect.gameObject);
         var size = new Vector2(Mathf.Ceil(box.Text.preferredWidth) + 2f * DayMarkPadding, DayMarkHeight);
         var area = ContractMap.Day(at, end, size.x, size.y, taken, Bounds());
         box.Place(Vector2.zero, new Vector2((float)area.Center.X, (float)area.Center.Y), size);

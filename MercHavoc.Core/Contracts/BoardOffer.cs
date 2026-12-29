@@ -8,15 +8,16 @@ namespace MercHavoc.Core.Contracts;
 /// <summary>A contract on the board as seen from where the outfit stands.</summary>
 /// <param name="Contract">The contract.</param>
 /// <param name="TravelDays">The days to the sector it is played in; 0 within the outfit's own.</param>
-public sealed record BoardOffer(Contract Contract, int TravelDays)
+/// <param name="Travelled">The days of the trip to it that have passed; 0 for one that isn't accepted.</param>
+public sealed record BoardOffer(Contract Contract, int TravelDays, int Travelled = 0)
 {
     private const double PayStep = 50;
 
-    /// <summary>The days in all, the way there and the work.</summary>
+    /// <summary>The days to go, the way there and the work.</summary>
     public int Days => TravelDays + Contract.Days;
 
-    /// <summary>Its pay for each of its <see cref="Days" />, to the nearest 50 Scrip.</summary>
-    public int PayPerDay => (int)(Math.Round(Contract.Pay / (double)Days / PayStep, MidpointRounding.AwayFromZero) * PayStep);
+    /// <summary>Its pay for each of its <see cref="Days" /> and those <see cref="Travelled" />, to the nearest 50 Scrip.</summary>
+    public int PayPerDay => (int)(Math.Round(Contract.Pay / (double)(Days + Travelled) / PayStep, MidpointRounding.AwayFromZero) * PayStep);
 
     /// <summary>The day it is done when the outfit sets out on <paramref name="today" />.</summary>
     public CalendarDate DoneOn(CalendarDate today) => today.AddDays(Days);
