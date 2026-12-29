@@ -106,12 +106,14 @@ internal sealed class MountedWeapon
         var muzzle = projectile != null ? projectile.Firepoint : beam != null ? beam.Firepoint : null;
         _muzzle = muzzle == null ? handler.transform : muzzle;
         _recoil = handler.GetComponentInChildren<WeaponRecoilHandler>();
-        _kicksPerSecond = projectile != null ? Kicks(projectile) / projectile.ShotIntervalSeconds : beam != null ? 1f / beam.Firerate : 0f;
+        _kicksPerSecond = projectile != null ? Kicks(projectile) * ShotsPerSecond(handler, projectile, KickHold.Longest)
+            : beam != null ? ShotsPerSecond(handler, beam, KickHold.Longest) : 0f;
         var prefab = projectile == null ? null : projectile._bulletPrefab;
         _flight = prefab == null || prefab.GetComponent<MissileGuidance>() != null || prefab.GetComponent<PointerMissileGuidance>() != null ? null : Flight.Of(prefab);
         Stats = new AiWeapon(
             projectile != null ? Reach(projectile, prefab) : beam != null ? beam._fireDistance : float.PositiveInfinity,
-            projectile != null ? Damage(prefab) * Rate(handler, projectile) : beam != null ? Damage(beam.gameObject) * Rate(handler, beam) : 0f);
+            projectile != null ? Damage(prefab) * projectile._salvoCount * projectile._bulletCount * ShotsPerSecond(handler, projectile)
+            : beam != null ? Damage(beam.gameObject) * ShotsPerSecond(handler, beam) : 0f);
         _burstRadius = prefab == null ? 0f : PrefabReferences.Reachable(prefab).SelectMany(part => part.GetComponentsInChildren<ExplosionHandler>(true))
             .Where(burst => (burst._damageLayerMask & (1 << UnitSides.PlayerLayer)) != 0)
             .Select(burst => burst._explosionRadius).DefaultIfEmpty(0f).Max();
@@ -175,12 +177,12 @@ internal sealed class MountedWeapon
     public float Off(Vector2 aim) => Vector2.SignedAngle(Handler.transform.right, aim - (Vector2)Handler.transform.position);
 
     /// <summary>
-    ///     How fast its recoil turns the hull, a <paramref name="body" /> that turns freely, while it fires, in degrees a second
-    ///     counter-clockwise (<see cref="KickHold.TurnRate" />).
+    ///     How fast its recoil turns the hull, a <paramref name="body" /> that turns freely, in degrees a second counter-clockwise
+    ///     (<see cref="KickHold.TurnRate" />), as it fires from a full magazine for as long as it would hold its fire.
     /// </summary>
     public float Kick(Rigidbody2D body)
     {
-        if (_recoil == null || float.IsInfinity(_kicksPerSecond))
+        if (_recoil == null)
             return 0f;
         var at = _recoil.transform;
         var force = _recoil._recoilForce * (_recoil._recoilModifierSet ? _recoil._recoilModifier : 1f);
@@ -311,13 +313,12 @@ internal sealed class MountedWeapon
             ? 0f
             : PrefabReferences.Reachable(fired).SelectMany(DamageDealer.Below).Where(dealer => dealer.Kind != nameof(PlasmaProjectileHandler)).Sum(dealer => dealer.Damage);
 
-    private static float Rate(PlayerWeaponHandler handler, ProjectileWeaponHandler weapon)
+    private static float ShotsPerSecond(PlayerWeaponHandler handler, ProjectileWeaponHandler weapon, float within = float.PositiveInfinity)
     {
         var roundsPerShot = WeaponRounds.TakesOnePerProjectile(weapon) ? Math.Max(1, weapon._salvoCount) : 1;
-        return weapon._salvoCount * weapon._bulletCount *
-               MagazineCycle.ShotsPerSecond(handler.MaxAmmo, roundsPerShot, weapon.ShotIntervalSeconds, handler.GetReloadTime());
+        return MagazineCycle.ShotsPerSecond(handler.MaxAmmo, roundsPerShot, weapon.ShotIntervalSeconds, handler.GetReloadTime(), within);
     }
 
-    private static float Rate(PlayerWeaponHandler handler, BeamWeaponHandler beam) =>
-        MagazineCycle.ShotsPerSecond(handler.MaxAmmo, 1, beam.Firerate, handler.GetReloadTime());
+    private static float ShotsPerSecond(PlayerWeaponHandler handler, BeamWeaponHandler beam, float within = float.PositiveInfinity) =>
+        MagazineCycle.ShotsPerSecond(handler.MaxAmmo, 1, beam.Firerate, handler.GetReloadTime(), within);
 }

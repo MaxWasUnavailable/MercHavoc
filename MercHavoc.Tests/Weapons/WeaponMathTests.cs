@@ -27,4 +27,10 @@ public class WeaponMathTests
     [TestCase(10, 4, 1f, 4f, 0.5f, TestName = "ShotsPerSecond_CountsTheLastPartOfAMagazineAsAShot")]
     public void ShotsPerSecond_IsTheSustainedRate(int rounds, int perShot, float interval, float reload, float rate) =>
         MagazineCycle.ShotsPerSecond(rounds, perShot, interval, reload).Should().BeApproximately(rate, 0.001f);
+
+    [TestCase(20, 0.5f, 5f, 2f, TestName = "ShotsPerSecond_OfAMagazineThatLasts")]
+    [TestCase(2, 0.5f, 10f, 0.5f, TestName = "ShotsPerSecond_OfAMagazineThatRunsOut")]
+    [TestCase(3, 0.5f, 1f, 1.5f, TestName = "ShotsPerSecond_OfAMagazineReloadedInTime")]
+    public void ShotsPerSecond_WithinAFewSeconds(int rounds, float interval, float reload, float rate) =>
+        MagazineCycle.ShotsPerSecond(rounds, 1, interval, reload, within: 4f).Should().BeApproximately(rate, 0.001f);
 }

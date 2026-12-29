@@ -17,6 +17,7 @@ public sealed class KickHold
     private const float Outrun = 0.5f;
 
     private float? _since;
+    private float _asked;
 
     /// <summary>
     ///     How fast firing turns a hull, in degrees a second counter-clockwise: every shot spins it up, and its damping stops it.
@@ -34,12 +35,14 @@ public sealed class KickHold
 
     /// <summary>
     ///     True while the weapon, dealing <paramref name="damage" />, holds its fire at <paramref name="time" /> for those it keeps from
-    ///     bearing, which deal <paramref name="waiting" /> together; 0 once they all bear.
+    ///     bearing, which deal <paramref name="waiting" /> together; 0 once they all bear. A hold it wasn't asked about for as long as
+    ///     <see cref="Longest" /> is over, so it holds afresh in its next fight.
     /// </summary>
     public bool Holds(float waiting, float damage, float time)
     {
-        if (waiting <= 0f)
+        if (waiting <= 0f || time - _asked >= Longest)
             _since = null;
+        _asked = time;
         if (waiting <= damage)
             return false;
         _since ??= time;

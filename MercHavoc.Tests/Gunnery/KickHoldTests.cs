@@ -39,9 +39,27 @@ public class KickHoldTests
     public void AGun_DoesntHoldForLongerThanTheOthersNeedToComeRound()
     {
         _hold.Holds(128f, 41f, 10f);
+        _hold.Holds(128f, 41f, 9.9f + KickHold.Longest).Should().BeTrue();
 
         _hold.Holds(128f, 41f, 10f + KickHold.Longest).Should().BeFalse();
         _hold.Holds(128f, 41f, 11f + KickHold.Longest).Should().BeFalse();
+    }
+
+    [Test]
+    public void InTheNextFight_AGunHoldsForThemAfresh()
+    {
+        _hold.Holds(128f, 41f, 10f);
+
+        _hold.Holds(128f, 41f, 60f).Should().BeTrue();
+    }
+
+    [Test]
+    public void AGunThatLosesItsTargetForAMoment_DoesntHoldAfresh()
+    {
+        for (var time = 10f; time < 10f + KickHold.Longest; time++)
+            _hold.Holds(128f, 41f, time);
+
+        _hold.Holds(128f, 41f, 12f + KickHold.Longest).Should().BeFalse();
     }
 
     [Test]
