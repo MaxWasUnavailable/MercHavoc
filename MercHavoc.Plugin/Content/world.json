@@ -134,7 +134,7 @@
     {
       "id": "far-shore", "name": "Far Shore", "biome": "forest", "holder": "hive",
       "areas": [[882, 402], [785, 510], [969, 300]], "label": [890, 490], "stand": [890, 325],
-      "places": [{ "layout": "holloway", "at": [900, 400] }],
+      "places": [{ "layout": "holloway", "at": [900, 400] }, { "layout": "slipway", "at": [990, 345] }],
       "market": { "weights": { "Rocket": 3, "Hover": 3, "Mounted": 2 } }
     },
     {

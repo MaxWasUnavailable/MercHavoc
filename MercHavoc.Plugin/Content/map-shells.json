@@ -321,6 +321,38 @@
         "Tile_MegaCity-Sheet 1_0",
         "Tile_MegaCity-Sheet 1_2"
       ]
+    },
+    "M_CanyonTown": {
+      "pieces": {
+        "City_Building_10x20_RowHouse": [10, 20.2],
+        "City_Building_10x20_RowHouseEndLeft": [10.7, 20.1],
+        "City_Building_10x20_RowHouseEndRight": [10, 20],
+        "City_Building_30x30_HouseL": [31.4, 30],
+        "City_Building_Apartment_Modular10X30_Apartments": [10, 30.5],
+        "City_Building_Apartment_Modular10X30_ApartmentsEndLeft": [10.6, 30.3],
+        "City_Building_Apartment_Modular10X30_ApartmentsEndRight": [10, 30.5],
+        "City_Building_Apartment_Modular10X30_EntranceCentral": [10, 30],
+        "City_Building_Apartment_SmallL": [32, 32],
+        "City_ParkingLot": [],
+        "GroundTilemap": [],
+        "O_Drone_Traffic_StreetLight_Blue": [],
+        "O_Drone_Traffic_StreetLight_Green": [],
+        "O_Drone_Traffic_StreetLight_Orange": [],
+        "O_Town_Storage_Fuel_Medium": [5.2, 2],
+        "Road_City_10x10_Corner": [],
+        "Road_City_10x10_Crossing2": [],
+        "Road_City_10x10_Stripes2": [],
+        "Road_City_10x10_TSplit_Line1": []
+      },
+      "lines": [
+        "Road10x10_Straight#FFFFFF",
+        "RoadLine_Solid#FFAA00"
+      ],
+      "tiles": [
+        "Concrete32x32",
+        "GrayScaleBuilding_8",
+        "SimpleTile32x32"
+      ]
     }
   }
 }

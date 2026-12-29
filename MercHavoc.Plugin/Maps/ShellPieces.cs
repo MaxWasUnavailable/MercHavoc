@@ -23,8 +23,14 @@ internal sealed class ShellPieces
     private static readonly Regex DressingName = new("^(LeaveGroupSpawner_|SmallLandingZone)");
     private static readonly Regex LooseName = new("^(Megacity_Vehicles_|Sign_)");
 
+    // A town's stretches of road and rows of parking bays.
+    private static readonly Regex StreetName = new("^(Road_City_[0-9]|City_ParkingLot)");
+
     // A city's houses and walls.
-    private static readonly Regex CityName = new("^Destructible_MegaCity_");
+    private static readonly Regex CityName = new("^(Destructible_MegaCity_|City_Building_)");
+
+    // The objects that hold a city's paved ground.
+    private static readonly string[] GroundNames = [MapShell.Ground, "GroundGrid"];
 
     // Sprites wider than this are the ground's, not a piece's.
     private const float GroundWidth = 120f;
@@ -49,9 +55,9 @@ internal sealed class ShellPieces
         AddBuildings();
         AddProps();
         AddLines(shapes);
-        Ground = Root.Cast<Transform>().Where(t => t.name == MapShell.Ground).Select(t => t.GetComponentInChildren<Tilemap>(true)).FirstOrDefault(t => t != null);
+        Ground = Root.Cast<Transform>().Where(t => GroundNames.Contains(t.name)).Select(t => t.GetComponentInChildren<Tilemap>(true)).FirstOrDefault(t => t != null);
         if (Ground != null)
-            Add(Ground.transform.parent);
+            Add(MapShell.Ground, Ground.transform.parent);
     }
 
     /// <summary>The paved ground of a city (<see cref="MapShell.Ground" />), or null when the scene has none.</summary>
@@ -150,7 +156,7 @@ internal sealed class ShellPieces
 
         foreach (var light in all.Where(t => t.name.StartsWith("FloorLight", StringComparison.Ordinal)))
             Add(light);
-        foreach (var dressing in all.Where(t => DressingName.IsMatch(t.name)))
+        foreach (var dressing in all.Where(t => DressingName.IsMatch(t.name) || StreetName.IsMatch(t.name)))
             Add(dressing);
         foreach (var loose in Loose)
             Add(loose.transform);
