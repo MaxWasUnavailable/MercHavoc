@@ -21,6 +21,7 @@ internal sealed class ShellPieces
     private static readonly Regex Number = new(@"(\s*\(\d+\)|_\d+|\s+\d+|\(Clone\))+$");
     private static readonly Regex FlatName = new("^(Stamp_|Decal_|HazardStripes|FloorLight)");
     private static readonly Regex DressingName = new("^(LeaveGroupSpawner_|SmallLandingZone)");
+    private static readonly Regex LooseName = new("^(Megacity_Vehicles_|Sign_)");
 
     // Sprites wider than this are the ground's, not a piece's.
     private const float GroundWidth = 120f;
@@ -39,6 +40,7 @@ internal sealed class ShellPieces
         // A shape with cached geometry draws that instead of its points.
         Rock = shapes.Where(s => s.name.StartsWith("RockShape", StringComparison.Ordinal) && s.GetComponent<PolygonCollider2D>() != null)
             .OrderBy(s => s.GetComponent("SpriteShapeGeometryCache") == null ? 0 : 1).FirstOrDefault()?.gameObject;
+        Loose = scene.GetRootGameObjects().Where(g => LooseName.IsMatch(g.name)).ToList();
         _tiles = new Lazy<Dictionary<string, TileBase>>(Tiles);
         AddBuildings();
         AddProps();
@@ -50,6 +52,9 @@ internal sealed class ShellPieces
 
     /// <summary>The rock layouts draw rocks with, or null when the scene has none.</summary>
     public GameObject? Rock { get; }
+
+    /// <summary>The scene's parked cabs and signs that stand beside <see cref="Root" /> instead of in it.</summary>
+    public IReadOnlyList<GameObject> Loose { get; }
 
     /// <summary>The groups of <see cref="Root" /> a built map keeps.</summary>
     public static bool IsKept(Transform group) => KeptGroups.Any(k => group.name.StartsWith(k, StringComparison.Ordinal));
@@ -123,6 +128,8 @@ internal sealed class ShellPieces
             Add(light);
         foreach (var dressing in all.Where(t => DressingName.IsMatch(t.name)))
             Add(dressing);
+        foreach (var loose in Loose)
+            Add(loose.transform);
     }
 
     private void AddLines(IEnumerable<SpriteShapeController> shapes)

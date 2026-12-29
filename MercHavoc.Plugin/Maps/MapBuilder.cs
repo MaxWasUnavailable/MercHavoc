@@ -178,6 +178,8 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             else
                 foreach (var mark in group.GetComponentsInChildren<Transform>(true).Where(t => GroundMarks.IsMatch(t.name) || (layout.ClearGround && IsPainted(t))).ToList())
                     mark.gameObject.SetActive(false);
+        foreach (var loose in shell.Loose)
+            loose.SetActive(false);
     }
 
     // Whether an object of the ground is painted on its texture, which is a sprite: streets are tilemaps and sprite shapes.
@@ -204,9 +206,9 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         }
 
         foreach (var border in shell.Root.Cast<Transform>().Where(ShellPieces.IsKept).SelectMany(g => g.GetComponentsInChildren<Transform>()).Where(t => t.name.StartsWith("MapBorder -", StringComparison.Ordinal)))
-            if (border.name.EndsWith("East", StringComparison.OrdinalIgnoreCase))
+            if (border.name.StartsWith("MapBorder - East", StringComparison.OrdinalIgnoreCase))
                 border.position += Vector3.right * (layout.Width - old.x);
-            else if (border.name.EndsWith("North", StringComparison.OrdinalIgnoreCase))
+            else if (border.name.StartsWith("MapBorder - North", StringComparison.OrdinalIgnoreCase))
                 border.position += Vector3.up * (layout.Height - old.y);
     }
 
@@ -323,6 +325,9 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
                 child.gameObject.SetActive(false);
         foreach (var sprite in copy.GetComponentsInChildren<SpriteRenderer>(true))
             sprite.gameObject.SetActive(false);
+        // Some templates draw their floor with a sprite shape.
+        foreach (var shape in copy.GetComponentsInChildren<SpriteShapeRenderer>(true))
+            shape.gameObject.SetActive(false);
         foreach (var update in copy.GetComponentsInChildren<GraphUpdateScene>(true))
             update.points = [Vector3.zero, new Vector3(extent.x, 0), extent, new Vector3(0, extent.y)];
 
