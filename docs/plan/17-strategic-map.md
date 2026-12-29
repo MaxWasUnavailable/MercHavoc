@@ -25,7 +25,7 @@ Twelve: the seven regions the game plays, and five outer ones with names of the 
 | Militia HQ | Militia, home | Arena |
 | Canyons | Militia | Small Town, Canyon Checkpoint, Forest Canyon |
 | Outskirts | Militia | PMO OS-4, Outskirt Path |
-| **Foundry Belt** | Militia, attacked by HIVE | Forest Factory, Mill; forest front line |
+| **Foundry Belt** | Militia, attacked by HIVE | Forest Factory, Mill; Sawpit |
 | Open Dunes | Militia, attacked by the Coalition | Sandy Road, Dune Gateway, Dune Compound, Depot, Lost Field, DEMO Compound |
 | Fortress Pass | Coalition | Barbican, Crossing, Respite, Zwinger |
 | Southern District | UEE | Grid Gates, Grid blocks |
@@ -43,13 +43,13 @@ Six new ones, all in the same version, two of them made for frontline contracts.
 | # | Map | Sector | Shell | What it is |
 |---|---|---|---|---|
 | 1 | Tollgate, the desert front line | Open Dunes, on the way to Fortress Pass | Dune Compound | an assembly area, 200 units of open ground with wrecks and craters as cover, a compound with two gates and a breach in its wall as the second way in |
-| 2 | Forest front line | Foundry Belt | Forest Factory | trenches of felled ground, a works yard behind a wall, a rail cut as the second way in |
+| 2 | Sawpit, the forest front line | Foundry Belt | Forest Factory | an assembly area, felled ground with two lines of trenches, a works yard behind a wall with two gates, a rail cut as the second way in |
 | 3 | Walled quarter | Grand Harbour | Grid blocks | wide avenues, squares, a walled centre |
 | 4 | Ice station | White Shelf | Frozen Wastes | a closed base with halls and a landing field |
 | 5 | Open mine | Copper Flats | a desert map | terraces, haul roads, sheds at the rim |
 | 6 | Coast town | Far Shore | Small Town | streets that end at the water, one bridge |
 
-Two can be made side by side. Tollgate is built and has six contracts, none of them a frontline one; the other names are working titles.
+Two can be made side by side. Tollgate and Sawpit are built: Tollgate has six contracts, none of them a frontline one, Sawpit has none yet. The other names are working titles.
 
 ### Content
 `Content/world.json`: sectors, legs and the rules of the war.

@@ -67,7 +67,8 @@
       "areas": [[662, 393], [768, 342]], "label": [640, 500], "stand": [690, 310],
       "places": [
         { "map": "Forest Factory", "at": [598, 400] },
-        { "map": "Mill", "at": [755, 395] }
+        { "map": "Mill", "at": [755, 395] },
+        { "layout": "sawpit", "at": [760, 318] }
       ],
       "market": {
         "slots": { "units": 4, "modules": 3, "pieces": 4 },
