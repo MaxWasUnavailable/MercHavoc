@@ -31,7 +31,7 @@ Twelve: the seven regions the game plays, and five outer ones with names of the 
 | Southern District | UEE | Grid Gates, Grid blocks |
 | Frozen Wastes | HIVE | Frozen Wastes, Ice Circle |
 | **Far Shore** | HIVE | Holloway; coast town |
-| **Copper Flats** | Coalition, home | Weighbridge; open mine |
+| **Copper Flats** | Coalition, home | Weighbridge, Overburden |
 | **Grand Harbour** | UEE, home | Ropewalk |
 | **White Shelf** | HIVE, home | Cold Fork; ice station |
 
@@ -46,10 +46,10 @@ Six new ones, all in the same version, two of them made for frontline contracts.
 | 2 | Sawpit, the forest front line | Foundry Belt | Forest Factory | an assembly area, felled ground with two lines of trenches, a works yard behind a wall with two gates, a rail cut as the second way in |
 | 3 | Ropewalk, the walled quarter | Grand Harbour | Grid blocks | wide avenues, squares, a walled centre |
 | 4 | Ice station | White Shelf | Frozen Wastes | a closed base with halls and a landing field |
-| 5 | Open mine | Copper Flats | a desert map | terraces, haul roads, sheds at the rim |
+| 5 | Overburden, the open mine | Copper Flats | Depot | two benches and a floor inside three rings of rock, three ramps, five slides, a works, a magazine and a truck park on the rim |
 | 6 | Coast town | Far Shore | Small Town | streets that end at the water, one bridge |
 
-Two can be made side by side. Tollgate, Sawpit and Ropewalk are built: Tollgate and Sawpit have six contracts each, none of them a frontline one, and Ropewalk has seven, two of them from difficulty 1 and one from 2. The other names are working titles.
+Two can be made side by side. Tollgate, Sawpit, Ropewalk and Overburden are built: Tollgate and Sawpit have six contracts each, none of them a frontline one, Ropewalk has seven, two of them from difficulty 1 and one from 2, and Overburden has none yet. The other names are working titles.
 
 ### Content
 `Content/world.json`: sectors, legs and the rules of the war.

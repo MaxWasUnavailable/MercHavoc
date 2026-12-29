@@ -182,6 +182,41 @@
         "Tile_Industrial_Road"
       ]
     },
+    "M_DuneDepot": {
+      "pieces": {
+        "Building_Industrial_C": [27.5, 16.5],
+        "Building_Industrial_Narrow": [10, 23.5],
+        "Building_Industrial_Observation_A": [20.3, 13.5],
+        "Decal_Arrow16x16_Straight_OneDirection": [],
+        "Decal_Number16x16_1 1": [],
+        "Decal_Number16x16_2": [],
+        "Decal_Number16x16_3 1": [],
+        "Industrial_Storage_Generic_Medium1": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium2": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium3": [5.5, 2.5],
+        "Industrial_Storage_Generic_Medium9": [5.5, 2.5],
+        "Industrial_Wall_Small_Corner": [6, 6],
+        "Industrial_Wall_Small_Straight": [10, 2.5],
+        "O_Industrial_Generator_Medium3": [3.7, 2.1],
+        "O_Industrial_Storage_Fuel_Medium": [5.2, 2],
+        "Stamp_Mud_32": [],
+        "Stamp_Mud_64": []
+      },
+      "lines": [
+        "Line Shape#FFF200",
+        "Line Shape#FFFFFF",
+        "Path1_DesertMud",
+        "Path1_DesertPath",
+        "Path1_DesertTopMud"
+      ],
+      "tiles": [
+        "Concrete32x32",
+        "GrayScaleBuilding_0",
+        "GrayScaleBuilding_8",
+        "Tile_Industrial_HazardStripe_Large2",
+        "Tile_Industrial_Road"
+      ]
+    },
     "M_ForestFactory": {
       "pieces": {
         "Building_Industrial_LargeFactory": [67.6, 98.2],

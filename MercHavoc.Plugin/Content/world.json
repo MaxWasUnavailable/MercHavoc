@@ -140,7 +140,7 @@
     {
       "id": "copper-flats", "name": "Copper Flats", "biome": "desert", "holder": "coalition", "home": true,
       "areas": [[1100, 178], [928, 45], [1105, 30], [1239, 70], [1240, 195]], "label": [1109, 169], "stand": [1110, 75],
-      "places": [{ "layout": "weighbridge", "at": [950, 60] }],
+      "places": [{ "layout": "weighbridge", "at": [950, 60] }, { "layout": "overburden", "at": [1212, 97] }],
       "market": { "slots": { "units": 4, "pieces": 3 }, "weights": { "Rocket": 2, "Tracked": 3, "Weapon Systems": 3 } }
     },
     {
