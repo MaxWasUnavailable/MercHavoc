@@ -53,7 +53,7 @@ internal abstract class OrderMarkers(MarkerSizes sizes)
         _labels.Clear();
         _targets.Clear();
         _positions.Clear();
-        using (var shapes = HudShapes.Begin())
+        using (var shapes = HudShapes.Begin(Hidden))
         {
             Units(shapes, view);
             foreach (var (unitId, ally) in SquadDeployment.Deployed)
@@ -67,8 +67,12 @@ internal abstract class OrderMarkers(MarkerSizes sizes)
         }
 
         foreach (var (rect, text, color) in _labels)
-            HudPaint.Text(rect, text, style.HudButton, color);
+            if (Hidden is not { } hidden || !hidden.Overlaps(rect))
+                HudPaint.Text(rect, text, style.HudButton, color);
     }
+
+    /// <summary>A part of the reference screen the markers leave free; null for none.</summary>
+    protected virtual Rect? Hidden => null;
 
     /// <summary>True for a squadmate that carries out orders.</summary>
     protected static bool Listens(AiVehicle ally) => !ally.IsDestroyed && !ally.IsStoodDown;

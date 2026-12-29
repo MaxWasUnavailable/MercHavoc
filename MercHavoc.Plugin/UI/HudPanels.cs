@@ -23,6 +23,9 @@ internal sealed class HudPanels
 {
     private const float RefreshSeconds = 1f;
 
+    // The comms box's place in _panels.
+    private const int CommsPanel = 4;
+
     private static readonly Vector3[] Corners = new Vector3[4];
 
     private static int _sceneLoads;
@@ -45,6 +48,9 @@ internal sealed class HudPanels
     /// <summary>The boxes of the panels shown, as of the last <see cref="Read" />.</summary>
     public IReadOnlyList<ScreenBox> Boxes => _boxes;
 
+    /// <summary>The box of the comms box as of the last <see cref="Read" />; null while it doesn't show.</summary>
+    public ScreenBox? CommsBox { get; private set; }
+
     /// <summary>Reads where the panels are.</summary>
     public void Read()
     {
@@ -63,9 +69,14 @@ internal sealed class HudPanels
 
         _boxes.Clear();
         var scale = Screen.height / MenuStyle.ReferenceHeight;
+        CommsBox = null;
         foreach (var panel in _panels)
             if (panel.Box(scale) is { } box)
+            {
                 _boxes.Add(box);
+                if (panel == _panels[CommsPanel])
+                    CommsBox = box;
+            }
     }
 
     /// <summary>The box of <paramref name="part" />, which is on a canvas, in pixels of the reference screen.</summary>

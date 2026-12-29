@@ -30,6 +30,12 @@ internal sealed class MapMarkers() : OrderMarkers(new MarkerSizes(6f, 9f, 28f, 9
     private readonly List<Numerics.Vector2> _way = [];
     private readonly List<(Numerics.Vector2 From, Numerics.Vector2 To)> _dashes = [];
 
+    /// <summary>What of the HUD is drawn over the map, which the markers leave free; null for nothing.</summary>
+    public Rect? Covered { get; set; }
+
+    /// <inheritdoc />
+    protected override Rect? Hidden => Covered;
+
     /// <summary>Draws the markers on the <paramref name="map" /> (<see cref="OrderMarkers.Draw" />).</summary>
     public void Draw(MenuStyle style, MapView map, OpenWheel? wheel)
     {

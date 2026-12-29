@@ -45,6 +45,7 @@ internal sealed class OrderOverlay : MonoBehaviour
     private readonly GroundMarkers _ground = new();
     private readonly MapMarkers _mapped = new();
     private readonly MapLegend _legend = new();
+    private readonly HudPanels _panels = new();
     private GuiGuard _guard = null!;
     private GuiGuard _legendGuard = null!;
     private (Addressee Addressed, string Key, string Text) _footer = (default, "", "");
@@ -85,7 +86,12 @@ internal sealed class OrderOverlay : MonoBehaviour
         var (style, _) = MenuStyle.Begin();
         IOrderView view = Map != null ? Map : new HudView(camera);
         if (Map != null)
+        {
+            // The comms box is over the map.
+            _panels.Read();
+            _mapped.Covered = _panels.CommsBox is { } comms ? new Rect((float)comms.X, (float)comms.Y, (float)comms.Width, (float)comms.Height) : null;
             _mapped.Draw(style, Map, Wheel);
+        }
         else
             _ground.Draw(style, view, Wheel != null || SquadKeys.AddressNext.IsPressed(), Wheel);
         if (Wheel is { Turning: false } wheel)
