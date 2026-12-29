@@ -112,6 +112,9 @@ public sealed class GiveWay
     /// <summary>The least gap a vehicle keeps between its hull and that of a passer that doesn't go first.</summary>
     public const float Clearance = 0.5f;
 
+    /// <summary>How long standing vehicles that go first keep one that presses on, in seconds.</summary>
+    public const float Standoff = 1f;
+
     // A part of the move this small after giving way is a wait; so is braking this hard or harder.
     private const float Slight = 0.2f;
 
@@ -122,6 +125,14 @@ public sealed class GiveWay
     private const float Nudge = 0.5f;
 
     private float? _since;
+    private float _lastStep;
+    private float _kept;
+
+    /// <summary>
+    ///     True while a vehicle that presses on, having given way to those standing about it, keeps only <see cref="Clearance" />
+    ///     from their hulls.
+    /// </summary>
+    public bool PassesClose { get; private set; }
 
     /// <summary>
     ///     True when the vehicle numbered <paramref name="index" /> goes first before the one numbered
@@ -139,10 +150,18 @@ public sealed class GiveWay
     ///     way drives on along it when both are; with no way open round a vehicle it waits, and with none off a way it keeps
     ///     its move and gives way as to any other.
     /// </summary>
+    /// <remarks>
+    ///     A vehicle that <paramref name="presses" /> on gives way to those standing about it only until they have kept it for
+    ///     <see cref="Standoff" /> seconds in all: then it passes them as it does those that don't go first, until none of them
+    ///     stands near any more.
+    /// </remarks>
     public GiveWayStep Step(float time, Vector2 position, Vector2 velocity, float reach, Vector2 move, IEnumerable<Passer> passers,
-        Func<Vector2, bool> clear)
+        Func<Vector2, bool> clear, bool presses = false)
     {
         var near = passers.ToList();
+        PassesClose = WasKept(time, position, velocity, reach, move, near, presses);
+        if (PassesClose)
+            near = near.Select(passer => Stands(passer) ? new Passer(passer.Position, passer.Velocity, passer.Reach, Clearance, first: false, passer.Settled, passer.Held) : passer).ToList();
         var yield = Yield.None;
         var braking = 0f;
         foreach (var passer in near)
@@ -195,6 +214,22 @@ public sealed class GiveWay
             var distance = to.Length();
             return distance >= reach + other.Reach + other.Margin || Vector2.Dot(way, to) <= distance * Spread;
         });
+    }
+
+    /// <summary>True for a passer that goes first and stands.</summary>
+    public static bool Stands(Passer passer) => passer.First && passer.Velocity.Length() < Moving;
+
+    // True once vehicles that stand and go first have kept one that presses on from getting anywhere for the standoff: the time it
+    // was slow within their room and a margin with somewhere to go.
+    private bool WasKept(float time, Vector2 position, Vector2 velocity, float reach, Vector2 move, List<Passer> near, bool presses)
+    {
+        var passed = Math.Max(time - _lastStep, 0f);
+        _lastStep = time;
+        if (!presses || !near.Any(passer => Stands(passer) && Vector2.Distance(passer.Position, position) < reach + passer.Reach + passer.Margin + Margin))
+            _kept = 0f;
+        else if (_kept < Standoff && move != Vector2.Zero && velocity.Length() < Moving)
+            _kept += passed;
+        return _kept >= Standoff;
     }
 
     // Across the passer's way to the vehicle's side of it (its left when straight in it), or the other, or along its way,

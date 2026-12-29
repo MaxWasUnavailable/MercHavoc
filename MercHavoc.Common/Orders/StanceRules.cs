@@ -87,14 +87,19 @@ public static class StanceRules
             case Stance.Defensive when order == AiOrder.Engage:
                 return new Conduct(order, Footing.Line);
             case Stance.Aggressive when order != AiOrder.Engage:
-                var chases = now.Drive == AiOrder.Engage
-                    ? contact.Known && contact.FromPlace <= ChaseDistance + ChaseSlack
-                    : contact.Seen && contact.FromPlace <= ChaseDistance;
+                var chasing = now.Drive == AiOrder.Engage;
+                var chases = (chasing ? contact.Known : contact.Seen) && InChase(contact.FromPlace, chasing);
                 return chases ? new Conduct(AiOrder.Engage, order == AiOrder.Hold ? Footing.Sortie : Footing.Ordered) : ordered;
             default:
                 return ordered;
         }
     }
+
+    /// <summary>
+    ///     True for an opponent <paramref name="fromPlace" /> away from an aggressive unit's leader or point that it leaves its place
+    ///     for, or stays away for while it is <paramref name="chasing" /> one.
+    /// </summary>
+    public static bool InChase(float fromPlace, bool chasing) => fromPlace <= (chasing ? ChaseDistance + ChaseSlack : ChaseDistance);
 
     /// <summary>
     ///     How far a unit looks for an opponent: <paramref name="engageSearch" /> to attack one, unless it is defensive, else

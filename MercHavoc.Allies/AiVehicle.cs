@@ -47,6 +47,9 @@ public sealed class AiVehicle : MonoBehaviour
     internal const int TerrainLayer = 0;
     private const float Arrived = PlaceReached.Near;
 
+    // How far to either side of a place to attack from the opponent is to be in sight too: as far off as a vehicle stops.
+    private const float SightRoom = Arrived;
+
     // How near the point it drives to a vehicle keeping its leader's pace stops.
     private const float PaceArrived = 1f;
 
@@ -164,6 +167,7 @@ public sealed class AiVehicle : MonoBehaviour
     private bool _leavesFire;
     private readonly SquadStay _stay = new();
     private readonly RoundTrip _round = new();
+    private readonly RoundTrip _pass = new();
     private Vector2 _threatAt;
     private Vector2 _struckAt;
     private Vector2? _coverSpot;
@@ -793,15 +797,18 @@ public sealed class AiVehicle : MonoBehaviour
     private bool TakesPosition => (HeldPosition != null || Guard != null) && ActingOn == AiOrder.Hold && Footing == Footing.Ordered;
 
     // Takes an opponent in sight within the detection radius for its target: the one its order marks, else the one its Tactics
-    // and the pilot's Habit choose, or the nearest without them. With none in sight, a squad member takes the nearest its squad knows of, where that
-    // was last seen, and any other vehicle the nearest there is, both within the radius its order has it search.
+    // and the pilot's Habit choose, or the nearest without them. An aggressive vehicle that isn't told to attack leaves those too
+    // far off to chase out of the choice while the nearest isn't. With none in sight, a squad member takes the nearest its squad
+    // knows of, where that was last seen, one whose leader is gone none, and any other vehicle the nearest there is, within the
+    // radius its order has it search.
     private void Perceive()
     {
         var tuning = Tuning;
         var position = _body.position;
         var radius = StanceRules.SearchRadius(Order, Stance, tuning.DetectionRadius, tuning.EngageSearchRadius);
         var squad = Rear ? null : AiSquads.Of(this);
-        var candidates = Physics2D.OverlapCircleAll(position, squad == null ? radius : tuning.DetectionRadius, 1 << Side.OpposingLayer())
+        var onlySeen = squad != null || LostLeader;
+        var candidates = Physics2D.OverlapCircleAll(position, onlySeen ? tuning.DetectionRadius : radius, 1 << Side.OpposingLayer())
             .Where(c => c.GetComponentInParent<HitHandler>() != null && !AiVehicles.IsUnnoticed(c.gameObject))
             .OrderBy(c => Mark?.IsAt(c) == true ? 0 : 1)
             .ThenBy(c => ((Vector2)c.bounds.center - position).sqrMagnitude)
@@ -813,10 +820,12 @@ public sealed class AiVehicle : MonoBehaviour
         _targetSeenAt = null;
         foreach (var candidate in candidates)
         {
-            if (squad == null)
+            if (!onlySeen)
                 _target ??= candidate;
             if (!Sees(candidate))
                 continue;
+            if (Stance == MercHavoc.Common.Orders.Stance.Aggressive && Order != AiOrder.Engage && InChase(candidate))
+                candidates = candidates.Where(InChase).ToList();
             var wanted = _habitual?.Wanted(candidate, candidates, Sees);
             _target = Mark?.IsAt(candidate) == true ? candidate : _tactician?.Choose(candidate, candidates, Sees, wanted) ?? wanted ?? candidate;
             _targetVisible = true;
@@ -830,7 +839,12 @@ public sealed class AiVehicle : MonoBehaviour
         _line.Reset();
 
         bool Sees(Collider2D hitbox) => ((Vector2)hitbox.bounds.center - position).magnitude <= tuning.DetectionRadius && InSight(position, hitbox);
+
+        bool InChase(Collider2D hitbox) => StanceRules.InChase(((Vector2)hitbox.bounds.center - Place).magnitude, ActingOn == AiOrder.Engage);
     }
+
+    // True for a squad member whose leader is gone from the scene, which leaves it without a squad.
+    private bool LostLeader => Side == UnitSide.Player && !Rear && !ReferenceEquals(Leader, null) && Leader == null;
 
     // Terrain blocks sight; the first opponent hitbox on the way counts as seeing the target.
     private bool InSight(Vector2 from, Collider2D target)
@@ -867,13 +881,14 @@ public sealed class AiVehicle : MonoBehaviour
 
     private bool Bears(MountedWeapon weapon, Collider2D target) => Mathf.Abs(weapon.Off(AimOf(weapon, target))) <= Tuning.FireConeDegrees;
 
-    // The damage per second of the weapons in reach of the target that the recoil of this one keeps from bearing on it (Common's KickHold).
+    // The damage per second of the loaded weapons in reach of the target that the recoil of this one keeps from bearing on it
+    // (Common's KickHold).
     private float KeptOff(MountedWeapon weapon, Collider2D target)
     {
         var kick = weapon.Kick(_body);
         var damage = 0f;
         foreach (var other in _weapons)
-            if (other != weapon && other.IsActive && weapon.TurnsWith(other) is { } speed && !Bears(other, target) &&
+            if (other != weapon && other.IsActive && !other.Handler.IsReloading() && weapon.TurnsWith(other) is { } speed && !Bears(other, target) &&
                 KickHold.KeepsOff(kick, other.Off(AimOf(other, target)), speed) && other.Reaches(target))
                 damage += other.Stats.Damage;
         return damage;
@@ -940,6 +955,7 @@ public sealed class AiVehicle : MonoBehaviour
             return AiSquads.Unity(GiveWayTo(position, Vector2.zero, passers).Move);
         }
 
+        next = RoundStanding(position, next.Value, passers);
         var top = TopSpeed;
         var ease = Mathf.Clamp01((goal.Value - position).magnitude / 6f);
         if ((_keepsPace || TakesPosition) && top > 0f)
@@ -1032,9 +1048,29 @@ public sealed class AiVehicle : MonoBehaviour
         var at = AiSquads.Numeric(position);
         var step = _giveWay.Step(Time.time, at, AiSquads.Numeric(_body.linearVelocity), Reach, AiSquads.Numeric(move),
             passers.OrderBy(passer => System.Numerics.Vector2.DistanceSquared(passer.Position, at)),
-            way => _navigator.InSight(position, position + AiSquads.Unity(way) * (Reach + GiveWay.Margin)));
+            way => _navigator.InSight(position, position + AiSquads.Unity(way) * (Reach + GiveWay.Margin)),
+            presses: ActingOn == AiOrder.Engage && (_target != null || Mark != null) && Footing != Footing.FallBack);
         _yield = step.Yield;
         return step;
+    }
+
+    // The way a vehicle that no longer gives way to those standing about it (GiveWay.PassesClose) steers to a point: round the
+    // nearest of them, close by its hull.
+    private Vector2 RoundStanding(Vector2 position, Vector2 to, List<Passer> passers)
+    {
+        var at = AiSquads.Numeric(position);
+        var standing = _giveWay.PassesClose
+            ? passers.Where(GiveWay.Stands).OrderBy(passer => System.Numerics.Vector2.Distance(passer.Position, at) - passer.Reach).ToList()
+            : [];
+        if (standing.Count == 0)
+        {
+            _pass.Forget();
+            return to;
+        }
+
+        var nearest = standing[0];
+        return AiSquads.Unity(_pass.Toward(at, AiSquads.Numeric(to), nearest.Position, Reach + nearest.Reach + 2f * GiveWay.Clearance,
+            point => _navigator.Fits(position, AiSquads.Unity(point))));
     }
 
     private bool IsHeld(Vector2 place, Vector2 position, List<Passer> passers) =>
@@ -1408,7 +1444,7 @@ public sealed class AiVehicle : MonoBehaviour
 
         bool Usable(Vector2 point) =>
             squad.Lane is not { } lane || !lane.Holds(AiSquads.Numeric(point)) && !lane.Crosses(AiSquads.Numeric(Position), AiSquads.Numeric(point))
-                ? others.All(other => ((other._goal ?? other.Position) - point).magnitude >= Reach + other.Reach + GiveWay.Margin) && AttackSpot(point, TargetAt)
+                ? others.All(other => ((other._goal ?? other.Position) - point).magnitude >= Reach + other.Reach + GiveWay.Margin) && AttackSpot(point, TargetAt) && SeesAround(point, TargetAt)
                 : false;
     }
 
@@ -1428,6 +1464,20 @@ public sealed class AiVehicle : MonoBehaviour
     /// </summary>
     internal bool AttackSpot(Vector2 point, Vector2 at) =>
         _navigator.Reaches(_body.position, point, Arrived) && MarkedOpponent.IsClear(_navigator.Nearest(point), at);
+
+    /// <summary>
+    ///     True when the vehicle has <paramref name="at" /> in sight not only from the node of its grid nearest
+    ///     <paramref name="point" /> but also from <see cref="SightRoom" /> to either side of it, so that stopping near it is enough.
+    /// </summary>
+    internal bool SeesAround(Vector2 point, Vector2 at)
+    {
+        var place = _navigator.Nearest(point);
+        var aside = Vector2.Perpendicular((at - place).normalized) * SightRoom;
+        return MarkedOpponent.IsClear(place + aside, at) && MarkedOpponent.IsClear(place - aside, at);
+    }
+
+    /// <summary>True for a vehicle that stands where it attacks from with terrain between it and <paramref name="at" />.</summary>
+    internal bool StandsBlind(Vector2 at) => _arrived && ActingOn == AiOrder.Engage && !MarkedOpponent.IsClear(Position, at);
 
     // Where a vehicle on a Focus Fire or Flank order drives: its place in the arc round the opponent, on Flank round the
     // player's fire lane (Common's FlankWay) where the ground lets it. Without such a place it closes in on where the opponent

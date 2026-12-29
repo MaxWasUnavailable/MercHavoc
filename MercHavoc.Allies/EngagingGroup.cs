@@ -14,7 +14,9 @@ namespace MercHavoc.Allies;
 ///     opponent, or the place it was last seen at, is in sight and out of the player's fire cone. They keep to one opponent among
 ///     several about as near (<see cref="FacedOpponent{T}" />), so that they don't change sides. The arc's radius is the members'
 ///     mean engage distance, or the leader's distance from the opponent if that is nearer; members standing off keep the whole
-///     engage distance, out of the opponent's line of fire at the other vehicles of their side.
+///     engage distance, out of the opponent's line of fire at the other vehicles of their side. Places that see the opponent with
+///     room to spare (<see cref="AiVehicle.SeesAround" />) go before others, and a member that stands at its place without sight
+///     of the opponent gets another (<see cref="BlindPlaces" />).
 ///     Members on one Focus Fire or Flank order (<see cref="MarkedOpponent" />) stand round its opponent instead, where it was last
 ///     seen. On Flank that is at their whole engage distance and across the line from it to the leader, on the side with places
 ///     for the most of them and of two alike the nearer. They keep to that side while it has a place for each.
@@ -33,6 +35,8 @@ internal sealed class EngagingGroup
     private readonly List<(Collider2D Opponent, float Distance)> _seen = [];
     private readonly List<Numerics.Vector2> _taken = [];
     private readonly Func<Numerics.Vector2, bool> _usable;
+    private readonly Func<Numerics.Vector2, bool> _roomy;
+    private readonly BlindPlaces _blind = new();
     private AiVehicle? _probe;
     private Collider2D? _opponent;
     private Vector2 _opponentAt;
@@ -48,6 +52,7 @@ internal sealed class EngagingGroup
         _footing = footing;
         Mark = mark;
         _usable = Usable;
+        _roomy = point => _probe != null && Threat is { } threat && _probe.SeesAround(AiSquads.Unity(point), threat);
     }
 
     /// <summary>What the members' Focus Fire or Flank order is about; null for members that engage without one.</summary>
@@ -110,6 +115,18 @@ internal sealed class EngagingGroup
 
         if (_members.Count > 0)
             _engageDistance /= _members.Count;
+        LookForBlind(members);
+    }
+
+    // Has the members that stand at their places without sight of the opponent give them up.
+    private void LookForBlind(List<AiVehicle> members)
+    {
+        if (Threat is not { } threat)
+            return;
+        _blind.Around(AiSquads.Numeric(threat));
+        foreach (var member in members)
+            if (Takes(member) && Positions.TryGet(member.Index, out var place))
+                _blind.See(member.Index, Time.time, place, member.StandsBlind(threat));
     }
 
     /// <summary>
@@ -132,7 +149,7 @@ internal sealed class EngagingGroup
         if (flanked)
             LayFlank(Mark!, Vector2.Perpendicular(threat - leader), radius, lane);
         else
-            Positions.Lay(new SquadArc(AiSquads.Numeric(threat), AiSquads.Numeric(leader - threat), radius, _spacing), _members, lane, _usable);
+            Positions.Lay(new SquadArc(AiSquads.Numeric(threat), AiSquads.Numeric(leader - threat), radius, _spacing), _members, lane, _usable, _roomy);
         return radius;
     }
 
@@ -142,6 +159,7 @@ internal sealed class EngagingGroup
         _members.Clear();
         Positions.Clear();
         _faced.Forget();
+        _blind.Clear();
         _opponent = null;
         _probe = null;
     }
@@ -180,7 +198,7 @@ internal sealed class EngagingGroup
         {
             _fromOthers = fromOthers;
             _across = left.normalized * side;
-            Positions.Lay(new SquadArc(AiSquads.Numeric(flank.At), AiSquads.Numeric(_across), radius, _spacing), _members, lane, _usable);
+            Positions.Lay(new SquadArc(AiSquads.Numeric(flank.At), AiSquads.Numeric(_across), radius, _spacing), _members, lane, _usable, _roomy);
             return Positions.Count;
         }
     }
@@ -189,7 +207,7 @@ internal sealed class EngagingGroup
 
     private bool Usable(Numerics.Vector2 point)
     {
-        if (_probe == null || Threat is not { } threat || _opponentLane is { } lane && lane.Holds(point))
+        if (_probe == null || Threat is not { } threat || _opponentLane is { } lane && lane.Holds(point) || _blind.Holds(point))
             return false;
         foreach (var taken in _taken)
             if (Numerics.Vector2.Distance(taken, point) < _spacing)

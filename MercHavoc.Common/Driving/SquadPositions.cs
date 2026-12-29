@@ -156,6 +156,9 @@ public sealed class SquadPositions
     // How much nearer than the spacing two places may be, for rounding.
     private const float Rounding = 0.01f;
 
+    // How far along the arc a spot moves to a better one, nearest first.
+    private static readonly float[] Shifts = [0f, 2f, -2f, 4f, -4f, 6f, -6f];
+
     private readonly int[] _members = new int[MaxMembers];
     private readonly int[] _ids = new int[MaxMembers];
     private readonly Vector2[] _spots = new Vector2[MaxMembers];
@@ -229,9 +232,10 @@ public sealed class SquadPositions
     /// <summary>
     ///     Gives the <paramref name="members" /> (an id and where it is; the first <see cref="MaxMembers" />) spots on the
     ///     <paramref name="arc" />, out of the <paramref name="lane" /> and where <paramref name="usable" /> holds, unless the
-    ///     present spots still serve.
+    ///     present spots still serve. A spot where <paramref name="better" /> doesn't hold moves along the arc to one near it where
+    ///     it does, if there is one.
     /// </summary>
-    public void Lay(SquadArc arc, IReadOnlyList<(int Id, Vector2 Position)> members, FireLane? lane, Func<Vector2, bool> usable)
+    public void Lay(SquadArc arc, IReadOnlyList<(int Id, Vector2 Position)> members, FireLane? lane, Func<Vector2, bool> usable, Func<Vector2, bool>? better = null)
     {
         var count = Math.Min(members.Count, MaxMembers);
         if (!Stale(arc, members, count, lane, usable))
@@ -240,7 +244,7 @@ public sealed class SquadPositions
         _laid = arc;
         _hasLaid = true;
         _post = null;
-        Count = Math.Min(count, Free(arc, count, lane, usable));
+        Count = Math.Min(count, Free(arc, count, lane, usable, better));
         Hand(members, count);
     }
 
@@ -312,11 +316,13 @@ public sealed class SquadPositions
         return Vector2.Dot(Vector2.Normalize(facing), Vector2.Normalize(laid)) <= MathF.Cos(Turn * MathF.PI / 180f);
     }
 
-    // Fills _free with up to count spots of the arc, middle first; returns how many.
-    private int Free(SquadArc arc, int count, FireLane? lane, Func<Vector2, bool> usable)
+    // Fills _free with up to count spots of the arc, middle first; returns how many. One that isn't a better one moves along the
+    // arc to the nearest that is, as far as the shifts go, or stays without one.
+    private int Free(SquadArc arc, int count, FireLane? lane, Func<Vector2, bool> usable, Func<Vector2, bool>? better)
     {
         var facing = arc.Facing == Vector2.Zero ? Vector2.UnitX : Vector2.Normalize(arc.Facing);
         var step = 2f * MathF.Asin(Math.Min(1f, arc.Spacing / (2f * arc.Radius)));
+        var apart = MathF.Min(arc.Spacing, 2f * arc.Radius) - Rounding;
         var found = 0;
         for (var k = 0; k < Candidates && found < count; k++)
         {
@@ -324,14 +330,38 @@ public sealed class SquadPositions
             var angle = steps * step;
             if (MathF.Abs(angle) > Sweep * MathF.PI / 180f)
                 break;
-            var (sin, cos) = (MathF.Sin(angle), MathF.Cos(angle));
-            var point = arc.Anchor + new Vector2(facing.X * cos - facing.Y * sin, facing.X * sin + facing.Y * cos) * arc.Radius;
-            if (lane is { } l && l.Holds(point) || !usable(point))
-                continue;
-            _free[found++] = point;
+            Vector2? spot = null;
+            for (var i = 0; i < (better == null ? 1 : Shifts.Length); i++)
+            {
+                var point = At(angle + Shifts[i] / arc.Radius);
+                if (lane is { } l && l.Holds(point) || better != null && !Clear(point, found, apart) || !usable(point))
+                    continue;
+                spot ??= point;
+                if (better?.Invoke(point) != true)
+                    continue;
+                spot = point;
+                break;
+            }
+
+            if (spot is { } taken)
+                _free[found++] = taken;
         }
 
         return found;
+
+        Vector2 At(float angle)
+        {
+            var (sin, cos) = (MathF.Sin(angle), MathF.Cos(angle));
+            return arc.Anchor + new Vector2(facing.X * cos - facing.Y * sin, facing.X * sin + facing.Y * cos) * arc.Radius;
+        }
+    }
+
+    private bool Clear(Vector2 point, int found, float apart)
+    {
+        for (var i = 0; i < found; i++)
+            if (Vector2.Distance(_free[i], point) < apart)
+                return false;
+        return true;
     }
 
     // Weighs every order of the members (Heap's algorithm): _best[i] is the member that takes spot i, for the least total

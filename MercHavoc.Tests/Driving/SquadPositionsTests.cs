@@ -108,6 +108,31 @@ public class SquadPositionsTests
     }
 
     [Test]
+    public void Lay_MovesASpotAlongTheArcToABetterOneNearIt_AndKeepsItsMembersApart()
+    {
+        var positions = new SquadPositions();
+        var members = Members((1, Threat + West * 80f), (2, Threat + West * 80f + Vector2.UnitY * 40f));
+
+        positions.Lay(Arc(Threat), members, null, Anywhere, spot => spot.Y > Threat.Y + 1f);
+
+        positions.TryGet(1, out var moved).Should().BeTrue();
+        moved.Y.Should().BeInRange(Threat.Y + 1f, Threat.Y + 3f);
+        Vector2.Distance(moved, Threat).Should().BeApproximately(Radius, 0.01f);
+        Gap(positions, 1, 2).Should().BeGreaterThanOrEqualTo(Spacing - 0.1f);
+    }
+
+    [Test]
+    public void Lay_LeavesASpotWithoutABetterOneNearItWhereItIs()
+    {
+        var positions = new SquadPositions();
+
+        positions.Lay(Arc(Threat), Members((1, Threat + West * 80f)), null, Anywhere, spot => spot.Y > Threat.Y + 20f);
+
+        positions.TryGet(1, out var spot).Should().BeTrue();
+        spot.Y.Should().BeApproximately(Threat.Y, 0.01f);
+    }
+
+    [Test]
     public void Lay_LeavesMembersWithoutASpotWhenTooFewCanBeUsed()
     {
         var positions = new SquadPositions();
