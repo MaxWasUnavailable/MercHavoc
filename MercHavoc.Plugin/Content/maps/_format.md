@@ -12,7 +12,7 @@ Coordinates are world units from the bottom left corner of the map, `[x, y]`; ro
 |---|---|
 | `id`* `name`* | content id, and the name on the board, in briefings and labels |
 | `shell`* | the map scene it is built in; `../map-shells.json` lists what a layout can use of it. The scene's look, light, weather and missions come with it |
-| `width`* `height`* | 300 to 700. Terrain can reach 20 beyond the edge |
+| `width`* `height`* | 300 to 700. Terrain can reach 20 beyond the edge; all of it is black from 10 on |
 | `ground`* `road`* | colours (`#RRGGBB`) of the picture on the tac map and the board. Floors, walls, pieces, rocks and water have fixed colours |
 | `clearGround` | `true` takes away what the shell has painted on its ground, such as a city's streets. Its ground texture stays |
 

@@ -31,6 +31,13 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
     // The least way of a collection's drones.
     private const float DroneFlight = 60f;
 
+    // How far the ground goes on beyond the map's edge, as far as the rocks that close a map off reach, and how far the dark
+    // beyond it.
+    private const float OpenEdge = 10f;
+    private const float Dark = 1000f;
+
+    private static Sprite? _square;
+
     // The mission's objectives whose targets the layout places.
     private readonly IReadOnlyList<MissionObjective> _objectives =
         mission._objectives.Where(o => o != null && o.MissionObjectiveData != null && layout.Targets.ContainsKey(o.MissionObjectiveData.name)).ToList();
@@ -62,6 +69,9 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             if (!shape.autoUpdateCollider && shape.TryGetComponent<PolygonCollider2D>(out var polygon))
                 polygon.SetPath(0, Enumerable.Range(0, shape.spline.GetPointCount()).Select(i => (Vector2)shape.spline.GetPosition(i)).ToArray());
         }
+
+        if (shell.Rock != null)
+            Surround(shell.Rock.GetComponent<SpriteShapeRenderer>());
 
         if (layout.Water.Count > 0)
         {
@@ -198,6 +208,27 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
                 border.position += Vector3.right * (layout.Width - old.x);
             else if (border.name.EndsWith("North", StringComparison.OrdinalIgnoreCase))
                 border.position += Vector3.up * (layout.Height - old.y);
+    }
+
+    // Covers the shell's ground around the map with black, drawn where the rocks are.
+    private void Surround(Renderer rock)
+    {
+        if (_square == null)
+            _square = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), Vector2.zero, 1);
+        float width = layout.Width + 2 * OpenEdge, height = layout.Height + 2 * OpenEdge;
+        foreach (var side in new Rect[]
+                 {
+                     new(-Dark, -Dark, width + 2 * Dark, Dark), new(-Dark, height, width + 2 * Dark, Dark),
+                     new(-Dark, 0, Dark, height), new(width, 0, Dark, height)
+                 })
+        {
+            var cover = new GameObject("Beyond the map").AddComponent<SpriteRenderer>();
+            cover.transform.SetParent(_root);
+            cover.transform.position = side.position - Vector2.one * OpenEdge;
+            cover.transform.localScale = new Vector3(side.width, side.height, 1);
+            (cover.sprite, cover.color) = (_square, Color.black);
+            (cover.sortingLayerID, cover.sortingOrder) = (rock.sortingLayerID, rock.sortingOrder);
+        }
     }
 
     private SpriteShapeController Draw(GameObject template, string id, IReadOnlyList<Numerics.Vector2> outline, float round, bool closed, float? width)
