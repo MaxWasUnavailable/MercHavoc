@@ -208,7 +208,9 @@ public class FrontlineTests
         foreach (var template in content.Templates.Where(t => t.Type == ContractTemplate.FrontlineType))
         {
             template.Employers.Should().BeEquivalentTo(["militia", "uee", "coalition"], template.Id);
-            template.Targets.Should().BeEquivalentTo(["hive-industrial", "hive-haven", "militia", "uee", "coalition"], template.Id);
+            // HIVE Industrial doesn't fight on HIVE Haven's maps.
+            string[] hive = template.Native == "hive-haven" ? ["hive-haven"] : ["hive-industrial", "hive-haven"];
+            template.Targets.Should().BeEquivalentTo([.. hive, "militia", "uee", "coalition"], template.Id);
         }
     }
 
