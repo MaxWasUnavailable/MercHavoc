@@ -223,7 +223,7 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 | Shooter | Hull damage at 2 | 3 | Arms at 2 | 3 |
 |---|---|---|---|---|
 | Lasers (6 lanes a level) | 187 ±1 | 170 ±1 | 0.51, 0.91 | 0.52, 0.74 |
-| Bolts (64 and 48 lanes) | 226 ±3 | 194 ±3 | 0.00, 0.41; lost 57 and 1 of 64 | 0.01, 0.12; lost 40 and 13 of 48 |
+| Bolts (64 and 48 lanes) | 226 ±3 | 194 ±3 | 0.01, 0.40; lost 57 and 1 of 64 | 0.01, 0.12; lost 40 and 13 of 48 |
 
 *(The grenades of a HIVE Rivet at 30, damage taken; the walker, with whole arms, 24 lanes a level, the others 45, at level 2 21:)*
 
