@@ -296,6 +296,20 @@
         "Barges coming into {map} can't raise the harbour any more, because {target.short} {target:has|have} put jammers up in the quarter. One barge has already hit the pier. Destroy the jammers so the harbour can talk to the next one.",
         "{employer.short} {employer:has|have} been sending messages across {map} by bicycle for five days. {target.short} {target:has|have} hidden jammers around the quarter, and {employer.short} {employer:has|have} finally worked out where. Destroy them."
       ]
+    },
+    {
+      "id": "blasting-powder", "name": "Blasting Powder", "mission": "SD_DuneDepot", "layout": "overburden", "type": "installations",
+      "native": "hive-industrial", "employers": ["militia", "uee", "haulers"], "targets": ["coalition", "hive-industrial", "hive-haven", "raiders"],
+      "objectives": [
+        { "id": "Obj_DuneDepot_Ordnance", "label": "Destroy Charges", "required": true, "count": 10, "need": 6 },
+        { "id": "rest", "kind": "rest", "label": "Destroy More Charges", "required": false, "of": "Obj_DuneDepot_Ordnance" },
+        { "id": "Obj_DuneDepot_Artillery", "label": "Destroy Artillery", "required": false }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
+      "briefing": [
+        "The mine at {map} keeps enough blasting charges to bring down a hillside, and {target.short} {target:has|have} started loading them into trucks. {employer.short} {employer:wants|want} them blown up. They're stored in the pit, at the works and in the walled magazine.",
+        "{employer.short} lost a bridge last month to blasting charges from {map}, and {target.short} {target:has|have} plenty more there. Blow up most of them. Two of the five stores are on the top bench, so you may not have to go all the way down."
+      ]
     }
   ]
 }

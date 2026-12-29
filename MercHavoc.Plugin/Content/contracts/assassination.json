@@ -243,6 +243,20 @@
         "{target.short} {target:has|have} sent buyers to the market in {map}, with enough guards to keep everybody else out. The last guns sold there were used on {employer.short}. Kill the buyers and the guards.",
         "The stallholders in {map} were told to stay at home today, because {target.short} {target:is|are} buying guns in the market. {employer.short} {employer:wants|want} the buyers dead, and the guards too. The market has five ways in."
       ]
+    },
+    {
+      "id": "pit-boss", "name": "Pit Boss", "mission": "SD_DuneDepot", "layout": "overburden", "type": "assassination", "recipe": "assassination-visit",
+      "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["coalition", "raiders"],
+      "points": [ { "name": "floor", "x": 282, "y": 208 } ],
+      "objectives": [
+        { "id": "boss", "kind": "destroy", "label": "Destroy the Boss", "tag": "command", "required": true },
+        { "id": "Obj_DuneDepot_Artillery", "label": "Destroy Artillery", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 2, "basePay": 5500,
+      "briefing": [
+        "{target.short} {target:has|have} put a new boss in charge of the pit at {map}, and forty miners haven't been allowed home since. {employer.short} {employer:wants|want} the boss and the guards dead. Look for them on the pit floor.",
+        "The boss {target.short} sent to {map} never leaves the pit floor and has meals carried down. {employer.short} {employer:has|have} given up waiting on the rim. Go down there and kill the boss and the guards."
+      ]
     }
   ]
 }

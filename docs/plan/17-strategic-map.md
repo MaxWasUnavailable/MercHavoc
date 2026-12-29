@@ -49,7 +49,7 @@ Six new ones, all in the same version, two of them made for frontline contracts.
 | 5 | Overburden, the open mine | Copper Flats | Depot | two benches and a floor inside three rings of rock, three ramps, five slides, a works, a magazine and a truck park on the rim |
 | 6 | Slipway, the coast town | Far Shore | Small Town | streets that end at the water, one bridge |
 
-Two can be made side by side. All six are built: Tollgate and Sawpit have six contracts each, none of them a frontline one, Ropewalk has seven, two of them from difficulty 1 and one from 2, and Overwinter, Overburden and Slipway have none yet.
+Two can be made side by side. All six are built: Tollgate and Sawpit have six contracts each, none of them a frontline one, Ropewalk has seven, two of them from difficulty 1 and one from 2, Overburden has four, one from difficulty 1 and one from 2, and Overwinter and Slipway have none yet.
 
 ### Content
 `Content/world.json`: sectors, legs and the rules of the war.

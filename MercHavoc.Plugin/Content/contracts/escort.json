@@ -301,6 +301,22 @@
         "Three of {employer.short}{employer:'s|'} walkers were mending the square inside the walls of {map} when {target.short} came in, and the crews ran. A barge is waiting at the pier. Start the walkers and lead them down to it.",
         "A barge has been lying at the pier in {map} since yesterday, waiting for three walkers. They're standing on the inner square with holes in them and {target.short} all around. Get them started and bring them to the pier."
       ]
+    },
+    {
+      "id": "long-way-up", "name": "Long Way Up", "mission": "SD_DuneDepot", "layout": "overburden", "type": "escort",
+      "native": "hive-industrial", "employers": ["coalition", "haulers"], "targets": ["raiders", "hive-industrial", "uee"], "recipe": "cut-off",
+      "site": { "x": 312, "y": 380 },
+      "points": [ { "name": "floor", "x": 282, "y": 208 } ],
+      "objectives": [
+        { "id": "restart", "kind": "work", "label": "Get the Frames Running", "required": true, "place": "point:floor", "seconds": 10 },
+        { "id": "out", "kind": "escort", "label": "Walk Them to the Works", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2, "stranded": "restart", "hull": 0.5, "to": "site" },
+        { "id": "all", "kind": "escort", "label": "Bring All Three Up", "required": false, "of": "out" }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 6000,
+      "briefing": [
+        "Three of {employer.short}{employer:'s|'} walkers were fixing a pump on the floor of the pit at {map} when {target.short} came in over the rim, and the crews climbed out on foot. Start the walkers and lead them up to the works.",
+        "A fitter is waiting at the works at {map} with parts for three damaged walkers, but the walkers are still at the bottom of the pit and {target.short} {target:is|are} on the way down. Get them running and bring them up."
+      ]
     }
   ]
 }

@@ -28,7 +28,7 @@
       "when": { "type": ["strike", "installations", "recovery", "assassination", "convoy", "escort"], "difficulty": { "min": 3 } },
       "except": ["gun-yard", "one-door", "four-roads", "gate-guns"] },
     { "id": "side-job", "label": "Side Job", "weight": 3,
-      "when": { "type": ["strike", "installations", "recovery", "assassination", "escort"] }, "except": ["town-tow", "circle-thaw", "zwinger-strays", "track-gang", "boat-to-catch"],
+      "when": { "type": ["strike", "installations", "recovery", "assassination", "escort"] }, "except": ["town-tow", "circle-thaw", "zwinger-strays", "track-gang", "boat-to-catch", "long-way-up"],
       "objective": { "id": "side-job", "kind": "work", "label": "Plant the Tracker", "place": "sectors", "seconds": 5 } },
     { "id": "alarm", "weight": 3, "pay": 1.1,
       "when": { "type": ["strike", "installations", "recovery", "convoy"] },

@@ -224,6 +224,21 @@
         "The bakery on the square inside the walls of {map} has been shut for two weeks, because {target.short} {target:is|are} parked in front of it. Clear the square and stay a while, in case more of them come in by the gates.",
         "There are three gates into the middle of {map}, and {employer.short} {employer:has|have} been turned back at all three. Pick one, clear {target.short} off the square inside and hold it until {employer.short} can send people in."
       ]
+    },
+    {
+      "id": "bench-by-bench", "name": "Bench by Bench", "mission": "SD_DuneDepot", "layout": "overburden", "type": "strike", "recipe": "picketed",
+      "native": "hive-industrial", "employers": ["coalition", "haulers"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "points": [ { "name": "bench-one", "x": 174, "y": 230 }, { "name": "bench-two", "x": 252, "y": 140 }, { "name": "floor", "x": 282, "y": 208 } ],
+      "objectives": [
+        { "id": "bench-one", "kind": "reach", "label": "Clear Bench One", "required": true, "place": "point:bench-one", "radius": 25, "seconds": 10, "clear": true },
+        { "id": "bench-two", "kind": "reach", "label": "Clear Bench Two", "required": true, "place": "point:bench-two", "radius": 25, "seconds": 10, "clear": true },
+        { "id": "floor", "kind": "reach", "label": "Clear the Pit Floor", "required": true, "place": "point:floor", "radius": 30, "seconds": 10, "clear": true }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3500,
+      "briefing": [
+        "The night shift at {map} came up for supper two weeks ago and found {target.short} at the canteen. {target.short} {target:has|have} had the pit ever since. Clear both benches and then the floor, so that the shift can go back down.",
+        "{employer.short} {employer:has|have} thirty miners waiting outside {map}, and {target.short} {target:is|are} on every level of the pit. Start on the top bench and work down. Where the rock has come down there's a short way to the next level."
+      ]
     }
   ]
 }

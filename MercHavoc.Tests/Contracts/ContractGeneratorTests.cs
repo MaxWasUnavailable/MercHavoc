@@ -737,7 +737,7 @@ public class ContractGeneratorTests
     {
         var (contracts, _, _, generator) = Shipped();
 
-        var defences = Enumerable.Range(0, 500).SelectMany(seed => generator.GenerateBoard(seed, 5, ShippedReputation(notoriety, 0)))
+        var defences = Enumerable.Range(0, 1500).SelectMany(seed => generator.GenerateBoard(seed, 5, ShippedReputation(notoriety, 0)))
             .Where(c => c.Type == "defence").ToList();
 
         defences.Should().HaveCountGreaterThan(100);
