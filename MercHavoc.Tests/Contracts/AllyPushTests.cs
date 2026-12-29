@@ -87,8 +87,22 @@ public class AllyPushTests
         var from = push.Lead;
 
         Run(push, AllyPush.PatienceSeconds + 5, farthest: 1, engaged: true);
-
         push.Lead.X.Should().BeGreaterThan(from.X);
+
+        Run(push, 1, farthest: 1);
+        from = push.Lead;
+        Run(push, 5, farthest: 1, engaged: true);
+        push.Lead.Should().Be(from, "the next fight holds them as long as the first");
+    }
+
+    [Test]
+    public void Push_TakesTheRouteToAPoint()
+    {
+        var push = Push();
+
+        Run(push, AllyPush.SetOffSeconds + 5, farthest: 1);
+
+        push.Lead.Y.Should().BeLessThan(-5, "the way to the gate goes round by the south");
     }
 
     [Test]
