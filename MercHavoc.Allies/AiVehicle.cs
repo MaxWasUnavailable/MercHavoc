@@ -312,7 +312,10 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>What the side flip changed on an enemy-side vehicle, for the log; null on the player's side.</summary>
     internal string? Flip { get; private set; }
 
-    /// <summary>The inactive object holding the vehicle's flipped projectile templates; null on the player's side.</summary>
+    /// <summary>
+    ///     The inactive object holding the vehicle's own projectile templates: flipped ones on the enemy side, those of
+    ///     <see cref="ScaleDamage" /> on the player's; null for a player-side vehicle at full damage.
+    /// </summary>
     public Transform? Templates => _templates;
 
     /// <summary>The inactive object holding the vehicle's clones of the projectiles that steer to a pointer.</summary>
@@ -455,25 +458,36 @@ public sealed class AiVehicle : MonoBehaviour
     }
 
     /// <summary>
-    ///     Multiplies the damage the vehicle deals by <paramref name="factor" />: its weapons' and that of its flipped
-    ///     projectile templates, which are its own (<see cref="DamageScale" />). Enemy-side vehicles only, since a
-    ///     player-side vehicle fires shared projectile prefabs and templates, its <see cref="PointerTemplates" /> aside. Returns what was scaled, for the log.
+    ///     Multiplies the damage the vehicle deals by <paramref name="factor" />: its weapons' and that of its projectile
+    ///     templates, which are its own (<see cref="DamageScale" />). A player-side vehicle, which fires shared projectile
+    ///     prefabs as spawned, gets templates of its own first (<see cref="OwnProjectiles" />). Returns what was scaled, for the log.
     /// </summary>
-    /// <exception cref="InvalidOperationException">
-    ///     The vehicle is on the player's side, the factor isn't positive, or damage scaling is disabled.
-    /// </exception>
+    /// <exception cref="InvalidOperationException">The factor isn't positive, or damage scaling is disabled.</exception>
     public string ScaleDamage(double factor)
     {
-        if (_templates == null)
-            throw new InvalidOperationException($"{name} is on the player's side, whose projectiles are shared");
         if (factor <= 0)
             throw new InvalidOperationException($"Damage factor {factor} isn't positive");
         if (!DamageScale.IsAvailable)
             throw new InvalidOperationException($"Feature '{DamageScale.FeatureName}' is disabled");
 
-        var scaled = DamageScale.Apply([gameObject, _templates.gameObject], factor);
+        if (_templates == null)
+            OwnTheProjectiles();
+        // Every projectile of an enemy-side vehicle is among its flipped templates.
+        IEnumerable<GameObject> roots = [gameObject, _templates!.gameObject];
+        if (Side == UnitSide.Player && _pointer != null)
+            roots = roots.Append(_pointer.Templates.gameObject);
+        var scaled = DamageScale.Apply(roots, factor);
         DamageFactor *= factor;
         return scaled;
+    }
+
+    private void OwnTheProjectiles()
+    {
+        var own = new OwnProjectiles($"{name} own templates");
+        own.Attach(gameObject);
+        if (_pointer != null)
+            own.Attach(_pointer.Templates.gameObject);
+        _templates = own.Templates;
     }
 
     /// <summary>Moves the vehicle to <paramref name="position" />, where a holding vehicle without a position to take then holds.</summary>

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Pathfinding;
 using UnityEngine;
@@ -14,18 +15,29 @@ public static class AiVehicleWays
     /// </summary>
     public static Vector2? Along(AiVehicle vehicle, Vector2 destination, float distance)
     {
-        if (AstarPath.active == null || vehicle == null || vehicle.IsDestroyed)
+        if (vehicle == null || vehicle.IsDestroyed)
             return null;
         var from = vehicle.Position;
-        var path = ABPath.Construct(from, destination);
-        path.traversalConstraint.graphMask = vehicle.Navigation.Mask;
-        AstarPath.StartPath(path);
-        path.BlockUntilCalculated();
-        if (path.error || path.vectorPath.Count == 0)
+        var points = Between(vehicle, from, destination);
+        if (points.Count == 0)
             return null;
-        var points = path.vectorPath.Select(p => (Vector2)p).ToList();
         foreach (var point in points.Where(point => Vector2.Distance(point, from) >= distance))
             return point;
         return points[points.Count - 1];
+    }
+
+    /// <summary>
+    ///     The points of the way from <paramref name="from" /> to <paramref name="to" /> on the grid <paramref name="vehicle" />
+    ///     paths on; empty when there is none. The path is found at once.
+    /// </summary>
+    public static IReadOnlyList<Vector2> Between(AiVehicle vehicle, Vector2 from, Vector2 to)
+    {
+        if (AstarPath.active == null)
+            return [];
+        var path = ABPath.Construct(from, to);
+        path.traversalConstraint.graphMask = vehicle.Navigation.Mask;
+        AstarPath.StartPath(path);
+        path.BlockUntilCalculated();
+        return path.error ? [] : path.vectorPath.Select(p => (Vector2)p).ToList();
     }
 }
