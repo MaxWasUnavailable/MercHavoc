@@ -46,7 +46,7 @@ Every `*.json` file in this folder is read. An encounter is a short text and two
 
 | `kind` | Fields | What it does |
 |---|---|---|
-| `days` | `days` 1 or 2 | the trip takes that much longer; off the road they pass at once |
+| `days` | `days` 1 or 2 | the trip takes that much longer; off the road they pass at once. The encounter doesn't come up while an upkeep the outfit can't pay falls due within them |
 | `scrip` | `amount` up to 2,000 either way | funds never go below 0 by it, so a choice to pay asks for `scrip` |
 | `standing` | `faction`, `change` up to 10 either way | |
 | `repair` | `hull` up to 0.5 | hull for the unit with the least, of those that can deploy |

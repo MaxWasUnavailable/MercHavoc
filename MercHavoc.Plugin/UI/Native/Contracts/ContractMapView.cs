@@ -22,8 +22,8 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 ///     outfit stands, moves to it; another click on it takes that back. All but the fills is on an object
 ///     in the place of the game's region notes, which it hides, covering the crosshair's rect
 ///     (<see cref="SelectedLocationLineRenderers" />), whose bottom-left corner is the origin of map locations. Brought up to
-///     date each time the map is shown, after days passed and as an encounter comes up or is answered; selecting, and a day with the same board, change only what looks
-///     different.
+///     date each time the map is shown, after days passed and as an encounter comes up or is answered; selecting, and a day
+///     with the same board, change only what looks different.
 /// </summary>
 [Feature(ContractBoardMap.FeatureName)]
 internal sealed class ContractMapView : MonoBehaviour

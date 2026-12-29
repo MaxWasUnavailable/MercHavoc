@@ -354,7 +354,7 @@ public class EncounterTests
     }
 
     [Test]
-    public void Waiting_IsNoneOnceTheOutfitHasEnded_OrTheContentLacksIt()
+    public void Waiting_IsNoneOfAnotherDay_NorOnceTheOutfitHasEnded_OrTheContentLacksIt()
     {
         var outfit = new Outfit();
         var content = Content(Always);
@@ -362,6 +362,8 @@ public class EncounterTests
 
         content.WaitingFor(outfit.Company, outfit.State).Should().Be(outfit.State.Waiting).And.NotBeNull();
         new EncounterContent([], [], Always).WaitingFor(outfit.Company, outfit.State).Should().BeNull();
+        var unsaved = outfit.State.Waiting! with { Day = new CalendarDate(11) };
+        content.WaitingFor(outfit.Company, outfit.State with { Waiting = unsaved }).Should().BeNull("that day hasn't passed");
         outfit.Company.Retire();
         content.WaitingFor(outfit.Company, outfit.State).Should().BeNull();
     }

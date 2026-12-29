@@ -148,7 +148,8 @@ internal static class OutfitContracts
 
     /// <summary>
     ///     The contracts on offer, posting a new board if there is none and the offers encounters promised
-    ///     (<see cref="ContractBook.PostPromised" />). Offers on a map without a place on the strategic map are dropped. Contracts without a briefing, such as those saved before briefings existed, get one.
+    ///     (<see cref="ContractBook.PostPromised" />). Offers on a map without a place on the strategic map are dropped.
+    ///     Contracts without a briefing, such as those saved before briefings existed, get one.
     /// </summary>
     public static IReadOnlyList<Contract> Board()
     {
