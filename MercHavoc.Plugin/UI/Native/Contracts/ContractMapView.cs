@@ -202,7 +202,11 @@ internal sealed class ContractMapView : MonoBehaviour
 
     private void Update()
     {
-        if (_list != null && !_dirty && !Covered)
+        if (Covered)
+        {
+            NavigationKeys.Release(transform);
+        }
+        else if (_list != null && !_dirty)
         {
             NavigationKeys.Drive(_list.Root, _list.Focus);
             if (_travelling)

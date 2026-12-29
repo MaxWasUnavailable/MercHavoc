@@ -39,6 +39,14 @@ internal static class NavigationKeys
         }
     }
 
+    /// <summary>Takes the focus from a control under <paramref name="root" />, so Submit doesn't press it while something covers it.</summary>
+    public static void Release(Transform root)
+    {
+        var eventSystem = EventSystem.current;
+        if (eventSystem != null && eventSystem.currentSelectedGameObject != null && eventSystem.currentSelectedGameObject.transform.IsChildOf(root))
+            eventSystem.SetSelectedGameObject(null);
+    }
+
     /// <summary>Sets where the focus goes from <paramref name="control" />; a direction without a control keeps it.</summary>
     public static void Link(Selectable control, Selectable? up = null, Selectable? down = null, Selectable? left = null, Selectable? right = null) =>
         control.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = up, selectOnDown = down, selectOnLeft = left, selectOnRight = right };

@@ -204,9 +204,11 @@ internal sealed class ContractWindow : MonoBehaviour
     {
         if (_stale)
             ShowAgain();
-        if (EventSystem.current == null || Covered)
+        if (EventSystem.current == null)
             return;
-        if (EventSystem.current.currentSelectedGameObject == null)
+        if (Covered)
+            NavigationKeys.Release(transform);
+        else if (EventSystem.current.currentSelectedGameObject == null)
             Focus();
         else
             NavigationKeys.Drive(transform, Focus);

@@ -202,14 +202,11 @@ internal sealed class EncounterScreen : ModalScreen
 
     private void Update()
     {
-        var eventSystem = EventSystem.current;
-        if (eventSystem == null)
+        if (EventSystem.current == null)
             return;
         if (Covered)
         {
-            var focused = eventSystem.currentSelectedGameObject;
-            if (focused != null && focused.transform.IsChildOf(transform))
-                eventSystem.SetSelectedGameObject(null);
+            NavigationKeys.Release(transform);
             return;
         }
 
