@@ -116,7 +116,7 @@
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5500,
       "briefing": [
-        "{target.short} {target:has|have} kept the road at {map} shut for a month, and {employer.short} {employer:has|have} run out of polite letters. The troops will drive up the road with you. Take the front gate together, then hold the yard until nobody comes back for it.",
+        "{target.short} {target:has|have} kept the road at {map} shut for a month, and {employer.short} {employer:has|have} run out of polite letters. The troops will drive up the road with you. Take the front gate together, then hold the yard until nobody tries to take it back.",
         "{employer.short} sent a patrol up the road to {map} last week, and they've been playing cards behind a rock ever since. Take them along, get through the front gate and hold the yard. There's a hole in the wall too, so watch your back."
       ]
     },
