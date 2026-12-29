@@ -99,28 +99,28 @@ internal static class ActiveOutfit
     /// <summary>
     ///     Lets <paramref name="days" /> days pass while the outfit waits, completing jobs and installations and charging
     ///     upkeep on the way, and saves the company. They end early with the day an encounter comes up on. Refused while the
-    ///     vehicle builder is open.
+    ///     vehicle builder is open. Without <paramref name="encounters" /> none comes up, so all the days pass.
     /// </summary>
-    public static CalendarAdvance Wait(int days) => days < 1
+    public static CalendarAdvance Wait(int days, bool encounters = true) => days < 1
         ? throw new InvalidOperationException("At least one day must pass.")
-        : Pass((_, _) => days);
+        : Pass((_, _) => days, encounters);
 
     /// <summary>
-    ///     Lets days pass until the next event on the outfit's timeline, resolves that day's events and saves the company.
-    ///     Refused while the vehicle builder is open.
+    ///     Lets days pass until the next event on the outfit's timeline, resolves that day's events and saves the company; no
+    ///     encounter comes up. Refused while the vehicle builder is open.
     /// </summary>
-    public static CalendarAdvance WaitUntilNextEvent() => Pass((company, upkeep) => company.DaysUntilNextEvent(upkeep));
+    public static CalendarAdvance WaitUntilNextEvent() => Pass((company, upkeep) => company.DaysUntilNextEvent(upkeep), false);
 
     // Lets the days pass one by one, up to the one an encounter comes up on, and has the rest of the game mode follow, then
     // saves once with all that changed. Refused while an encounter waits for a choice.
-    private static CalendarAdvance Pass(Func<Company, UpkeepRates, int> days)
+    private static CalendarAdvance Pass(Func<Company, UpkeepRates, int> days, bool encounters)
     {
         var company = RunningCompany();
         OutfitEncounters.RequireAnswered();
         RequireBuilderClosed();
         var upkeep = Upkeep();
         WaitingEncounter? met = null;
-        var advance = company.AdvanceDaily(days(company, upkeep), upkeep, () => (met = OutfitEncounters.Roll(company, upkeep)) != null);
+        var advance = company.AdvanceDaily(days(company, upkeep), upkeep, () => encounters && (met = OutfitEncounters.Roll(company, upkeep)) != null);
         Report(advance);
         OutfitEncounters.Keep(met);
         FollowDays();

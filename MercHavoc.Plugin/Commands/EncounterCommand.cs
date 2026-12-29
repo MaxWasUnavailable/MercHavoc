@@ -10,7 +10,8 @@ namespace MercHavoc.Plugin.Commands;
 /// <summary>
 ///     The <c>merc encounter</c> subcommand: the encounter that waits with its choices, and every encounter with whether its
 ///     conditions hold today and when it was last met. <c>answer</c> makes a choice. For testing, <c>force</c> brings one up
-///     whatever its conditions, and <c>rolls</c> switches whether they come up as days pass, until the game closes.
+///     whatever its conditions, and <c>rolls</c> switches whether they come up as days pass, until the game closes. The days
+///     other commands let pass never bring one.
 /// </summary>
 internal static class EncounterCommand
 {

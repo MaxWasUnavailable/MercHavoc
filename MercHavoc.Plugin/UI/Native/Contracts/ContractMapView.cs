@@ -8,6 +8,7 @@ using MercHavoc.Core.Text;
 using MercHavoc.Core.Worlds;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.UI.Native.Encounters;
 using MercHavoc.Plugin.Worlds;
 using UnityEngine;
 
@@ -22,7 +23,7 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 ///     outfit stands, moves to it; another click on it takes that back. All but the fills is on an object
 ///     in the place of the game's region notes, which it hides, covering the crosshair's rect
 ///     (<see cref="SelectedLocationLineRenderers" />), whose bottom-left corner is the origin of map locations. Brought up to
-///     date each time the map is shown, after days passed and as an encounter comes up or is answered; selecting, and a day
+///     date each time the map is shown, after days passed and once an encounter was answered; selecting, and a day
 ///     with the same board, change only what looks different.
 /// </summary>
 [Feature(ContractBoardMap.FeatureName)]
@@ -171,18 +172,33 @@ internal sealed class ContractMapView : MonoBehaviour
     {
         _dirty = true;
         ActiveOutfit.DaysPassed += OnDaysPassed;
-        OutfitEncounters.Changed += Halt;
+        OutfitEncounters.Changed += OnEncounter;
     }
 
     private void OnDisable()
     {
         ActiveOutfit.DaysPassed -= OnDaysPassed;
-        OutfitEncounters.Changed -= Halt;
+        OutfitEncounters.Changed -= OnEncounter;
         _travelling = false;
         _partOfDay = 0f;
     }
 
-    private void OnDaysPassed() => _daysPassed = true;
+    // The encounter window shows the map anew as it closes.
+    private void OnDaysPassed() => _daysPassed |= !EncounterScreen.IsOpen;
+
+    // One that comes up stops the walker where it is and changes nothing else on the map.
+    private void OnEncounter()
+    {
+        if (OutfitEncounters.Waiting != null)
+        {
+            _travelling = false;
+            _daysPassed = true;
+        }
+        else if (!EncounterScreen.IsOpen)
+        {
+            Halt();
+        }
+    }
 
     private void Update()
     {

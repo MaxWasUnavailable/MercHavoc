@@ -211,7 +211,7 @@ internal sealed class MercCommand : ICommand
         if (action == "next" && args.Count == 2)
             advance = ActiveOutfit.WaitUntilNextEvent();
         else if (action == "wait" && args.Count == 3 && int.TryParse(args[2], out var days))
-            advance = ActiveOutfit.Wait(days);
+            advance = ActiveOutfit.Wait(days, false);
         else
             throw new CommandException("Usage: merc company [wait <days> | next]");
 

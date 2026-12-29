@@ -1,5 +1,6 @@
 using System;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.UI.Native.Encounters;
 using MercHavoc.Plugin.Units;
 using MercHavoc.Plugin.Worlds;
 using TMPro;
@@ -15,7 +16,7 @@ namespace MercHavoc.Plugin.UI.Native;
 ///     The mod root of a tab: the Engineering tab's window backdrop over the tab's panel, a line for refusals and notices
 ///     (<see cref="Notices" />) and the page area its <see cref="ITabPage" /> builds into. Shown and hidden with the panel
 ///     by the tab's toggle; it runs the page's actions (<see cref="PageActions" />) and rebuilds the page at the end of a
-///     frame in which it was shown, asked to, days passed on the outfit's calendar or an encounter changed, laid out first so the page can read
+///     frame in which it was shown, asked to, days passed on the outfit's calendar or an encounter was answered (with its window, as that closes), laid out first so the page can read
 ///     its rect, and scrolls the page's scroll lists back to where they were unless the tab was just shown or the page
 ///     asked for the top; a rebuild waits while the left pointer button is held and keeps the control under the pointer lit
 ///     (<see cref="HoverState" />). While the vehicle builder covers it, the page and its refusal line are hidden and take
@@ -87,8 +88,8 @@ internal sealed class TabRoot : MonoBehaviour
     {
         _entered = true;
         _sample = null;
-        ActiveOutfit.DaysPassed += Rebuild;
-        OutfitEncounters.Changed += Rebuild;
+        ActiveOutfit.DaysPassed += Follow;
+        OutfitEncounters.Changed += OnEncounter;
         // A root enabled as it is made has no actions yet, and they start with a rebuild due.
         if (_actions == null)
             return;
@@ -98,8 +99,22 @@ internal sealed class TabRoot : MonoBehaviour
 
     private void OnDisable()
     {
-        ActiveOutfit.DaysPassed -= Rebuild;
-        OutfitEncounters.Changed -= Rebuild;
+        ActiveOutfit.DaysPassed -= Follow;
+        OutfitEncounters.Changed -= OnEncounter;
+    }
+
+    // One that comes up changes nothing on a page.
+    private void OnEncounter()
+    {
+        if (OutfitEncounters.Waiting == null)
+            Follow();
+    }
+
+    // The encounter window rebuilds the page as it closes.
+    private void Follow()
+    {
+        if (!EncounterScreen.IsOpen)
+            Rebuild();
     }
 
     private void LateUpdate()

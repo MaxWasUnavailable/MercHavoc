@@ -187,6 +187,22 @@ public class EncounterTests
     }
 
     [Test]
+    public void Changes_ReadAsWhatTheyAreForTheOutfit()
+    {
+        var outfit = new Outfit();
+        outfit.Company.RecordHull(1, 0.5);
+
+        Resolve(outfit, new ScripEffect(500))!.Tone.Should().Be(StatusTone.Good);
+        Resolve(outfit, new ScripEffect(-500))!.Tone.Should().Be(StatusTone.Alert);
+        Resolve(outfit, new StandingEffect("militia", -4))!.Tone.Should().Be(StatusTone.Alert);
+        Resolve(outfit, new RepairEffect(0.2))!.Tone.Should().Be(StatusTone.Good);
+        Resolve(outfit, new DamageEffect(0.2))!.Tone.Should().Be(StatusTone.Alert);
+        Resolve(outfit, new DaysEffect(1))!.Tone.Should().Be(StatusTone.Alert);
+        Resolve(outfit, new StockEffect("mg", false, 2))!.Tone.Should().Be(StatusTone.Good);
+        Resolve(outfit, new FrontEffect(true))!.Tone.Should().Be(StatusTone.Normal);
+    }
+
+    [Test]
     public void Days_DelayATripWhereItIs_AndPassAtOnceOffTheRoad()
     {
         // Two days from the canyons over the dunes, which the outfit has reached on day 10.
@@ -199,6 +215,7 @@ public class EncounterTests
         outfit.Company.Date.Day.Should().Be(10);
         var journey = outfit.Place.Journey!;
         journey.Arrives.Day.Should().Be(13);
+        journey.DaysInAll.Should().Be(4);
         new[] { 9, 10, 11, 12, 13, 14 }.Select(day => journey.Travelled(new CalendarDate(day))).Should().Equal(0, 1, 1, 1, 2, 2);
         new[] { 9, 10, 11, 12, 13, 14 }.Select(day => journey.DaysLeft(new CalendarDate(day))).Should().Equal(4, 3, 2, 1, 0, 0);
         new[] { 9, 10, 11, 12, 13, 14 }.Select(day => journey.DaysOut(new CalendarDate(day))).Should().Equal(0, 1, 2, 3, 4, 4);

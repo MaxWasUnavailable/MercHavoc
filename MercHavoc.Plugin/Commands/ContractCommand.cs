@@ -56,7 +56,7 @@ internal static class ContractCommand
                 OutfitContracts.Accept(Offer(far).Id);
                 return Trip();
             case "day":
-                var stop = OutfitContracts.TravelDay();
+                var stop = OutfitContracts.TravelDay(false);
                 return $"{Trip()}, {(stop == TravelStop.None ? "goes on" : $"stops: {stop}")}";
             case "squad":
                 return ChooseSquad();

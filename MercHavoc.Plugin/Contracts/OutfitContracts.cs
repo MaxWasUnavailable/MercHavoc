@@ -319,9 +319,9 @@ internal static class OutfitContracts
 
     /// <summary>
     ///     Lets a day of the trip to the accepted contract pass, with everything due on it, and tells whether the trip stops
-    ///     there (<see cref="Journey.StopAfter" />).
+    ///     there (<see cref="Journey.StopAfter" />). Without <paramref name="encounters" /> none comes up.
     /// </summary>
-    public static TravelStop TravelDay()
+    public static TravelStop TravelDay(bool encounters = true)
     {
         RequireReady();
         Book();
@@ -329,7 +329,7 @@ internal static class OutfitContracts
         var journey = OutfitWorld.Journey ?? throw new InvalidOperationException("No contract is accepted.");
         if (journey.HasArrived(company.Date))
             throw new InvalidOperationException("The outfit has arrived.");
-        var day = ActiveOutfit.Wait(1);
+        var day = ActiveOutfit.Wait(1, encounters);
         DoneOnTheWay = day.Completed;
         var stop = journey.StopAfter(day, company, OutfitEncounters.Waiting != null);
         _logger.Info($"Outfit '{ActiveOutfit.Name}', {company.Date}: {journey.DaysLeft(company.Date)} day(s) to {journey.Site.Map}{(stop == TravelStop.None ? "" : $", {stop}")}");

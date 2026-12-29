@@ -25,6 +25,7 @@ using MercHavoc.Plugin.UI.Native;
 using MercHavoc.Plugin.UI.Native.AfterAction;
 using MercHavoc.Plugin.UI.Native.Contracts;
 using MercHavoc.Plugin.UI.Native.Deployment;
+using MercHavoc.Plugin.UI.Native.Encounters;
 using MercHavoc.Plugin.UI.Native.Feedback;
 using MercHavoc.Plugin.UI.Native.Hub;
 using MercHavoc.Plugin.UI.Native.MissionEnd;
@@ -125,6 +126,7 @@ public sealed class MercHavocPlugin : BaseUnityPlugin
         HoverCard.Initialize(Log);
         AfterActionScreen.Initialize(Log);
         EndedOutfitScreen.Initialize(Log);
+        EncounterScreen.Initialize(Log);
         SquadSelection.Initialize(Log);
         SquadSelectionScreen.Initialize(Log);
         UI.Native.UnitBay.RefitScreen.Initialize(Log);

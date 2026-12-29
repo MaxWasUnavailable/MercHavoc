@@ -253,7 +253,8 @@ internal sealed class ContractWindow : MonoBehaviour
         _close = FooterButton(footer, "Close", Close);
     }
 
-    private static Button FooterButton(Transform footer, string label, Action onClick)
+    /// <summary>A button of the row at a window's bottom.</summary>
+    internal static Button FooterButton(Transform footer, string label, Action onClick)
     {
         var button = NativeWidgets.Button(footer, label, onClick);
         button.GetComponentInChildren<TMP_Text>(true).fontSize = ButtonTextSize;

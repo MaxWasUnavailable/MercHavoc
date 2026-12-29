@@ -51,6 +51,9 @@ public sealed record Journey(string ContractId, SectorPlace Site, Way Way, Calen
     /// <summary>The days it has taken up to <paramref name="today" />, those it stood still among them.</summary>
     public int DaysOut(CalendarDate today) => Math.Min(today.Day, Arrives.Day) - Departed.Day;
 
+    /// <summary>The days it takes in all, those it stands still among them.</summary>
+    public int DaysInAll => Arrives.Day - Departed.Day;
+
     /// <summary>True once the outfit is at the contract's place.</summary>
     public bool HasArrived(CalendarDate today) => DaysLeft(today) == 0;
 

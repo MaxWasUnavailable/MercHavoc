@@ -27,7 +27,7 @@ public enum EncounterChangeKind
     /// <summary>Standing with the faction <c>Id</c>: <c>Amount</c>.</summary>
     Standing,
 
-    /// <summary>The hull of the unit <c>Unit</c>: <c>Hull</c> is what it has afterwards.</summary>
+    /// <summary>The hull of the unit <c>Unit</c>: <c>Hull</c> is what it has afterwards, <c>Amount</c> the difference in percentage points.</summary>
     Hull,
 
     /// <summary><c>Amount</c> of the item <c>Id</c> for the stock.</summary>
@@ -71,6 +71,16 @@ public sealed record EncounterChange(EncounterChangeKind Kind, string? Line)
 
     /// <summary>The holder a front moves for.</summary>
     public string? Side { get; init; }
+
+    /// <summary>How <see cref="Line" /> reads: what the outfit gains or loses. A front and a flag are neither.</summary>
+    [JsonIgnore]
+    public StatusTone Tone => Kind switch
+    {
+        EncounterChangeKind.Delay or EncounterChangeKind.Days => StatusTone.Alert,
+        EncounterChangeKind.Offer => StatusTone.Good,
+        EncounterChangeKind.Front or EncounterChangeKind.SetFlag or EncounterChangeKind.ClearFlag => StatusTone.Normal,
+        _ => Amount > 0 ? StatusTone.Good : Amount < 0 ? StatusTone.Alert : StatusTone.Normal
+    };
 }
 
 /// <summary>Something an outcome of an encounter changes.</summary>
@@ -131,7 +141,10 @@ public sealed record RepairEffect(double Hull) : EncounterEffect
             : null;
 
     internal static EncounterChange HullChange(UnitInstance unit, double hull) =>
-        new(EncounterChangeKind.Hull, $"{unit}: Hull {unit.ConditionPercent}% to {Percentages.WholeOf(hull)}%") { Unit = unit.Id, Hull = hull };
+        new(EncounterChangeKind.Hull, $"{unit}: Hull {unit.ConditionPercent}% to {Percentages.WholeOf(hull)}%")
+        {
+            Unit = unit.Id, Hull = hull, Amount = Percentages.WholeOf(hull) - unit.ConditionPercent
+        };
 }
 
 /// <summary>Hull lost on a random unit of those that can deploy, never below <see cref="Least" />.</summary>
