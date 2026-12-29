@@ -416,6 +416,15 @@ public class ForceScheduleTests
         schedule.Tick(At(11) with { ForceLiving = 0 }).Due.Should().ContainSingle();
     }
 
+    [Test]
+    public void LivingCap_CountsTheAllies_ButHoldsNothingForThemAlone()
+    {
+        var schedule = Schedule(When(ForceTriggerKind.AfterSeconds, 10), cap: 4);
+
+        schedule.Tick(At(10) with { ForceLiving = 1, AlliesLiving = 3 }).Due.Should().BeEmpty();
+        schedule.Tick(At(11) with { ForceLiving = 0, AlliesLiving = 3 }).Due.Should().ContainSingle();
+    }
+
     private static ForceTrigger When(ForceTriggerKind kind, double value = 0, string? objective = null) => new(kind, value, objective);
 
     private static ForceSchedule Schedule(ForceTrigger when, int? times = 1, double delay = 0, int groups = 1, int? cap = null) =>

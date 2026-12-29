@@ -61,6 +61,9 @@ public sealed record MissionSnapshot
     /// <summary>The force's units alive now, with those in drop pods still coming down.</summary>
     public int ForceLiving { get; init; }
 
+    /// <summary>The contract's allies alive now.</summary>
+    public int AlliesLiving { get; init; }
+
     /// <summary>The units of <see cref="ForceFielded" /> destroyed.</summary>
     public int ForceDestroyed { get; init; }
 

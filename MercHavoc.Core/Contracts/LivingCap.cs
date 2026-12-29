@@ -8,8 +8,9 @@ public readonly record struct LivingCap(int Max)
     public static LivingCap Default { get; } = new(30);
 
     /// <summary>
-    ///     True when <paramref name="size" /> more units fit beside <paramref name="living" /> ones. A spawn larger than
-    ///     the cap fits once none is alive, so it can't wait forever.
+    ///     True when <paramref name="size" /> more units fit beside <paramref name="living" /> ones of the force and
+    ///     <paramref name="allies" /> of the contract's allies. A spawn larger than the cap fits once none of the force is
+    ///     alive, so it can't wait forever.
     /// </summary>
-    public bool Admits(int living, int size) => living + size <= Max || living == 0;
+    public bool Admits(int living, int size, int allies = 0) => living + allies + size <= Max || living == 0;
 }

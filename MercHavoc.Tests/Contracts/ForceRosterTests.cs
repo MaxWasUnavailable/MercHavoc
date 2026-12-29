@@ -132,7 +132,8 @@ public class ForceRosterTests
 
         roster.Due(16, 9, new LivingCap(10), _ => 2, out held).Should().BeEmpty();
         held.Should().BeEmpty("it was held already");
-        roster.Due(17, 8, new LivingCap(10), _ => 2, out _).Should().ContainSingle();
+        roster.Due(17, 8, new LivingCap(10), _ => 2, out _, allies: 1).Should().BeEmpty("allies take up room too");
+        roster.Due(18, 8, new LivingCap(10), _ => 2, out _).Should().ContainSingle();
         roster.Held.Should().BeEmpty();
     }
 

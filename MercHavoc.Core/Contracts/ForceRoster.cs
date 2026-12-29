@@ -85,7 +85,9 @@ public sealed class ForceRoster(ContractForce force)
     /// <param name="cap">The most force units alive at once.</param>
     /// <param name="sizeOf">The units of a copy.</param>
     /// <param name="newlyHeld">The copies that became held on this call.</param>
-    public IReadOnlyList<ForceCopy> Due(double time, int living, LivingCap cap, Func<ForceCopy, int> sizeOf, out IReadOnlyList<ForceCopy> newlyHeld)
+    /// <param name="allies">The contract's allies alive now.</param>
+    public IReadOnlyList<ForceCopy> Due(double time, int living, LivingCap cap, Func<ForceCopy, int> sizeOf, out IReadOnlyList<ForceCopy> newlyHeld,
+        int allies = 0)
     {
         var due = new List<ForceCopy>();
         var held = new List<ForceCopy>();
@@ -93,7 +95,7 @@ public sealed class ForceRoster(ContractForce force)
         foreach (var respawn in _pending.Where(p => p.At <= time).OrderBy(p => p.At).ToList())
         {
             var size = sizeOf(respawn.Copy);
-            if (!blocked && cap.Admits(living, size))
+            if (!blocked && cap.Admits(living, size, allies))
             {
                 living += size;
                 _pending.Remove(respawn);
