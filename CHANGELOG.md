@@ -98,6 +98,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An open tactical map no longer shows through the end screen.
 - Closing the game on a contract's end screen no longer abandons the contract: it ends as the screen showed.
 - The end screen's "Contract Failed" is red, and the line under the contract's name gives only the reason.
+- Squadmates no longer fire a Petard, Bombard or PL-S-Catapult where its blast would hit you, each other or what you protect.
 - An HT C32 B-3 under AI control fires its lasers sooner at a target beside it: its rifles wait instead of spinning it with their recoil.
 
 ## [0.9.0] - 2026-12-22

@@ -880,7 +880,7 @@ public sealed class AiVehicle : MonoBehaviour
     }
 
     // Fires every weapon that faces a point and reaches it, except those whose bursts hurt the vehicle's own side: nobody sees
-    // what stands there, and a wall on the way can set them off beside the vehicle.
+    // what stands there.
     private void FireAt(Vector2 point)
     {
         foreach (var weapon in _weapons.Where(weapon => weapon.IsActive && !weapon.BurstHurtsOwnSide))
