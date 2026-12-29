@@ -148,6 +148,7 @@ public sealed class AiVehicle : MonoBehaviour
     private Footwork? _footwork;
     private ArmShield? _arms;
     private Tactician? _tactician;
+    private Habitual? _habitual;
     private bool _steps;
     private bool _held;
     private bool _unnoticed;
@@ -242,6 +243,13 @@ public sealed class AiVehicle : MonoBehaviour
     {
         get => _tactician?.Level;
         set => _tactician = value is { } level ? new Tactician(this) { Level = level } : null;
+    }
+
+    /// <summary>What the vehicle's pilot does of their own accord where order, stance and <see cref="Tactics" /> leave it open; null, as spawned, for nothing.</summary>
+    public DrivingHabit? Habit
+    {
+        get => _habitual?.Habit;
+        set => _habitual = value == null ? null : new Habitual(this, value);
     }
 
     /// <summary>
@@ -689,13 +697,15 @@ public sealed class AiVehicle : MonoBehaviour
             if (GivenMark is { IsOver: true } || Guard is { IsOver: true })
                 Command(AiOrder.Follow);
             Perceive();
+            _habitual?.Look(_targetVisible ? _target : null);
             Decide();
         }
 
         // Without a target in sight the pointer stays where the last one was.
         var engaging = IsEngaged;
         var gunner = engaging ? _gunner : null;
-        _aim.position = engaging ? _target!.bounds.center : AimWhenIdle();
+        var firesAt = engaging ? null : _habitual?.FiresAt;
+        _aim.position = engaging ? _target!.bounds.center : firesAt ?? AimWhenIdle();
         if (engaging)
             _pointer!.MoveTo(gunner?.PointAt(_body.position, _target!) ?? _aim.position);
         gunner?.AimAt(_target!);
@@ -709,6 +719,8 @@ public sealed class AiVehicle : MonoBehaviour
 
         if (engaging && !HoldsFire && gunner is null or { IsReady: true })
             Fire(_target!);
+        else if (firesAt is { } at && !HoldsFire)
+            FireAt(at);
     }
 
     private Transform AimOf(Gunner? gunner, TurretHandler turret)
@@ -762,6 +774,8 @@ public sealed class AiVehicle : MonoBehaviour
 
     private Vector2 AimWhenIdle()
     {
+        if (_target == null && !TakesPosition && _habitual?.IdleWay is { } idle)
+            return _body.position + idle * 10f;
         var velocity = _body.linearVelocity;
         return velocity.sqrMagnitude > 1f ? _body.position + velocity.normalized * 10f
             : PositionFacing is { } way ? _body.position + way * 10f : (Vector2)_aim.position;
@@ -775,7 +789,7 @@ public sealed class AiVehicle : MonoBehaviour
     private bool TakesPosition => (HeldPosition != null || Guard != null) && ActingOn == AiOrder.Hold && Footing == Footing.Ordered;
 
     // Takes an opponent in sight within the detection radius for its target: the one its order marks, else the one its Tactics
-    // chooses, or the nearest without them. With none in sight, a squad member takes the nearest its squad knows of, where that
+    // and the pilot's Habit choose, or the nearest without them. With none in sight, a squad member takes the nearest its squad knows of, where that
     // was last seen, and any other vehicle the nearest there is, both within the radius its order has it search.
     private void Perceive()
     {
@@ -798,7 +812,8 @@ public sealed class AiVehicle : MonoBehaviour
                 _target ??= candidate;
             if (!Sees(candidate))
                 continue;
-            _target = Mark?.IsAt(candidate) == true ? candidate : _tactician?.Choose(candidate, candidates, Sees) ?? candidate;
+            var wanted = _habitual?.Wanted(candidate, candidates, Sees);
+            _target = Mark?.IsAt(candidate) == true ? candidate : _tactician?.Choose(candidate, candidates, Sees, wanted) ?? wanted ?? candidate;
             _targetVisible = true;
             _gunner?.See(_target);
             return;
@@ -842,6 +857,18 @@ public sealed class AiVehicle : MonoBehaviour
                 KickHold.KeepsOff(kick, other.Off(AimOf(other, target)), speed) && other.Reaches(target))
                 damage += other.Stats.Damage;
         return damage;
+    }
+
+    // Fires every weapon that faces a point and reaches it.
+    private void FireAt(Vector2 point)
+    {
+        foreach (var weapon in _weapons.Where(weapon => weapon.IsActive))
+        {
+            var mount = weapon.Handler.transform;
+            var to = point - (Vector2)mount.position;
+            if (Vector2.Angle(mount.right, to) <= Tuning.FireConeDegrees && to.magnitude <= weapon.Stats.Reach)
+                weapon.Handler.Shoot();
+        }
     }
 
     // Steers along the path to where the order takes the vehicle. A vehicle that makes no progress backs off and paths

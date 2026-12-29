@@ -36,19 +36,20 @@ public sealed class Tactician(AiVehicle vehicle)
 
     /// <summary>
     ///     The hitbox to fire on, with <paramref name="nearest" /> the nearest one in sight of those <paramref name="within" /> the
-    ///     vehicle's detection radius, nearest first.
+    ///     vehicle's detection radius, nearest first. The one <paramref name="wanted" /> by the pilot's habit is their next target; it
+    ///     doesn't take them off one they finish.
     /// </summary>
-    public Collider2D Choose(Collider2D nearest, IReadOnlyList<Collider2D> within, Func<Collider2D, bool> sees)
+    public Collider2D Choose(Collider2D nearest, IReadOnlyList<Collider2D> within, Func<Collider2D, bool> sees, Collider2D? wanted = null)
     {
         var last = _target;
-        var chosen = nearest;
+        var chosen = wanted != null ? wanted : nearest;
         if (Level >= TacticsLevel.FinishesTarget)
         {
             var kept = _opponent == null ? null : within.FirstOrDefault(hitbox => OpponentOf(hitbox) == _opponent && sees(hitbox));
-            if (kept == null)
+            if (kept != null)
+                chosen = OpponentOf(nearest) != _opponent && TargetKept.Keeps(From(kept), From(nearest)) ? kept : nearest;
+            else if (wanted == null)
                 chosen = within.Where(hitbox => TargetKept.IsAsNear(From(hitbox), From(nearest)) && sees(hitbox)).OrderBy(Condition).FirstOrDefault() ?? nearest;
-            else if (OpponentOf(nearest) != _opponent && TargetKept.Keeps(From(kept), From(nearest)))
-                chosen = kept;
         }
 
         _opponent = OpponentOf(chosen);
@@ -104,8 +105,18 @@ public sealed class Tactician(AiVehicle vehicle)
         return turret == null ? Vector2.zero : turret.transform.right;
     }
 
-    // What is left of the unit a hitbox belongs to, as a part of full: of its essential components, or its pooled health.
+    // What is left of the unit a hitbox belongs to, as a part of full.
     private static float Condition(Collider2D hitbox)
+    {
+        var (left, full) = HealthOf(hitbox);
+        return full <= 0f ? 1f : left / full;
+    }
+
+    /// <summary>
+    ///     What the unit <paramref name="hitbox" /> belongs to can take, now and when whole: its essential components, or its pooled
+    ///     health.
+    /// </summary>
+    internal static (float Left, float Full) HealthOf(Collider2D hitbox)
     {
         var (left, full) = (0f, 0f);
         var core = hitbox.GetComponentInParent<CoreComponent>();
@@ -114,7 +125,7 @@ public sealed class Tactician(AiVehicle vehicle)
                 (left, full) = (left + part._currentStructureHealth + part._currentArmorValue, full + part._structureHealth + part._armorValue);
         else if (hitbox.GetComponentInParent<HealthHandler>() is var health && health != null)
             (left, full) = (health._currentHealth + health._currentArmor + health._currentShield, health._maxHealth + health._maxArmor + health._maxShield);
-        return full <= 0f ? 1f : left / full;
+        return (left, full);
     }
 
     // True for a hitbox whose hits bring its unit down: an essential component of one built from components, or the hull of any other.

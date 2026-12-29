@@ -1,11 +1,17 @@
 // The habits of pilots. Each pilot has one, drawn in proportion to its "weight" (1 if left out) and kept for good.
 // A habit has an "id" (kept in saves), the "name" and "text" the player reads, and one "effect" with a "kind":
 // - "followFire": the pilot shoots at what the player shoots at.
+// - "pickToughest": the pilot shoots at the enemy in sight that can take the most damage.
+// - "fireOn": the pilot fires on at where an enemy went out of sight, for "seconds", above 0.
+// - "watchRear": the pilot aims behind the squad while there is no enemy.
 // - "bailOut": the chance that the pilot is killed when their unit is destroyed is multiplied by "killed", 0 to below 1.
 {
   "schemaVersion": 1,
   "habits": [
     { "id": "follows-fire", "name": "Follows Your Fire", "text": "Same target as you", "effect": { "kind": "followFire" } },
+    { "id": "picks-toughest", "name": "Picks the Big Ones", "text": "Toughest enemy first", "effect": { "kind": "pickToughest" } },
+    { "id": "fires-on", "name": "Keeps Shooting", "text": "Fires on when an enemy ducks out of sight", "effect": { "kind": "fireOn", "seconds": 3 } },
+    { "id": "watches-rear", "name": "Watches the Rear", "text": "Aims behind you between fights", "effect": { "kind": "watchRear" } },
     { "id": "gets-out", "name": "Gets Out", "text": "Bails out more often", "effect": { "kind": "bailOut", "killed": 0.5 } }
   ]
 }

@@ -16,6 +16,9 @@ public abstract record HabitEffect
     internal static readonly IReadOnlyDictionary<string, Type> Kinds = new Dictionary<string, Type>
     {
         ["followFire"] = typeof(FollowFireEffect),
+        ["pickToughest"] = typeof(PickToughestEffect),
+        ["fireOn"] = typeof(FireOnEffect),
+        ["watchRear"] = typeof(WatchRearEffect),
         ["bailOut"] = typeof(BailOutEffect)
     };
 
@@ -25,6 +28,20 @@ public abstract record HabitEffect
 
 /// <summary>The pilot shoots at what the player shoots at.</summary>
 public sealed record FollowFireEffect : HabitEffect;
+
+/// <summary>The pilot shoots at the toughest enemy in sight.</summary>
+public sealed record PickToughestEffect : HabitEffect;
+
+/// <summary>The pilot fires on for <paramref name="Seconds" /> at where a target went out of sight.</summary>
+/// <param name="Seconds">For how long, above 0.</param>
+public sealed record FireOnEffect(double Seconds) : HabitEffect
+{
+    /// <inheritdoc />
+    internal override string? Problem => Seconds > 0 ? null : "needs seconds above 0";
+}
+
+/// <summary>The pilot aims behind the squad while there is no enemy.</summary>
+public sealed record WatchRearEffect : HabitEffect;
 
 /// <summary>The chance that the pilot is killed when their unit is destroyed is multiplied by <paramref name="Killed" />.</summary>
 /// <param name="Killed">The factor, 0 to below 1.</param>

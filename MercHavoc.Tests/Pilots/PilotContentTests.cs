@@ -48,6 +48,7 @@ public class PilotContentTests
     [TestCase(PilotBook.RulesFileName, "\"completed\": 0.2", "\"completed\": 2", "killed.completed")]
     [TestCase(PilotBook.HabitsFileName, "\"kind\": \"bailOut\"", "\"kind\": \"nap\"", "unknown kind 'nap'")]
     [TestCase(PilotBook.HabitsFileName, "\"killed\": 0.5", "\"killed\": 5", "killed")]
+    [TestCase(PilotBook.HabitsFileName, "\"seconds\": 3", "\"seconds\": 0", "seconds")]
     [TestCase(PilotBook.HabitsFileName, "\"id\": \"gets-out\"", "\"id\": \"follows-fire\"", "more than once")]
     [TestCase(PilotBook.NamesFileName, "\"Hamid\"", "\"ada\"", "more than once")]
     [TestCase(PilotBook.NamesFileName, "\"Ekman\"", "\"<b>Ekman</b>\"", "isn't a name")]

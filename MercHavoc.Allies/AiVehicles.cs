@@ -97,6 +97,7 @@ public static class AiVehicles
 
         P_VehicleSpawner.OnPlayerLoadoutSpawned += loadout => PlayerLoadout = loadout;
         P_VehicleSpawner.OnPlayerSpawned += vehicle => PlayerVehicle = vehicle;
+        PlayerFire.Initialize();
         DebugState.Register("ai-vehicles", () => All.Count == 0 ? "none" : string.Join("; ", All.Select(v => $"[{v.Index}] {v.name} {v.Side} {v.State}")));
         DebugState.Register("ai-subscriptions-blocked", () => PlayerEventGuard.Blocked);
         DebugState.Register("ai-triggers-ignored", () => CollisionTriggerPatch.Ignored);

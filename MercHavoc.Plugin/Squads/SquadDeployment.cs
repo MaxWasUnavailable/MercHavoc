@@ -178,13 +178,14 @@ internal static class SquadDeployment
         }
     }
 
-    // Has a squadmate shoot, move and pick its fights as well as whoever flies it, and returns who does; null, and as spawned, without pilot
-    // content.
+    // Has a squadmate shoot, move and pick its fights as well as whoever flies it, with their habit, and returns who does; null, and as
+    // spawned, without pilot content.
     private static Crew? Man(AiVehicle ally, Squad squad, int unitId, Company company)
     {
-        if (PilotContent.Book?.Rules is not { } rules)
+        if (PilotContent.Book is not { Rules: var rules, Habits: var habits })
             return null;
         var crew = squad.CrewOf(unitId, company, rules);
+        ally.Habit = crew.Habit == null ? null : habits.Find(crew.Habit).Driving();
         ally.Gunnery = rules.Gunnery(crew.Skills);
         ally.Piloting = (PilotingLevel)crew.Skills.Piloting;
         ally.Tactics = (TacticsLevel)crew.Skills.Tactics;
@@ -272,7 +273,7 @@ internal static class SquadDeployment
 
     private static string Describe()
     {
-        var deployed = string.Join(", ", Squadmates.Where(l => l.Ally != null).Select(l => $"#{l.UnitId} {l.Ally.State}, {Describe(l.Crew)}, {l.Ally.Gunnery}"));
+        var deployed = string.Join(", ", Squadmates.Where(l => l.Ally != null).Select(l => $"#{l.UnitId} {l.Ally.State}, {Describe(l.Crew)}, {l.Ally.Gunnery}, {l.Ally.Habit?.ToString() ?? "no driving habit"}"));
         return $"deployed [{deployed}]; last report {(LastReport == null ? "none" : Describe(LastReport))}";
     }
 
