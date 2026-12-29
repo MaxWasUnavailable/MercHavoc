@@ -222,7 +222,8 @@ internal sealed class AllyGroup : MonoBehaviour
     /// <summary>An allied unit.</summary>
     private sealed class Ally(string name, AiVehicle vehicle)
     {
-        private GameObject? _mark;
+        private TacMapMarker? _map;
+        private TacRadarMarker? _radar;
 
         public string Name { get; } = name;
         public AiVehicle Vehicle { get; } = vehicle;
@@ -236,21 +237,25 @@ internal sealed class AllyGroup : MonoBehaviour
         public void Report()
         {
             Reported = true;
-            if (_mark != null)
-                Destroy(_mark);
+            // The tac map keeps the icon of a marker that is destroyed, and hides that of a disabled one.
+            if (_map != null)
+                _map.Enabled = false;
+            if (_radar != null)
+                Destroy(_radar);
         }
 
         /// <summary>Marks it on the tac map and the radar.</summary>
         public void Mark()
         {
             var body = Vehicle.GetComponentInChildren<Rigidbody2D>();
-            _mark = new GameObject("MercHavoc ally mark");
-            _mark.transform.SetParent(body.transform, false);
-            var map = _mark.AddComponent<TacMapMarker>();
-            map.MarkerName = Name;
-            map.MarkerTexture = MarkPictures.Map(ObjectiveTask.Defend);
-            map.MarkerColor = ObjectiveMarks.Color(ObjectiveTask.Defend, false);
-            _mark.AddComponent<TacRadarMarker>().MarkerData = ObjectiveMarks.Radar(ObjectiveTask.Defend, false);
+            var mark = new GameObject("MercHavoc ally mark");
+            mark.transform.SetParent(body.transform, false);
+            _map = mark.AddComponent<TacMapMarker>();
+            _map.MarkerName = Name;
+            _map.MarkerTexture = MarkPictures.Map(ObjectiveTask.Defend);
+            _map.MarkerColor = ObjectiveMarks.Color(ObjectiveTask.Defend, false);
+            _radar = mark.AddComponent<TacRadarMarker>();
+            _radar.MarkerData = ObjectiveMarks.Radar(ObjectiveTask.Defend, false);
         }
 
         public override string ToString() => Lost
