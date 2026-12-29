@@ -185,7 +185,7 @@
       "id": "yard-freight", "name": "Yard Freight", "mission": "OS_StrandedShips", "layout": "sawpit", "type": "defence",
       "native": "hive-industrial", "employers": ["haulers", "militia", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders"],
       "objectives": [
-        { "id": "freight", "kind": "protect", "label": "Protect the Freight", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240,
+        { "id": "freight", "kind": "protect", "label": "Hold the Freight", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240,
           "place": "sector:Sector_Yard", "turrets": { "min": 1, "max": 4 }, "guns": [{ "x": 164, "y": 288 }, { "x": 216, "y": 288 }] }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
