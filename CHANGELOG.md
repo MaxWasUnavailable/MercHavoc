@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The squad selection has a seat beside each squadmate, for one of your pilots or else the base crew. The last pairing is remembered.
 - A squadmate shoots as well as its pilot's Gunnery.
 - The squad strip shows each squadmate's pilot.
+- A pilot whose unit is destroyed bails out or is killed: a 20% chance in a completed contract, 40% in any other.
+- The mission's end screen and the after-action report show what became of each pilot. Skill points can be spent in the report.
 
 ### Changed
 - Loading is shorter: about five seconds on the way back to the menu after a contract and for a new outfit, and about half a second into a mission.
@@ -86,6 +88,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The squad strip no longer shows armor for a unit that has none.
 - The squad selection's slots no longer move when the first one is filled.
 - An open tactical map no longer shows through the end screen.
+- Closing the game on a contract's end screen no longer abandons the contract: it ends as the screen showed.
 - The end screen's "Contract Failed" is red, and the line under the contract's name gives only the reason.
 
 ## [0.9.0] - 2026-12-22

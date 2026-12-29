@@ -62,12 +62,12 @@ internal static class PilotCard
     }
 
     /// <summary>Adds the name <paramref name="text" />, which shrinks before it is cut off.</summary>
-    public static void Name(Transform parent, string text)
+    public static void Name(Transform parent, string text, float size = NameSize)
     {
-        var name = Line(parent, text, NameSize, Color.white);
+        var name = Line(parent, text, size, Color.white);
         name.enableAutoSizing = true;
-        name.fontSizeMin = NameSize * NativeFields.SmallestName;
-        name.fontSizeMax = NameSize;
+        name.fontSizeMin = size * NativeFields.SmallestName;
+        name.fontSizeMax = size;
     }
 
     /// <summary>Adds a line of <paramref name="text" /> that is cut off where it doesn't fit.</summary>

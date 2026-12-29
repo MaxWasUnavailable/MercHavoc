@@ -29,9 +29,9 @@ internal sealed class PilotPicture : UIBehaviour
 
     /// <summary>
     ///     Adds the face drawn from <paramref name="number" />, or the base crew's for null, to <paramref name="parent" />, in
-    ///     a box of <paramref name="size" /> units.
+    ///     a box of <paramref name="size" /> units, its lines in <paramref name="tint" /> rather than white if given.
     /// </summary>
-    public static RectTransform Create(Transform parent, FaceBook faces, int? number, Vector2 size)
+    public static RectTransform Create(Transform parent, FaceBook faces, int? number, Vector2 size, Color? tint = null)
     {
         var box = new GameObject("MercHavoc.PilotPicture", typeof(RectTransform));
         box.transform.SetParent(parent, false);
@@ -42,6 +42,7 @@ internal sealed class PilotPicture : UIBehaviour
         var image = new GameObject("MercHavoc.Face", typeof(RectTransform)).AddComponent<RawImage>();
         image.transform.SetParent(box.transform, false);
         image.texture = TextureOf(faces, number);
+        image.color = tint ?? Color.white;
         image.raycastTarget = false;
         var picture = box.AddComponent<PilotPicture>();
         picture.Lines = image.texture;

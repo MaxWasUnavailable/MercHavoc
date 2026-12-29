@@ -24,7 +24,10 @@ internal sealed class PilotRow
     private const float Spacing = 20f;
     private const float FrameWidth = 2f;
     private const float SelectedFrameWidth = 4f;
-    private const float NameSize = 24f;
+    /// <summary>The size of the name in a row.</summary>
+    public const float NameSize = 24f;
+
+
     private const float SmallestName = 17f;
     private const float LineSize = 18f;
     private const float LevelSize = 26f;
@@ -34,7 +37,8 @@ internal sealed class PilotRow
     private const float NarrowColumnWidth = 80f;
     private const float FeeWidth = 84f;
 
-    private static readonly Color FrameColor = new(1f, 1f, 1f, 0.4f);
+    /// <summary>The colour of the frame round a pilot who isn't selected.</summary>
+    public static readonly Color FrameColor = new(1f, 1f, 1f, 0.4f);
 
     /// <summary>The skills in the order of their columns.</summary>
     public static readonly PilotSkill[] Skills = (PilotSkill[])Enum.GetValues(typeof(PilotSkill));
