@@ -1,6 +1,15 @@
-// The scenes maps are built in and the pieces the layouts use of each. See maps/_format.md.
+// The scenes maps are built in and the pieces the layouts use of each, and the chassis they place wrecks of. See maps/_format.md.
 {
   "schemaVersion": 1,
+  "units": {
+    "C Truck": { "size": [3.6, 2], "parts": ["Turret", "Wheel - Back Left", "Wheel - Back Right", "Wheel - Front Left", "Wheel - Front Right"] },
+    "Conqueror": { "size": [7.4, 4.6], "parts": ["TrackLeft", "TrackRight", "Turret", "Cupola"] },
+    "Marauder": { "size": [7.5, 3.9], "parts": ["Torso", "Turret", "LegTarget_1", "LegTarget_2", "LegTarget_3", "LegTarget_4", "Limb1", "Limb2", "Limb3", "Limb4"] },
+    "Mathilde": { "size": [8.1, 4.3], "parts": ["TrackLeft", "TrackRight", "Turret", "Cupola", "DozerBlade", "DozerObject"] },
+    "Mathilde-H": { "size": [8, 4.3], "parts": ["TrackLeft", "TrackRight", "RocketTurret", "Turret", "DozerBlade", "DozerObject"] },
+    "Raider LT": { "size": [6.3, 3.4], "parts": ["TrackLeft", "TrackRight", "Turret", "Turret-Cupola"] },
+    "Tortoise-C1b": { "size": [11.6, 5.8], "parts": ["Torso", "TurretMount 0", "TurretMount 2", "TurretMount 3", "AblativeArmor_Left", "AblativeArmor_Right", "Limb1", "Limb2", "Limb3", "Limb4"] }
+  },
   "shells": {
     "M_SandyRoad": {
       "pieces": {

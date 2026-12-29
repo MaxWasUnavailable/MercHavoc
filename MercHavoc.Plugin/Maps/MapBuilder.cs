@@ -44,6 +44,7 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             .Concat(layout.Buildings.SelectMany(b => b.Tiles()).Distinct().Where(n => shell.Tile(n) == null).Select(n => $"tile '{n}'"))
             .Concat(layout.Rocks.Count > 0 && shell.Rock == null ? ["a rock"] : [])
             .Concat(layout.Imports.Keys.Where(n => PieceImports.Find(n) == null).Select(n => $"unit '{n}'"))
+            .Concat(UnitWrecks.Missing(layout))
             .Concat(_objectives.Where(o => TargetsOf(o).Count > PlacesOf(o).Count).Select(o => $"places for the targets of '{o.MissionObjectiveData.name}'"));
 
     /// <summary>
@@ -77,6 +78,8 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             Paint(shell.Find(building.Template)!, building);
         foreach (var gun in layout.Guns.Where(g => !guns.Any(w => Numerics.Vector2.Distance(g.At(), new Numerics.Vector2((float)w.X, (float)w.Y)) < MapPicture.GunSize)))
             Stand(PieceImports.Find(gun.Name)!, gun);
+        foreach (var wreck in layout.Wrecks)
+            UnitWrecks.Build(wreck, _root);
 
         // The game rebuilds destructible tilemaps' composites only after damage.
         foreach (var composite in _root.GetComponentsInChildren<CompositeCollider2D>())
@@ -304,7 +307,7 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         body.SetParent(_root);
         body.position = new Vector2(gun.X, gun.Y);
         body.gameObject.AddComponent<BoxCollider2D>().size = Vector2.one * MapPicture.GunSize;
-        foreach (var source in unit.GetComponentsInChildren<SpriteRenderer>(true).Where(s => s.enabled && s.sprite != null && IsOn(s.transform, unit.transform)))
+        foreach (var source in unit.GetComponentsInChildren<SpriteRenderer>(true).Where(s => s.enabled && s.sprite != null && UnitWrecks.IsOn(s.transform, unit.transform)))
         {
             var sprite = new GameObject(source.name).AddComponent<SpriteRenderer>();
             sprite.transform.SetParent(body);
@@ -317,15 +320,6 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         }
 
         body.rotation = Quaternion.Euler(0, 0, gun.Rotation);
-    }
-
-    // Whether an object is switched on within its unit, which is itself kept switched off.
-    private static bool IsOn(Transform t, Transform unit)
-    {
-        for (; t != null && t != unit; t = t.parent)
-            if (!t.gameObject.activeSelf)
-                return false;
-        return true;
     }
 
     private void SetSectors()

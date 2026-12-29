@@ -25,6 +25,7 @@ Coordinates are world units from the bottom left corner of the map, `[x, y]`; ro
 | `lines` | `name` of a line of the shell, `points`, `width` (1), `closed` for a painted outline, `road` for a road on the picture |
 | `pieces` | `name` of a piece of the shell, `x` `y` of its centre, `rotation`, `scale` |
 | `buildings` | a copy of the piece `template`, painted anew around `x` `y`: `legend` (`"#": "wall:<tile>"`, kinds `wall`, `window`, `floor`), `rows` of its characters and spaces from the top, `cell` units a character (1; steps of 0.25, and 2 for a floor's tiles), `under` for the floor tile under walls and windows. A floor without rows takes `size` `[width, height]` and one legend entry |
+| `wrecks` | a destroyed `unit`, a chassis by its name in `../map-shells.json`, at its own size: `x` `y`, `rotation` (at 0 it faces right), `burn` from 0 to 1 (1), `tint` to multiply its colours with (`#FFFFFF`), the parts it lacks (`without`) and those out of place (`moved`: `part`, `x` ahead and `y` to the left of its place on the unit, `rotation`). A part takes the parts on it along. Hulls and turrets are solid, small parts aren't. A scorch mark or a glow under it is a piece of its own |
 | `compounds` | `pieces`, `lines` and `buildings` around `x` `y` in units of their own, turned together by `rotation` |
 
 ## Places
@@ -42,7 +43,7 @@ Every spawn needs a sector spawn 175 or more away, which is how near to the play
 
 ## Writing one
 
-1. **Pick the shell.** In a mission on it, `layout pieces` (debug channel) lists its pieces with the size of their solid parts, its lines and its tiles. Add what the layout uses to `../map-shells.json`; a piece that stands low or isn't solid has `[]`, and a gate has the width of its opening as a third number, which the picture leaves open.
+1. **Pick the shell.** In a mission on it, `layout pieces` (debug channel) lists its pieces with the size of their solid parts, its lines and its tiles. Add what the layout uses to `../map-shells.json`; a piece that stands low or isn't solid has `[]`, and a gate has the width of its opening as a third number, which the picture leaves open. `layout unit <chassis>` gives the entry of a chassis for wrecks; list only chassis the game mode already shows.
 2. **Draw the plan to scale** before placing anything: areas and what each is for, lanes, cover, start, extraction, sectors, objective places. Things worth measuring: no long straight views (the game's maps average 50 to 90 units), two ways or more into every place, 30 free units where a fight is meant to be, 175 units between defence sites and the enemies' entries.
 3. **Write the rocks and roads first**, then the compounds, then the dressing. Rocks alone make most of the map.
 4. **Build it**: give it a place in a sector (`../world.json`), put a template on it, `merc contract template 0 <id>`, accept and deploy. `layout reach` checks that every place can be reached on the small, medium and large units' grids; `layout shot <name>` saves a picture of the whole map.

@@ -31,10 +31,10 @@ internal sealed class LayoutCommand : ICommand
 
     public string Name => "layout";
 
-    public string Usage => "pieces | reach | shot <name> [<x> <y> <half height>]";
+    public string Usage => "pieces | unit <chassis> | reach | shot <name> [<x> <y> <half height>]";
 
     public string Description =>
-        "Lists the pieces (with the size of their solid parts, as map-shells.json has them), lines and tiles of the loaded map scene, checks on " +
+        "Lists the pieces (with the size of their solid parts, as map-shells.json has them), lines and tiles of the loaded map scene, gives a chassis's size and parts for wrecks, as map-shells.json has them, checks on " +
         "each pathfinding grid that the places of the built map can be reached from its start, or saves a picture of the loaded " +
         "map, the whole of it unless a view is given, to the screenshots.";
 
@@ -46,6 +46,8 @@ internal sealed class LayoutCommand : ICommand
         {
             case "pieces":
                 return Pieces();
+            case "unit" when args.Count > 1:
+                return Unit(string.Join(" ", args.Skip(1)));
             case "reach":
                 return Reached(BuiltMap.Current ?? throw new CommandException("The loaded map isn't built from a layout"));
             case "shot" when args.Count is 2 or 5 && args[1].IndexOfAny(Path.GetInvalidFileNameChars()) < 0:
@@ -61,6 +63,15 @@ internal sealed class LayoutCommand : ICommand
         return string.Join("\n", shell.PieceNames.OrderBy(n => n, StringComparer.Ordinal).Select(n => $"\"{n}\": {Size(shell.Find(n)!)},")
             .Concat(shell.LineNames.OrderBy(n => n, StringComparer.Ordinal).Select(n => $"line \"{n}\""))
             .Concat(shell.TileNames.OrderBy(n => n, StringComparer.Ordinal).Select(n => $"tile \"{n}\"")));
+    }
+
+    private static string Unit(string name)
+    {
+        var unit = UnitWrecks.Find(name);
+        if (unit == null)
+            throw new CommandException($"No chassis '{name}'");
+        var size = UnitWrecks.Size(unit);
+        return FormattableString.Invariant($"\"{name}\": {{ \"size\": [{size.x:0.#}, {size.y:0.#}], \"parts\": [{string.Join(", ", UnitWrecks.Parts(unit).Select(p => $"\"{p}\""))}] }}");
     }
 
     // The unturned size of a piece's solid parts around its centre.

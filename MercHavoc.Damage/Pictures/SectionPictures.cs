@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using MercHavoc.Common.Gui;
 using MercHavoc.Damage.Core;
 using UnityEngine;
 using ILogger = MercHavoc.Common.Logging.ILogger;

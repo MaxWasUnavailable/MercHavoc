@@ -25,23 +25,37 @@ public sealed record MapShell
     public bool HasPiece(string name) => Pieces.ContainsKey(name) || Roads.ContainsKey(name);
 }
 
+/// <summary>A chassis layouts place wrecks of.</summary>
+public sealed record MapUnit
+{
+    /// <summary>The length and width of its hull; an unturned unit faces right.</summary>
+    public IReadOnlyList<float> Size { get; init; } = [];
+
+    /// <summary>The parts a wreck can lack or have elsewhere, by name.</summary>
+    public IReadOnlyList<string> Parts { get; init; } = [];
+}
+
 /// <summary>
-///     The parsed shell file: JSON with a <c>schemaVersion</c> and the <c>shells</c> by scene name. Comments are allowed and
-///     unknown fields are errors.
+///     The parsed shell file: JSON with a <c>schemaVersion</c>, the <c>shells</c> by scene name and the <c>units</c> by chassis
+///     name. Comments are allowed and unknown fields are errors.
 /// </summary>
 public sealed class MapShellFile
 {
     /// <summary>The <c>schemaVersion</c> this parser reads.</summary>
     public const int CurrentSchemaVersion = 1;
 
-    private MapShellFile(IReadOnlyDictionary<string, MapShell> shells, IReadOnlyList<string> errors)
+    private MapShellFile(IReadOnlyDictionary<string, MapShell> shells, IReadOnlyDictionary<string, MapUnit> units, IReadOnlyList<string> errors)
     {
         Shells = shells;
+        Units = units;
         Errors = errors;
     }
 
     /// <summary>The shells by scene name; empty if the file has problems.</summary>
     public IReadOnlyDictionary<string, MapShell> Shells { get; }
+
+    /// <summary>The chassis layouts can place wrecks of, by name; empty if the file has problems.</summary>
+    public IReadOnlyDictionary<string, MapUnit> Units { get; }
 
     /// <summary>Problems found in the file.</summary>
     public IReadOnlyList<string> Errors { get; }
@@ -58,18 +72,20 @@ public sealed class MapShellFile
         var errors = (from shell in file.Shells
             from piece in shell.Value.Pieces.Select(p => (p.Key, Fits: p.Value.Count is 0 or 2 or 3 && p.Value.All(IsSize) && (p.Value.Count < 3 || p.Value[2] < p.Value[0]))).Concat(shell.Value.Roads.Select(r => (r.Key, Fits: r.Value.Count == 2 && r.Value.All(IsSize))))
             where !piece.Fits
-            select $"shell '{shell.Key}': piece '{piece.Key}' needs a width and a height, and a gate an opening narrower than it").ToArray();
-        return errors.Length > 0 ? Failed(errors) : new MapShellFile(file.Shells, []);
+            select $"shell '{shell.Key}': piece '{piece.Key}' needs a width and a height, and a gate an opening narrower than it")
+            .Concat(file.Units.Where(u => u.Value.Size.Count != 2 || !u.Value.Size.All(IsSize)).Select(u => $"unit '{u.Key}' needs a length and a width")).ToArray();
+        return errors.Length > 0 ? Failed(errors) : new MapShellFile(file.Shells, file.Units, []);
     }
 
     private static bool IsSize(float size) => size is > 0 and <= MapLayoutFile.MaxSize;
 
-    private static MapShellFile Failed(params string[] errors) => new(new Dictionary<string, MapShell>(), errors);
+    private static MapShellFile Failed(params string[] errors) => new(new Dictionary<string, MapShell>(), new Dictionary<string, MapUnit>(), errors);
 
     // The file's JSON shape. Field names match case-insensitively.
     private sealed class FileDto
     {
         public int SchemaVersion { get; set; }
         public Dictionary<string, MapShell> Shells { get; set; } = [];
+        public Dictionary<string, MapUnit> Units { get; set; } = [];
     }
 }

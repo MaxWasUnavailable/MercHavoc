@@ -26,13 +26,15 @@ public class MapPictureTests
     [TestCase(309, 104, Floor)]
     [TestCase(309, 106, Ground)]
     [TestCase(250, 50, Solid)]
+    [TestCase(55, 60, Solid)]
+    [TestCase(60, 65, Ground)]
     [TestCase(90, 300, Floor)]
     [TestCase(88, 300, Solid)]
     public void Draw_ShowsTheLayout(int x, int y, string colour)
     {
         var layout = MapFixtures.Layout();
 
-        var pixels = MapPicture.Draw(layout, MapFixtures.Shell());
+        var pixels = MapPicture.Draw(layout, MapFixtures.Shell(), MapFixtures.ShellFile().Units);
 
         pixels.Should().HaveCount(400 * 350 * 4);
         var i = (y * 400 + x) * 4;
@@ -50,7 +52,7 @@ public class MapPictureTests
         var shell = MapFixtures.Shell() with { Pieces = new Dictionary<string, IReadOnlyList<float>> { ["Gate"] = [35, 12, 12] } };
         var layout = new MapLayout { Width = 400, Height = 350, Ground = "#" + Ground, Road = "#" + Road, Pieces = [new MapPiece { Name = "Gate", X = 200, Y = 183.5f, Rotation = 90 }] };
 
-        var pixels = MapPicture.Draw(layout, shell);
+        var pixels = MapPicture.Draw(layout, shell, MapFixtures.ShellFile().Units);
 
         var i = (y * 400 + x) * 4;
         $"{pixels[i]:X2}{pixels[i + 1]:X2}{pixels[i + 2]:X2}".Should().Be(colour);

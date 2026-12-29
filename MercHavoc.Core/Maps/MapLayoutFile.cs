@@ -54,7 +54,7 @@ public sealed class MapLayoutFile
     ///     Parses the layout files <paramref name="files" />, as (name, JSON) pairs in the order given, against
     ///     <paramref name="shells" />. Problems are reported in <see cref="Errors" />, never thrown.
     /// </summary>
-    public static MapLayoutFile Parse(IEnumerable<(string Source, string Json)> files, IReadOnlyDictionary<string, MapShell> shells)
+    public static MapLayoutFile Parse(IEnumerable<(string Source, string Json)> files, MapShellFile shells)
     {
         var layouts = new List<MapLayout>();
         var errors = new List<string>();
@@ -63,7 +63,8 @@ public sealed class MapLayoutFile
             var problems = new List<string>();
             if (Read(json, problems) is { } layout)
             {
-                problems.AddRange(Check(layout, shells, json));
+                problems.AddRange(Check(layout, shells.Shells, json));
+                problems.AddRange(CheckWrecks(layout, shells.Units).Select(p => $"line {MapJson.LineOf(json, p.Path)}: {p.Problem}"));
                 if (layouts.Any(l => l.Id == layout.Id))
                     problems.Add($"the id '{layout.Id}' is used twice");
                 if (problems.Count == 0)
@@ -154,6 +155,31 @@ public sealed class MapLayoutFile
             .Concat(layout.Buildings.Select(b => ($"building '{b.Id}'", b.At())));
         foreach (var (what, at) in parts.Where(p => !terrain.Contains(p.Item2)))
             yield return FormattableString.Invariant($"{what} ({at.X}, {at.Y}) is off the map");
+    }
+
+    // Each problem with where in the file it is.
+    private static IEnumerable<(string Path, string Problem)> CheckWrecks(MapLayout layout, IReadOnlyDictionary<string, MapUnit> units)
+    {
+        var map = new MapExtent(Vector2.Zero, new Vector2(layout.Width, layout.Height));
+        foreach (var (wreck, i) in layout.Wrecks.Select((w, i) => (w, i)))
+        {
+            var (path, name) = ($"wrecks[{i}]", $"wreck '{wreck.Id}'");
+            if (!map.Contains(wreck.At()))
+                yield return (path, FormattableString.Invariant($"{name} ({wreck.X}, {wreck.Y}) is off the map"));
+            if (wreck.Burn is < 0 or > 1)
+                yield return ($"{path}.burn", $"{name} needs a burn from 0 to 1");
+            if (!Colour.IsMatch(wreck.Tint))
+                yield return ($"{path}.tint", $"{name} needs a tint as #RRGGBB");
+            if (!units.TryGetValue(wreck.Unit, out var unit))
+            {
+                yield return (path, $"{name} is of unknown unit '{wreck.Unit}'");
+                continue;
+            }
+
+            foreach (var (part, at) in wreck.Without.Select((p, n) => (p, $"{path}.without[{n}]")).Concat(wreck.Moved.Select((p, n) => (p.Part, $"{path}.moved[{n}]"))))
+                if (!unit.Parts.Contains(part))
+                    yield return (at, $"{name}: the {wreck.Unit} has no part '{part}'");
+        }
     }
 
     private static IEnumerable<string> CheckPlaces(MapLayout layout, string json)

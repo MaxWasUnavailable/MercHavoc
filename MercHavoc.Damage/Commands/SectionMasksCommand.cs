@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using BepInEx;
 using MercHavoc.Common.Commands;
+using MercHavoc.Common.Gui;
 using MercHavoc.Damage.Pictures;
 
 namespace MercHavoc.Damage.Commands;

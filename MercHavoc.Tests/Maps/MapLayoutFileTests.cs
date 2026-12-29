@@ -74,6 +74,12 @@ public class MapLayoutFileTests
     [TestCase("\"defend\": [[300, 250]]", "\"defend\": [[395, 250]]", "defend point of sector 'Sector_Pit'")]
     [TestCase("\"name\": \"Sector_Yard\"", "\"name\": \"sector_pit\"", "sector names must be unique")]
     [TestCase("\"Pylon\": \"M_Path\"", "\"Pylon\": \"M_Town\"", "of the shell itself")]
+    [TestCase("\"unit\": \"Hauler\"", "\"unit\": \"Barge\"", "line 16: wreck 'wreck' is of unknown unit 'Barge'")]
+    [TestCase("\"without\": [\"Cab\"]", "\"without\": [\"Mast\"]", "line 16: wreck 'wreck': the Hauler has no part 'Mast'")]
+    [TestCase("\"part\": \"Crane\"", "\"part\": \"Mast\"", "line 16: wreck 'wreck': the Hauler has no part 'Mast'")]
+    [TestCase("\"burn\": 0.5", "\"burn\": 2", "needs a burn from 0 to 1")]
+    [TestCase("\"tint\": \"#C0B0A0\"", "\"tint\": \"rust\"", "needs a tint")]
+    [TestCase("\"x\": 60, \"y\": 60", "\"x\": 600, \"y\": 60", "wreck 'wreck' (600, 60) is off the map")]
     public void Parse_RefusesALayoutWithAProblem(string from, string to, string problem)
     {
         MapFixtures.Json.Should().Contain(from);
@@ -94,6 +100,7 @@ public class MapLayoutFileTests
     }
 
     [TestCase("{")]
+    [TestCase("""{ "schemaVersion": 1, "shells": {}, "units": { "Hauler": { "size": [6] } } }""")]
     [TestCase("""{ "schemaVersion": 1, "shells": { "M_Town": { "pieces": { "Hut": [10] } } } }""")]
     [TestCase("""{ "schemaVersion": 1, "shells": { "M_Town": { "pieces": { "Hut": [10, -10] } } } }""")]
     [TestCase("""{ "schemaVersion": 1, "shells": { "M_Town": { "pieces": { "Gate": [10, 5, 10] } } } }""")]

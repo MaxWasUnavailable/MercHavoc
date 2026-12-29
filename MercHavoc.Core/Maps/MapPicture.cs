@@ -26,8 +26,11 @@ public static class MapPicture
     private static readonly (byte R, byte G, byte B) Rock = (12, 10, 10);
     private static readonly (byte R, byte G, byte B) Water = (42, 74, 96);
 
-    /// <summary>The pixels of <paramref name="layout" /> on <paramref name="shell" /> as RGBA bytes, in rows from the bottom left.</summary>
-    public static byte[] Draw(MapLayout layout, MapShell shell)
+    /// <summary>
+    ///     The pixels of <paramref name="layout" /> on <paramref name="shell" />, with wrecks of <paramref name="units" />, as RGBA
+    ///     bytes, in rows from the bottom left.
+    /// </summary>
+    public static byte[] Draw(MapLayout layout, MapShell shell, IReadOnlyDictionary<string, MapUnit> units)
     {
         var picture = new Canvas(layout.Width, layout.Height);
         picture.Fill(Parse(layout.Ground));
@@ -53,6 +56,8 @@ public static class MapPicture
                 picture.Box(piece, size[0] * piece.Scale, size[1] * piece.Scale, Solid, size.Count > 2 ? size[2] * piece.Scale : 0);
         foreach (var gun in layout.Guns)
             picture.Box(gun, GunSize, GunSize, Solid);
+        foreach (var wreck in layout.Wrecks)
+            picture.Box(wreck, units[wreck.Unit].Size[0], units[wreck.Unit].Size[1], Solid);
         foreach (var rock in layout.Rocks)
             picture.Polygon(rock.Points, Rock);
         return picture.Pixels;

@@ -57,6 +57,9 @@ internal static class MapJson
         return found is IJsonLineInfo line && line.HasLineInfo() ? $" (line {line.LineNumber})" : "";
     }
 
+    /// <summary>The line of <paramref name="json" />, which was read without a problem, that what is at <paramref name="path" /> starts on.</summary>
+    public static int LineOf(string json, string path) => ((IJsonLineInfo)JObject.Parse(json, Loading).SelectToken(path)!).LineNumber;
+
     private sealed class PointConverter : JsonConverter<Vector2>
     {
         public override Vector2 ReadJson(JsonReader reader, Type objectType, Vector2 existingValue, bool hasExistingValue, JsonSerializer serializer) =>

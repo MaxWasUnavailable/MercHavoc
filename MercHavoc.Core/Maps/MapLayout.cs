@@ -81,6 +81,9 @@ public sealed record MapLayout
     /// <summary>Imported emplacements that stand on the map without working.</summary>
     public IReadOnlyList<MapPiece> Guns { get; init; } = [];
 
+    /// <summary>Destroyed units that stand on the map.</summary>
+    public IReadOnlyList<MapWreck> Wrecks { get; init; } = [];
+
     /// <summary>The layout with its compounds' parts among its own, in world units.</summary>
     internal MapLayout Unfolded() => this with
     {
@@ -126,6 +129,41 @@ public sealed record MapPiece : MapPlace
 
     /// <summary>Its size against the shell's object.</summary>
     public float Scale { get; init; } = 1;
+}
+
+/// <summary>A destroyed unit: a burnt copy of what a chassis shows, its pivot at the place. It is solid and does nothing.</summary>
+public sealed record MapWreck : MapPlace
+{
+    /// <summary>The chassis (<see cref="MapShellFile.Units" />).</summary>
+    public string Unit { get; init; } = "";
+
+    /// <summary>How far it is burnt, from 0 (as the unit stands) to 1.</summary>
+    public float Burn { get; init; } = 1;
+
+    /// <summary>The colour its own colours are multiplied with, as #RRGGBB.</summary>
+    public string Tint { get; init; } = "#FFFFFF";
+
+    /// <summary>The parts it lacks.</summary>
+    public IReadOnlyList<string> Without { get; init; } = [];
+
+    /// <summary>The parts that aren't in their place.</summary>
+    public IReadOnlyList<MapWreckPart> Moved { get; init; } = [];
+}
+
+/// <summary>A part of a wreck, with the parts on it, away from its place on the unit.</summary>
+public sealed record MapWreckPart
+{
+    /// <summary>The part's name on the chassis (<see cref="MapUnit.Parts" />).</summary>
+    public string Part { get; init; } = "";
+
+    /// <summary>How far it lies ahead of its place on the unit.</summary>
+    public float X { get; init; }
+
+    /// <summary>How far it lies to the left of its place on the unit.</summary>
+    public float Y { get; init; }
+
+    /// <summary>How it is turned against the way it stands on the unit.</summary>
+    public float Rotation { get; init; }
 }
 
 /// <summary>A rock.</summary>
