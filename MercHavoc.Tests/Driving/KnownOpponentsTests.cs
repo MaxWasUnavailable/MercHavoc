@@ -86,6 +86,16 @@ public class KnownOpponentsTests
         _known.Nearest(Vector2.Zero, 60f, opponent => opponent == "tank").Should().Be("truck", "the tank is out of reach");
     }
 
+    [Test]
+    public void Sightings_TellWhereAndWhenEachWasLastSeen_AndWhetherItStillIs()
+    {
+        Observe(0f, true, ("tank", Gate), ("truck", Gate), ("gun", Gate));
+        Observe(5f, false, ("truck", Yard));
+        _outOfTheFight.Add("gun");
+
+        _known.Sightings().Should().BeEquivalentTo([new Sighting<string>("tank", Gate, 0f, false), new Sighting<string>("truck", Yard, 5f, true)]);
+    }
+
     private void Observe(float time, bool placeInSight, params (string, Vector2)[] seen) =>
         _known.Observe(time, seen.ToList(), _ => placeInSight);
 }

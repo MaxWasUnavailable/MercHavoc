@@ -314,6 +314,8 @@ internal sealed class FightBench : MonoBehaviour
 
         public System.Numerics.Vector2 Position => AiSquads.Numeric(vehicle.Position);
 
+        public System.Numerics.Vector2 KnownAt => Position;
+
         public float Reach => vehicle.Reach;
 
         public bool Drives => true;

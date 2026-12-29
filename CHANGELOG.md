@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Squadmates can be told to guard an escorted unit or a site.
 - Orders can be given on the tac map: hold F or the right mouse button on a spot. Time slows while the map is open.
 - The tac map shows your squadmates, where each is going and the way there. Click one in its list to give it orders alone.
+- The tac map shows the enemies your squad has seen. One out of sight is dimmer, at the place it was last seen.
 - The Hub has a Base page, where the sections of the outfit's base are upgraded for Scrip and days of work.
 - The Base page shows the base as a drawing with what is fitted; its sections can be clicked.
 - Catapults raise the units in a squad, and Engineering the units repaired or refitted at once, up to four of each.

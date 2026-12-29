@@ -71,4 +71,19 @@ public sealed class KnownOpponents<T>(Func<T, bool> fights) where T : class
 
         return nearest;
     }
+
+    /// <summary>The opponents the squad knows of that are still in the fight, as it last saw them.</summary>
+    public IEnumerable<Sighting<T>> Sightings()
+    {
+        foreach (var (opponent, last) in _known)
+            if (fights(opponent))
+                yield return new Sighting<T>(opponent, last.At, last.Time, _seen.Contains(opponent));
+    }
 }
+
+/// <summary>An opponent as a squad last saw it.</summary>
+/// <param name="Opponent">The opponent.</param>
+/// <param name="At">Where it was.</param>
+/// <param name="Time">When that was.</param>
+/// <param name="InSight">True while the squad has it in sight, as of when it last looked.</param>
+public readonly record struct Sighting<T>(T Opponent, Vector2 At, float Time, bool InSight) where T : class;

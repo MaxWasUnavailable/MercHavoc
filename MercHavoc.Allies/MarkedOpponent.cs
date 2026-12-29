@@ -4,12 +4,16 @@ using MercHavoc.Common.Driving;
 using MercHavoc.Common.Orders;
 using MercHavoc.Common.Units;
 using UnityEngine;
+using Numerics = System.Numerics;
 
 namespace MercHavoc.Allies;
 
 /// <summary>An opponent that an order is about.</summary>
 public interface IOpponentTarget : IOrderTarget
 {
+    /// <summary>Where the opponent is as far as whoever gives the order knows.</summary>
+    Numerics.Vector2 KnownAt { get; }
+
     /// <summary>True for a hitbox of the opponent.</summary>
     bool Has(Collider2D hitbox);
 }
@@ -37,10 +41,10 @@ internal sealed class MarkedOpponent
     {
         _order = order;
         _opponent = opponent;
-        _seen = new LastSeen(opponent.Position);
+        _seen = new LastSeen(opponent.KnownAt);
     }
 
-    /// <summary>Where the opponent was last seen; where it was as the order was given until then.</summary>
+    /// <summary>Where the opponent was last seen; where it was known to be as the order was given until then.</summary>
     public Vector2 At => AiSquads.Unity(_seen.At);
 
     /// <summary>True for a Flank order, false for a Focus Fire order.</summary>

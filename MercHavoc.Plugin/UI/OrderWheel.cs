@@ -141,7 +141,7 @@ internal sealed class OrderWheel : MonoBehaviour
         if (_instance is not { } wheel)
             return "disabled";
         if (wheel._open is not { } open)
-            return $"closed, markers {(wheel._overlay.enabled ? "shown" : "hidden")}, time {Time.timeScale:0.##}, tac map {wheel._map?.ToString() ?? "closed"}";
+            return $"closed, markers {(wheel._overlay.enabled ? "shown" : "hidden")}, time {Time.timeScale:0.##}, tac map {(wheel._map is { } map ? $"{map}, {TacMapEnemies.Describe()}" : "closed")}";
         var allowed = string.Join(", ", OrderWheelLayout.Slices.Where(s => open.Allows(s.Item)).Select(s => s.Item.ToString()));
         return $"open at {open.Spot.At.x:0.#},{open.Spot.At.y:0.#} (centre {open.Centre.x:0},{open.Centre.y:0}) for {open.Addressed}, time {Time.timeScale:0.##}, " +
                $"enemy {open.Spot.Enemy?.ToString() ?? "none"}, ward {open.Spot.Ward?.ToString() ?? "none"}, ground {open.Spot.Ground}; on {open.On?.ToString() ?? "nothing"}{(open.Position is { } position ? $" facing {position.Facing!.Value.X:0.##},{position.Facing.Value.Y:0.##}" : "")}, shape {Shape}; can give {allowed}";
@@ -154,6 +154,9 @@ internal sealed class OrderWheel : MonoBehaviour
     {
         try
         {
+            // The map shows what was seen while it was closed too, also without a squadmate to look for it.
+            if (ContractRun.Playing)
+                AiVehicles.Look();
             _map = ContractRun.Playing ? TacMapWindow.View() : null;
             var byKey = SquadKeys.Wheel.WasPressedThisFrame() || _pressed;
             if (_open != null)
@@ -229,7 +232,7 @@ internal sealed class OrderWheel : MonoBehaviour
             return;
         var scale = Screen.height / MenuStyle.ReferenceHeight;
         var view = View();
-        var spot = _map != null ? new OrderSpot(view.World(at), _map.Reach, TacMapWindow.Marks) : new OrderSpot(view.World(at));
+        var spot = _map != null ? new OrderSpot(view.World(at), _map.Reach, TacMapEnemies.Read().Select(shown => shown.Enemy)) : new OrderSpot(view.World(at));
         _panels.Read();
         List<ScreenBox> keepOut = [.._panels.Boxes];
         if (SquadPanel.Shown is { } strip)

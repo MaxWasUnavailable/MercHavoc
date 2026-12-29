@@ -97,9 +97,12 @@ internal static class SquadCommand
         var camera = Camera.main;
         if (camera == null || PlayerUnit.Position() is not { } player)
             throw new CommandException("No main unit in the field");
-        IOrderView view = TacMapWindow.View() is { } map ? map : new HudView(camera);
+        var map = TacMapWindow.View();
+        IOrderView view = map != null ? map : new HudView(camera);
         switch (args[3].ToLowerInvariant())
         {
+            case "enemy" when map != null:
+                return view.Of(Nearest(player, TacMapEnemies.Read().Select(shown => new Vector2(shown.Enemy.KnownAt.X, shown.Enemy.KnownAt.Y)), "enemy on the map"));
             case "enemy":
                 return view.Of(Nearest(player, EnemyUnits.Living().Select(e => e.Position), "enemy"));
             case "ward":

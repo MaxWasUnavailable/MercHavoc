@@ -16,6 +16,9 @@ public sealed class LastSeen(Vector2 at)
     /// <summary>Where the opponent was last seen.</summary>
     public Vector2 At { get; private set; } = at;
 
+    /// <summary>When the opponent was last seen; negative infinity before it has been.</summary>
+    public float Time { get; private set; } = float.NegativeInfinity;
+
     /// <summary>True once the opponent is lost.</summary>
     public bool Lost { get; private set; }
 
@@ -26,7 +29,7 @@ public sealed class LastSeen(Vector2 at)
     public void Observe(float time, Vector2? seen, bool inSight)
     {
         if (seen is { } now)
-            At = now;
+            (At, Time) = (now, time);
         if (seen != null || !inSight)
         {
             _goneSince = null;

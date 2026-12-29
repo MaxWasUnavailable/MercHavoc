@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Squads;
@@ -59,18 +60,30 @@ internal static class TacMapWindow
         return _view = _map != null && _map._enabled && _map.isActiveAndEnabled ? Read(_map) : null;
     }
 
-    /// <summary>True if the map has a mark to attack on <paramref name="enemy" />.</summary>
-    public static bool Marks(OrderTarget enemy)
+    /// <summary>Fills <paramref name="into" /> with those of the <paramref name="enemies" /> the game's map has a mark to attack on: the one nearest to each mark.</summary>
+    public static void Marked(IReadOnlyList<OrderTarget> enemies, HashSet<Transform> into)
     {
+        into.Clear();
         if (_map == null)
-            return false;
+            return;
         var attack = MarkPictures.Map(ObjectiveTask.Attack);
-        var at = new Vector2(enemy.Position.X, enemy.Position.Y);
         foreach (var marker in _map._markers)
-            if (marker.MapMarker != null && marker.MapMarker.Enabled && marker.MapMarker.MarkerTexture == attack &&
-                Vector2.Distance(marker.MapMarker.transform.position, at) <= enemy.Reach)
-                return true;
-        return false;
+        {
+            if (marker.MapMarker == null || !marker.MapMarker.Enabled || marker.MapMarker.MarkerTexture != attack)
+                continue;
+            var at = (Vector2)marker.MapMarker.transform.position;
+            Transform? marked = null;
+            var least = float.MaxValue;
+            foreach (var enemy in enemies)
+            {
+                var distance = Vector2.Distance(at, new Vector2(enemy.Position.X, enemy.Position.Y));
+                if (distance <= enemy.Reach && distance < least)
+                    (marked, least) = (enemy.Root, distance);
+            }
+
+            if (marked != null)
+                into.Add(marked);
+        }
     }
 
     private static MapView? Read(TacMapHandler map)

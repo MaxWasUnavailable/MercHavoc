@@ -4,6 +4,7 @@ using MercHavoc.Common.Gui;
 using MercHavoc.Common.Orders;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Squads;
+using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.Squads;
 using UnityEngine;
 using Numerics = System.Numerics;
@@ -12,7 +13,8 @@ namespace MercHavoc.Plugin.UI;
 
 /// <summary>
 ///     The order markers on the tac map: each squadmate is a white dot with its number, and the way to its place is a dashed
-///     line along the path it drives. A place its unit has as good as reached has no diamond.
+///     line along the path it drives. A place its unit has as good as reached has no diamond. The enemies the squad knows of
+///     (<see cref="TacMapEnemies" />) are red dots under them, dimmer while out of sight, but for those with an objective's mark.
 /// </summary>
 internal sealed class MapMarkers() : OrderMarkers(new MarkerSizes(6f, 9f, 28f, 9f, 6f))
 {
@@ -24,6 +26,13 @@ internal sealed class MapMarkers() : OrderMarkers(new MarkerSizes(6f, 9f, 28f, 9
     private const float Gap = 5f;
     private const float DashWidth = 1.5f;
     private const float DashEdge = 3.5f;
+    private const float EnemyDot = 3.5f;
+    private const float EnemyEdge = 1.5f;
+
+    // The red of an objective to attack, and what is left of it for an enemy out of sight.
+    private static readonly Color EnemyRed = ObjectiveMarks.Color(ObjectiveTask.Attack, true);
+    private static readonly Color SeenRed = new(EnemyRed.r, EnemyRed.g, EnemyRed.b, 0.5f);
+    private static readonly Color SeenOutline = new(0f, 0f, 0f, 0.4f);
 
     private readonly UnitRoutes _routes = new();
     private readonly List<ScreenBox> _taken = [];
@@ -47,6 +56,8 @@ internal sealed class MapMarkers() : OrderMarkers(new MarkerSizes(6f, 9f, 28f, 9
     /// <inheritdoc />
     protected override void Units(HudShapes.Batch shapes, IOrderView view)
     {
+        Enemies(shapes, view, MapEnemyKind.LastSeen, SeenRed, SeenOutline);
+        Enemies(shapes, view, MapEnemyKind.InSight, EnemyRed, HudPaint.Outline);
         foreach (var (_, ally) in SquadDeployment.Deployed)
             if (Listens(ally))
             {
@@ -61,6 +72,17 @@ internal sealed class MapMarkers() : OrderMarkers(new MarkerSizes(6f, 9f, 28f, 9
                 shapes.Disc(at, Dot + DotEdge, HudPaint.Outline);
                 shapes.Disc(at, Dot, Color.white);
                 Label(unitId, at);
+            }
+    }
+
+    private static void Enemies(HudShapes.Batch shapes, IOrderView view, MapEnemyKind kind, Color color, Color outline)
+    {
+        foreach (var (enemy, shown) in TacMapEnemies.Read())
+            if (shown == kind && enemy.Exists)
+            {
+                var at = view.Of(new Vector2(enemy.KnownAt.X, enemy.KnownAt.Y));
+                shapes.Disc(at, EnemyDot + EnemyEdge, outline);
+                shapes.Disc(at, EnemyDot, color);
             }
     }
 

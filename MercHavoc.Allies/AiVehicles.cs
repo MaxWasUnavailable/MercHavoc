@@ -111,6 +111,20 @@ public static class AiVehicles
     public static IEnumerable<AiVehicle> OnSide(UnitSide side) => All.Where(vehicle => vehicle.Side == side);
 
     /// <summary>
+    ///     The hitboxes of the opponents that the player's vehicle and those that follow it know of
+    ///     (<see cref="SquadKnowledge" />), as they last saw them.
+    /// </summary>
+    public static IEnumerable<Sighting<Collider2D>> KnownOpponents() =>
+        PlayerVehicle == null ? [] : SquadKnowledge.Of(PlayerVehicle.transform).Opponents.Sightings();
+
+    /// <summary>Has the player's vehicle look for opponents if it is time to, as a squad does on its own; call every frame.</summary>
+    public static void Look()
+    {
+        if (PlayerVehicle != null)
+            SquadKnowledge.Of(PlayerVehicle.transform).Look();
+    }
+
+    /// <summary>
     ///     Spawns <paramref name="loadout" />'s vehicle at <paramref name="position" /> under AI control on
     ///     <paramref name="side" />, following <paramref name="leader" /> if one is given. The vehicle takes ownership of
     ///     <paramref name="loadout" />, which must be its own runtime instance (never the game's active loadout), and

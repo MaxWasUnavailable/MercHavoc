@@ -25,6 +25,7 @@ internal sealed class OrderTarget(string name, Func<bool> exists, Func<Vector2> 
     AiVehicle? vehicle = null) : IOpponentTarget, IWardTarget
 {
     private Vector2 _lastPosition = position();
+    private Vector2? _knownAt;
 
     /// <inheritdoc />
     public bool Drives => drives;
@@ -49,8 +50,17 @@ internal sealed class OrderTarget(string name, Func<bool> exists, Func<Vector2> 
         }
     }
 
+    /// <inheritdoc />
+    public Numerics.Vector2 KnownAt => _knownAt is { } known ? new Numerics.Vector2(known.x, known.y) : Position;
+
     /// <summary>How far it reaches from its position.</summary>
     public float Reach => reach;
+
+    /// <summary>The object an enemy's hitboxes are under; null for an escorted unit or a site.</summary>
+    public Transform? Root => root;
+
+    /// <summary>The same target, known to be at <paramref name="place" /> wherever it is.</summary>
+    public OrderTarget LastSeenAt(Vector2 place) => new(name, exists, position, reach, root, drives, vehicle) { _knownAt = place };
 
     /// <inheritdoc />
     public override string ToString() => name;
@@ -68,19 +78,19 @@ internal sealed class OrderSpot
     private readonly Numerics.Vector2 _away;
 
     /// <summary>The spot at <paramref name="at" /> on the ground with what is there now: of several units the nearest.</summary>
-    public OrderSpot(Vector2 at) : this(at, Slack, _ => true)
+    public OrderSpot(Vector2 at) : this(at, Slack, EnemyUnits.Living().Select(Of))
     {
     }
 
     /// <summary>
     ///     The spot at <paramref name="at" /> with what is there now, up to <paramref name="slack" /> beside it: of several units
-    ///     the nearest, and only an enemy that is <paramref name="shown" />.
+    ///     the nearest, and of the <paramref name="enemies" /> by where each is known to be (<see cref="OrderTarget.KnownAt" />).
     /// </summary>
-    public OrderSpot(Vector2 at, float slack, Func<OrderTarget, bool> shown)
+    public OrderSpot(Vector2 at, float slack, IEnumerable<OrderTarget> enemies)
     {
         At = at;
         _away = Away();
-        Enemy = Nearest(at, slack, EnemyUnits.Living().Select(Of).Where(shown));
+        Enemy = Nearest(at, slack, enemies);
         Ward = Nearest(at, slack, Wards());
         Ground = GroundSpots.Walkable(at);
     }
@@ -148,7 +158,7 @@ internal sealed class OrderSpot
         var least = float.MaxValue;
         foreach (var target in targets)
         {
-            var distance = (new Vector2(target.Position.X, target.Position.Y) - at).magnitude;
+            var distance = (new Vector2(target.KnownAt.X, target.KnownAt.Y) - at).magnitude;
             if (distance > target.Reach + slack || distance >= least)
                 continue;
             (nearest, least) = (target, distance);

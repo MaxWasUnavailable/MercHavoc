@@ -49,16 +49,16 @@ internal sealed class AiSquad
     private EngagingGroup? _nearest;
     private readonly FacedOpponent<Collider2D> _faced = new();
     private readonly List<(Collider2D Opponent, float Distance)> _seen = [];
-    private readonly SquadEyes _eyes = new();
-    private readonly KnownOpponents<Collider2D> _known = new(Fights);
-    private readonly List<(Collider2D Opponent, Numerics.Vector2 At)> _sighted = [];
-    private float _nextLook;
+    private readonly SquadKnowledge _knowledge;
+    private readonly KnownOpponents<Collider2D> _known;
     private float _nextLay;
     private int _frame = -1;
 
     public AiSquad(Transform leader, List<AiVehicle> members)
     {
         _leader = leader;
+        _knowledge = SquadKnowledge.Of(leader);
+        _known = _knowledge.Opponents;
         _place = (place, files) => files
             ? SquadFormation.Column(_placeLeader, FileHeading, place, _placeDistance, Reach)
             : SquadFormation.Slot(_placeLeader, Front.Facing, place, _placeDistance);
@@ -225,7 +225,7 @@ internal sealed class AiSquad
         Front.Face(Time.time, leader, faced == null ? null : AiSquads.Numeric(faced.bounds.center), Lead.IsMoving);
         if (Active.Count > 0)
         {
-            Look();
+            _knowledge.Look();
             distance /= Active.Count;
             _placeDistance = distance;
             var room = Room(distance, Active);
@@ -249,24 +249,6 @@ internal sealed class AiSquad
         if (Rear.Count > 0)
             LayRear();
     }
-
-    // Takes note of the opponents the squad has in sight, those the members fire on included.
-    private void Look()
-    {
-        if (Time.time < _nextLook)
-            return;
-        _nextLook = Time.time + SquadEyes.LookInterval;
-        _eyes.Open(_leader);
-        _eyes.Opponents(_sighted);
-        foreach (var member in Active)
-            if (member.IsEngaged)
-                _sighted.Add((member.EngageTarget!, AiSquads.Numeric(member.TargetAt)));
-        _known.Observe(Time.time, _sighted, _eyes.Sees);
-    }
-
-    private static bool Fights(Collider2D opponent) =>
-        opponent != null && opponent.isActiveAndEnabled && opponent.gameObject.layer == UnitSide.Player.OpposingLayer() &&
-        !AiVehicles.IsUnnoticed(opponent.gameObject);
 
     // The opponent the formation faces, of those the members fire on (Common's FacedOpponent).
     private Collider2D? Faced()
