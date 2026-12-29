@@ -65,6 +65,10 @@ public sealed class ContractsDocument
     /// <summary>The offers encounters brought that aren't posted yet, each by its employer's id, or empty for anybody.</summary>
     public List<string> Promised { get; set; } = [];
 
+    /// <summary>How the mission of the accepted contract or the one settled last ended, or null if it isn't known; left out of the JSON when null.</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public ConclusionDocument? Concluded { get; set; }
+
     /// <summary>The outfit's notoriety.</summary>
     public int Notoriety { get; set; }
 
@@ -87,6 +91,7 @@ public sealed class ContractsDocument
         Launched = book.Launched,
         LastEncounter = book.LastEncounter,
         Promised = book.Promised.ToList(),
+        Concluded = book.Concluded == null ? null : ConclusionDocument.From(book.Concluded),
         Notoriety = book.Reputation.Notoriety,
         Standing = book.Reputation.Standings.ToDictionary(pair => pair.Key, pair => pair.Value),
         RecoveredDay = book.Reputation.Recovered.Day,
@@ -122,7 +127,7 @@ public sealed class ContractsDocument
             var book = new ContractBook(stored.Seed, stored.Board, stored.Accepted, reputation,
                 stored.History.Select(r => new ContractRecord(r.ContractId, r.Name, r.EmployerId, r.EmployerName, r.Ending, r.Pay,
                     r.StandingChange, r.Days, new CalendarDate(r.Day), r.Bonus, r.NotorietyChange, r.Opposition, r.Front)),
-                new CalendarDate(stored.PostedDay), stored.Launched, stored.LastEncounter, stored.Promised);
+                stored.Concluded?.ToConclusion(), new CalendarDate(stored.PostedDay), stored.Launched, stored.LastEncounter, stored.Promised);
             return new ContractsRead(book, ContractsReadFailure.None, "");
         }
         catch (Exception e) when (e is JsonException or ArgumentException or InvalidCastException or FormatException)

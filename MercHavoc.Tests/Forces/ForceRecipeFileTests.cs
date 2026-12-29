@@ -494,7 +494,7 @@ public class ForceRecipeFileTests
 
         file.Errors.Should().BeEmpty();
         file.Content!.Recipes.Select(r => r.Id).Should().BeEquivalentTo("garrison", "dug-in", "picketed", "hunters", "counterattack", "last-ring", "rolling",
-            "drops", "pit", "assassination", "assassination-visit", "assassination-elite", "convoy", "ambush", "endless-waves", "waves", "siege-guns", "landings", "road-block", "gauntlet", "cut-off", "relay", "crossroads", "overrun", "gate", "marks", "front-attack", "front-defence", "duel-1", "duel-2", "duel-3", "duel-4");
+            "drops", "pit", "assassination", "assassination-visit", "assassination-leader", "assassination-elite", "convoy", "ambush", "endless-waves", "waves", "siege-guns", "landings", "road-block", "gauntlet", "cut-off", "relay", "crossroads", "overrun", "gate", "marks", "front-attack", "front-defence", "duel-1", "duel-2", "duel-3", "duel-4");
         file.Content.Difficulty.Should().HaveCount(10);
         var generator = new ForceGenerator(file.Content);
         foreach (var faction in FactionFixtures.ShippedFactions().Where(f => f.Units.Count > 0))

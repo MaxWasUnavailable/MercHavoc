@@ -87,10 +87,11 @@ internal static class MissionEndScreen
                 throw new InvalidOperationException("the native menu templates were not resolved in the main game menu");
             var record = OutfitContracts.Preview(run.Report);
             var fates = Fates(run, record);
-            Build(panel, run, record, fates);
+            var pilots = OutfitDebrief.Rules == null ? [] : Debriefing.PreviewPilots(ActiveOutfit.Company!, record, run.Outcome, PilotContent.Book);
+            Build(panel, run, record, fates, pilots);
             _status = $"shown for '{record.Name}': {record.Ending}, pay {record.Pay} (bonus {record.Bonus}), standing {record.StandingChange:+0;-0;0}, " +
                       $"notoriety {record.NotorietyChange:+0;-0;0}{(record.Opposition is { } opposition ? $", {opposition.Name} {opposition.Change:+0;-0;0}" : "")}; " +
-                      $"units [{string.Join("; ", fates.Select(f => $"#{f.UnitId} {f.Fate}"))}]";
+                      $"units [{string.Join("; ", fates.Select(f => $"#{f.UnitId} {f.Fate}"))}], pilots [{string.Join("; ", pilots.Select(OutfitDebrief.Describe))}]";
             _logger.Info($"Mission end debrief {_status}");
         }
         catch (Exception e)
@@ -112,7 +113,7 @@ internal static class MissionEndScreen
         return Debriefing.Preview(company, record, run.Outcome, rules.Losses).Where(f => deployed.Contains(f.UnitId)).ToList();
     }
 
-    private static void Build(RewardPanelHandler panel, ConcludedRun run, ContractRecord record, IReadOnlyList<UnitFate> fates)
+    private static void Build(RewardPanelHandler panel, ConcludedRun run, ContractRecord record, IReadOnlyList<UnitFate> fates, IReadOnlyList<PilotFate> pilots)
     {
         var rewards = panel.ContentList == null ? null : panel.ContentList.parent;
         var area = rewards == null ? null : rewards.parent;
@@ -122,7 +123,7 @@ internal static class MissionEndScreen
         var root = NativeWidgets.Row(area, 32f);
         root.name = RootName;
         root.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset((int)Padding, (int)Padding, (int)Padding, (int)Padding);
-        MissionDebrief.Build(root, run, record, fates, ActiveOutfit.Company!);
+        MissionDebrief.Build(root, run, record, fates, pilots, ActiveOutfit.Company!);
 
         rewards!.gameObject.SetActive(false);
         HideColumnLines(area.parent);

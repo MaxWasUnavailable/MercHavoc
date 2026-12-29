@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Encounters;
 using MercHavoc.Core.Outfits;
@@ -40,7 +41,16 @@ public sealed record ContractRecord(
 {
     /// <summary>True if the contract was completed.</summary>
     public bool Success => Ending == ContractEnding.Completed;
+
+    /// <summary>True if it was given up before its mission was launched (<see cref="ContractBook.GiveUp" />), so there is nothing to debrief.</summary>
+    public bool GivenUp => Ending == ContractEnding.Withdrawn && Days == 0;
 }
+
+/// <summary>How the mission of a contract ended: what the contract settles with.</summary>
+/// <param name="ContractId">The contract's id.</param>
+/// <param name="Report">How the mission ended and what was done in it.</param>
+/// <param name="Outcome">What happened to the outfit's units and the enemy.</param>
+public sealed record Conclusion(string ContractId, MissionReport Report, MissionOutcome Outcome);
 
 /// <summary>
 ///     An outfit's contracts: the board of offered contracts, the accepted one, the outfit's reputation and the settled
@@ -56,8 +66,9 @@ public sealed class ContractBook
 
     /// <summary>Restores a book from its parts; without the day its board was <paramref name="posted" />, that is the founding day.</summary>
     public ContractBook(long seed, IEnumerable<Contract> board, Contract? accepted, Reputation reputation, IEnumerable<ContractRecord> history,
-        CalendarDate? posted = null, bool launched = false, string? lastEncounter = null, IEnumerable<string>? promised = null)
+        Conclusion? concluded = null, CalendarDate? posted = null, bool launched = false, string? lastEncounter = null, IEnumerable<string>? promised = null)
     {
+        Concluded = concluded;
         LastEncounter = lastEncounter;
         _promised = (promised ?? []).ToList();
         Seed = seed;
@@ -82,10 +93,16 @@ public sealed class ContractBook
     public Contract? Accepted { get; private set; }
 
     /// <summary>
-    ///     True once the accepted contract's mission was launched. Without a running mission it counts as abandoned then; before
-    ///     that it waits for the outfit.
+    ///     True once the accepted contract's mission was launched. Without a running mission it settles then
+    ///     (<see cref="SettleConcluded" />); before that it waits for the outfit.
     /// </summary>
     public bool Launched { get; private set; }
+
+    /// <summary>
+    ///     How the mission of the accepted contract ended, or of the one settled last, whose debrief may still have to be
+    ///     resolved from it; null while a mission is open and after one that left nothing known.
+    /// </summary>
+    public Conclusion? Concluded { get; private set; }
 
     /// <summary>The units on each side of the largest duel on offer with more than <paramref name="squadLimit" /> of them, or 0 without one.</summary>
     public int LargestDuelOver(int squadLimit) => _board.Select(contract => contract.DuelSize).Where(size => size > squadLimit).DefaultIfEmpty(0).Max();
@@ -179,8 +196,32 @@ public sealed class ContractBook
 
         _board.Remove(contract);
         Accepted = contract;
+        Concluded = null;
         return contract;
     }
+
+    /// <summary>Keeps how the accepted contract's mission ended, for the contract to settle with.</summary>
+    /// <exception cref="InvalidOperationException">No contract is accepted.</exception>
+    public void Conclude(MissionReport report, MissionOutcome outcome) =>
+        Concluded = new Conclusion((Accepted ?? throw new InvalidOperationException("No contract is accepted")).Id, report, outcome);
+
+    /// <summary>
+    ///     Settles the accepted contract (<see cref="Settle(MissionReport, CalendarDate, FrontMove)" />) by how its mission
+    ///     ended (<see cref="Conclude" />), or as abandoned if the mission is gone without that, as when the game was closed
+    ///     during it.
+    /// </summary>
+    /// <param name="today">The day the mission ended.</param>
+    /// <param name="front">What the contract does to the front of its sector by whether it was completed, or null for nothing.</param>
+    /// <exception cref="InvalidOperationException">No contract is accepted.</exception>
+    public ContractRecord SettleConcluded(CalendarDate today, Func<Contract, bool, FrontMove?>? front = null)
+    {
+        var contract = Accepted ?? throw new InvalidOperationException("No contract is accepted");
+        var report = Concluded?.Report ?? new MissionReport(ContractEnding.Withdrawn, 0);
+        return Settle(report, today, front?.Invoke(contract, report.Ending == ContractEnding.Completed));
+    }
+
+    /// <summary>What happened in the mission of the contract <paramref name="record" /> settled last, or that nothing is known of it.</summary>
+    public MissionOutcome OutcomeOf(ContractRecord record) => Concluded is { } concluded && concluded.ContractId == record.ContractId ? concluded.Outcome : MissionOutcome.Unknown;
 
     /// <summary>Gives the board's contract <paramref name="id" /> <paramref name="force" /> (null for none), for testing; returns it.</summary>
     /// <exception cref="InvalidOperationException">There is no such contract on the board.</exception>

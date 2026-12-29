@@ -111,6 +111,31 @@ public class OrderWheelLayoutTests
     }
 
     [Test]
+    public void Drag_TurnsOnlyOnceThePointerHasGoneAStepRound()
+    {
+        var drag = new FacingDrag(450, 380);
+        drag.Move(600, 500, 500, 500);
+
+        drag.Move(600, 498, 500, 500);
+        drag.Facing.Should().Be((100d, 0d));
+        drag.Move(600, 496, 500, 500);
+        drag.Facing.Should().Be((100d, 4d));
+    }
+
+    [Test]
+    public void Pointer_PicksNothingOnAShapeThatIsNoLongerOffered_UntilItIsBackOnTheWheel()
+    {
+        var pointer = new WheelPointer(0, 0, 0, 0);
+        var shape = OrderWheelLayout.Shapes[^1];
+        var position = OrderWheelLayout.Slices.Single(s => s.Item == WheelItem.Of(SquadOrder.TakePosition));
+        pointer.At(position.LabelX, position.LabelY, true);
+        pointer.At(shape.LabelX, shape.LabelY, true).Should().Be(shape.Item);
+
+        pointer.At(shape.LabelX, shape.LabelY).Should().BeNull();
+        pointer.At(position.LabelX, position.LabelY).Should().Be(position.Item);
+    }
+
+    [Test]
     public void Pointer_PicksNothingUntilItHasMoved()
     {
         var pointer = new WheelPointer(500, 500, 500, 390);

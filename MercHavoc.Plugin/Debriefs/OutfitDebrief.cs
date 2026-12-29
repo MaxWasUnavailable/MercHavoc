@@ -83,7 +83,7 @@ internal static class OutfitDebrief
             return;
         }
 
-        var debrief = Debriefing.Resolve(company, record, outcome, Rules.Available(GameContent.Catalog()).WithoutItems(GameContent.IsSupportGuid()));
+        var debrief = Debriefing.Resolve(company, record, outcome, Rules.Available(GameContent.Catalog()).WithoutItems(GameContent.IsSupportGuid()), PilotContent.Book);
         _logger.Info($"Debrief of contract '{record.Name}': {Describe(debrief)}");
         // Losses can take the active unit or change its loadout, which the active loadout must not keep as a pending refit.
         UnitBay.SwapInActive();
@@ -118,11 +118,15 @@ internal static class OutfitDebrief
             (f.ItemsLost.Count == 0 ? "" : $", lost {string.Join(", ", f.ItemsLost.Select(name))}") +
             (f.ItemsKept.Count == 0 ? "" : $", kept {string.Join(", ", f.ItemsKept.Select(name))}")));
         var pool = string.Join(", ", debrief.SalvagePool.Select((s, i) => $"{i}:{Describe(s, builds)}{(debrief.Claimed.Contains(i) ? "*" : "")}"));
-        return $"{debrief.Ending}, {debrief.Pay} Scrip; units [{units}]; {debrief.Kills.Count} kill(s); " +
+        var pilots = string.Join("; ", debrief.Pilots.Select(Describe));
+        return $"{debrief.Ending}, {debrief.Pay} Scrip; units [{units}]; pilots [{pilots}]; {debrief.Kills.Count} kill(s); " +
                $"rewards [{string.Join(", ", debrief.Rewards.Select(s => Describe(s, builds)))}]; " +
                $"salvage {debrief.Picks} pick(s) of [{pool}]; " +
                (debrief.Closed ? "closed" : "open");
     }
+
+    /// <summary>What became of a pilot, for the log and the debug channel.</summary>
+    public static string Describe(PilotFate fate) => $"#{fate.PilotId} {fate.Name} {fate.Fate} in {fate.Unit}{(fate.SkillPoint ? ", skill point" : "")}";
 
     /// <summary>"MG7", "Badger piece" or, for a piece of a variant, "Badger G-2 piece".</summary>
     public static string Describe(Salvage salvage, ChassisBuilds builds) =>

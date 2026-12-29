@@ -15,8 +15,11 @@ public static class HudShapes
 
     private static Material? _material;
 
-    /// <summary>Starts a batch, which is drawn once it is disposed.</summary>
-    public static Batch Begin()
+    /// <summary>
+    ///     Starts a batch, which is drawn once it is disposed. What of its shapes would be on <paramref name="except" /> is
+    ///     left out, to the grain of the pieces they are drawn in.
+    /// </summary>
+    public static Batch Begin(Rect? except = null)
     {
         if (_material == null)
         {
@@ -32,7 +35,7 @@ public static class HudShapes
         GL.PushMatrix();
         GL.LoadPixelMatrix(0, Screen.width, Screen.height, 0);
         GL.Begin(GL.QUADS);
-        return new Batch(GUI.matrix.lossyScale.y, QualitySettings.activeColorSpace == ColorSpace.Linear);
+        return new Batch(GUI.matrix.lossyScale.y, QualitySettings.activeColorSpace == ColorSpace.Linear, except);
     }
 
     /// <summary>The point at <paramref name="degrees" /> on a circle of <paramref name="radius" /> round <paramref name="centre" />.</summary>
@@ -43,7 +46,7 @@ public static class HudShapes
     }
 
     /// <summary>Shapes drawn together.</summary>
-    public readonly struct Batch(float scale, bool linear) : IDisposable
+    public readonly struct Batch(float scale, bool linear, Rect? except) : IDisposable
     {
         /// <summary>A line from <paramref name="from" /> to <paramref name="to" />, <paramref name="width" /> wide.</summary>
         public void Line(Vector2 from, Vector2 to, float width, Color color)
@@ -73,6 +76,15 @@ public static class HudShapes
                 Line(corner + new Vector2(x * width / 2, 0), corner - new Vector2(x * arm, 0), width, color);
                 Line(corner, corner - new Vector2(0, y * arm), width, color);
             }
+        }
+
+        /// <summary>A filled circle of <paramref name="radius" /> round <paramref name="centre" />.</summary>
+        public void Disc(Vector2 centre, float radius, Color color)
+        {
+            const int steps = 16;
+            Paint(color);
+            for (var i = 0; i < steps; i += 2)
+                Quad(centre, OnCircle(centre, radius, i * 360f / steps), OnCircle(centre, radius, (i + 1) * 360f / steps), OnCircle(centre, radius, (i + 2) * 360f / steps));
         }
 
         /// <summary>A square standing on its corner round <paramref name="centre" />, <paramref name="radius" /> from it to each corner.</summary>
@@ -130,6 +142,8 @@ public static class HudShapes
 
         private void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
         {
+            if (except is { } hidden && hidden.Contains((a + b + c + d) / 4))
+                return;
             Vertex(a);
             Vertex(b);
             Vertex(c);

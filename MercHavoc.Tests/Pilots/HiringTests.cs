@@ -91,7 +91,7 @@ public class HiringTests
     {
         var company = Outfit();
         var candidate = company.Pilots.Hiring.Candidates[0];
-        var fee = new[] { 1000, 3000, 8000, 16000 }[candidate.Skills.Points - 1];
+        var fee = new[] { 1000, 2500, 5000, 9000 }[candidate.Skills.Points - 1];
 
         var outcome = company.Hire(0, Book.Rules);
 
@@ -102,9 +102,14 @@ public class HiringTests
     }
 
     [Test]
-    public void Hire_IsRefusedWithoutTheFunds()
+    public void Hire_TakesFundsThatJustCoverTheFee_AndIsRefusedOneScripShort()
     {
-        var company = Outfit(999);
+        var fee = Book.Rules.FeeOf(Outfit().Pilots.Hiring.Candidates[0].Skills);
+        var exact = Outfit(fee);
+        var company = Outfit(fee - 1);
+
+        exact.Hire(0, Book.Rules).Refusal.Should().Be(HireRefusal.None);
+        exact.Funds.Should().Be(0);
 
         company.Hire(0, Book.Rules).Refusal.Should().Be(HireRefusal.InsufficientFunds);
 

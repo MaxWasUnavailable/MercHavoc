@@ -84,12 +84,44 @@ public readonly record struct FireLane(Vector2 From, Vector2 To, float Width, fl
         return From + ahead * along + left * side * (HalfWidth(along) + room);
     }
 
-    private float HalfWidth(float along) => Width + along * MathF.Tan(Cone * MathF.PI / 180f);
+    /// <summary>True when the straight way between two points passes through the lane.</summary>
+    public bool Crosses(Vector2 from, Vector2 to)
+    {
+        var length = Vector2.Distance(From, To);
+        if (length <= 0f)
+            return false;
+        var ahead = (To - From) / length;
+        var widening = MathF.Tan(Cone * MathF.PI / 180f);
+        var offset = new Vector2(Vector2.Dot(From, ahead), ahead.X * From.Y - ahead.Y * From.X);
+        var (a, b) = (Local(from), Local(to));
+        // The part of the way, from 0 to 1, within each of the lane's four edges.
+        var (enters, leaves) = (0f, 1f);
+        Keep(a.X, b.X);
+        Keep(length - a.X, length - b.X);
+        Keep(Width + widening * a.X - a.Y, Width + widening * b.X - b.Y);
+        Keep(Width + widening * a.X + a.Y, Width + widening * b.X + b.Y);
+        return enters < leaves;
+
+        Vector2 Local(Vector2 point) => new(Vector2.Dot(point, ahead) - offset.X, ahead.X * point.Y - ahead.Y * point.X - offset.Y);
+
+        void Keep(float start, float end)
+        {
+            if (start <= 0f && end <= 0f)
+                enters = 1f;
+            else if (start < 0f)
+                enters = MathF.Max(enters, start / (start - end));
+            else if (end < 0f)
+                leaves = MathF.Min(leaves, start / (start - end));
+        }
+    }
+
+    /// <summary>How far the lane reaches to either side <paramref name="along" /> from where it begins.</summary>
+    public float HalfWidth(float along) => Width + along * MathF.Tan(Cone * MathF.PI / 180f);
 }
 
 /// <summary>
 ///     Where the members of a group stand: one spot each on a <see cref="SquadArc" /> or in a <see cref="SquadPost" />, given
-///     to them by least total travel (so their ways don't cross).
+///     to them by least total travel (so their ways don't cross), a column's in the order they are in along it.
 ///     An arc's spots are its middle first and then alternately either side, leaving out spots in the player's
 ///     <see cref="FireLane" /> and spots the caller can't use. They are kept until the members change, the anchor moves
 ///     <see cref="Shift" /> or more, the facing turns <see cref="Turn" /> degrees or more, or a kept spot falls in the lane or can
@@ -123,6 +155,9 @@ public sealed class SquadPositions
 
     // How much nearer than the spacing two places may be, for rounding.
     private const float Rounding = 0.01f;
+
+    // How far along the arc a spot moves to a better one, nearest first.
+    private static readonly float[] Shifts = [0f, 2f, -2f, 4f, -4f, 6f, -6f];
 
     private readonly int[] _members = new int[MaxMembers];
     private readonly int[] _ids = new int[MaxMembers];
@@ -197,9 +232,10 @@ public sealed class SquadPositions
     /// <summary>
     ///     Gives the <paramref name="members" /> (an id and where it is; the first <see cref="MaxMembers" />) spots on the
     ///     <paramref name="arc" />, out of the <paramref name="lane" /> and where <paramref name="usable" /> holds, unless the
-    ///     present spots still serve.
+    ///     present spots still serve. A spot where <paramref name="better" /> doesn't hold moves along the arc to one near it where
+    ///     it does, if there is one.
     /// </summary>
-    public void Lay(SquadArc arc, IReadOnlyList<(int Id, Vector2 Position)> members, FireLane? lane, Func<Vector2, bool> usable)
+    public void Lay(SquadArc arc, IReadOnlyList<(int Id, Vector2 Position)> members, FireLane? lane, Func<Vector2, bool> usable, Func<Vector2, bool>? better = null)
     {
         var count = Math.Min(members.Count, MaxMembers);
         if (!Stale(arc, members, count, lane, usable))
@@ -208,7 +244,7 @@ public sealed class SquadPositions
         _laid = arc;
         _hasLaid = true;
         _post = null;
-        Count = Math.Min(count, Free(arc, count, lane, usable));
+        Count = Math.Min(count, Free(arc, count, lane, usable, better));
         Hand(members, count);
     }
 
@@ -280,11 +316,14 @@ public sealed class SquadPositions
         return Vector2.Dot(Vector2.Normalize(facing), Vector2.Normalize(laid)) <= MathF.Cos(Turn * MathF.PI / 180f);
     }
 
-    // Fills _free with up to count spots of the arc, middle first; returns how many.
-    private int Free(SquadArc arc, int count, FireLane? lane, Func<Vector2, bool> usable)
+    // Fills _free with up to count spots of the arc, middle first; returns how many. One that can be used but isn't a better one
+    // moves along the arc to the nearest that is, as far as the shifts go, or stays without one. One that can't be used is left out
+    // rather than moved: beside a fire lane it would end up at the very edge of it.
+    private int Free(SquadArc arc, int count, FireLane? lane, Func<Vector2, bool> usable, Func<Vector2, bool>? better)
     {
         var facing = arc.Facing == Vector2.Zero ? Vector2.UnitX : Vector2.Normalize(arc.Facing);
         var step = 2f * MathF.Asin(Math.Min(1f, arc.Spacing / (2f * arc.Radius)));
+        var apart = MathF.Min(arc.Spacing, 2f * arc.Radius) - Rounding;
         var found = 0;
         for (var k = 0; k < Candidates && found < count; k++)
         {
@@ -292,14 +331,43 @@ public sealed class SquadPositions
             var angle = steps * step;
             if (MathF.Abs(angle) > Sweep * MathF.PI / 180f)
                 break;
-            var (sin, cos) = (MathF.Sin(angle), MathF.Cos(angle));
-            var point = arc.Anchor + new Vector2(facing.X * cos - facing.Y * sin, facing.X * sin + facing.Y * cos) * arc.Radius;
-            if (lane is { } l && l.Holds(point) || !usable(point))
+            var laid = At(angle);
+            if (!Serves(laid))
                 continue;
-            _free[found++] = point;
+            Vector2? spot = better == null ? laid : null;
+            for (var i = 0; better != null && i < Shifts.Length; i++)
+            {
+                var point = At(angle + Shifts[i] / arc.Radius);
+                if (!Clear(point, found, apart) || !Serves(point))
+                    continue;
+                spot ??= point;
+                if (!better(point))
+                    continue;
+                spot = point;
+                break;
+            }
+
+            if (spot is { } taken)
+                _free[found++] = taken;
         }
 
         return found;
+
+        bool Serves(Vector2 point) => !(lane is { } l && l.Holds(point)) && usable(point);
+
+        Vector2 At(float angle)
+        {
+            var (sin, cos) = (MathF.Sin(angle), MathF.Cos(angle));
+            return arc.Anchor + new Vector2(facing.X * cos - facing.Y * sin, facing.X * sin + facing.Y * cos) * arc.Radius;
+        }
+    }
+
+    private bool Clear(Vector2 point, int found, float apart)
+    {
+        for (var i = 0; i < found; i++)
+            if (Vector2.Distance(_free[i], point) < apart)
+                return false;
+        return true;
     }
 
     // Weighs every order of the members (Heap's algorithm): _best[i] is the member that takes spot i, for the least total
@@ -339,11 +407,17 @@ public sealed class SquadPositions
         }
     }
 
+    // Along a column the travel is about the same whoever takes which place; the squares of the ways are least when the
+    // members keep the order they are in, so one ahead doesn't go back past the others.
     private float Travel(IReadOnlyList<(int Id, Vector2 Position)> members)
     {
         var travel = 0f;
         for (var i = 0; i < Count; i++)
-            travel += Vector2.Distance(members[_order[i]].Position, _free[i]);
+        {
+            var way = Vector2.DistanceSquared(members[_order[i]].Position, _free[i]);
+            travel += _post is { Shape: PositionShape.Column } ? way : MathF.Sqrt(way);
+        }
+
         return travel;
     }
 

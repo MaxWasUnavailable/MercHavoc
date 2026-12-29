@@ -41,7 +41,6 @@
     { "id": "industrial-workcrew", "faction": "hive-industrial", "groups": ["Industrial_Defense_Lifter", "Industrial_Defense_Rivet"] },
     { "id": "industrial-raiders", "faction": "hive-industrial", "groups": ["Industrial_Reinforcement_Swarf", "Industrial_Reinforcement_Rivet"] },
     { "id": "industrial-heavy", "faction": "hive-industrial", "groups": ["Industrial_Reinforcement_Scavenger"] },
-    { "id": "industrial-foreman-squad", "faction": "hive-industrial", "groups": ["Industrial_Defense_Bastion"] },
     { "id": "industrial-crawler-convoy", "faction": "hive-industrial", "groups": ["Industrial_Defense_Anchor_Small"] },
     { "id": "industrial-convoy-guard", "faction": "hive-industrial", "groups": ["Industrial_Defense_Bastion"] }
   ],
@@ -75,34 +74,27 @@
       ]
     },
     {
-      "id": "industrial-foreman",
-      "start": [
-        { "squad": "industrial-foreman-squad", "tag": "foreman-squad" },
-        { "squad": "industrial-workcrew", "count": { "min": 1, "max": 3 } }
-      ],
-      "reinforcements": [
-        { "squad": "industrial-raiders", "when": { "objectiveCompleted": "foreman" }, "order": "hunt", "delaySeconds": 10, "notice": "The foreman's crew wants payback." }
-      ]
-    },
-    {
       "id": "industrial-convoy",
       "start": [
         { "squad": "industrial-crawler-convoy", "order": "convoy", "tag": "convoy" },
-        { "squad": "industrial-convoy-guard", "count": { "min": 1, "max": 3 }, "order": "escort", "tag": "convoy-guard" }
+        { "squad": "industrial-convoy-guard", "count": { "min": 1, "max": 3 }, "order": "escort", "tag": "convoy-guard" },
+        { "squad": "industrial-workcrew", "count": { "min": 1, "max": 5 }, "order": "escort", "tag": "convoy-guard" }
       ],
       "reinforcements": [
-        { "squad": "industrial-raiders", "when": { "forceDestroyedPercent": 25 }, "at": "waveArea", "order": "hunt", "notice": "The convoy calls for help." }
+        { "squad": "industrial-raiders", "count": { "min": 1, "max": 4 }, "when": { "forceDestroyedPercent": 25 }, "at": "waveArea", "order": "hunt", "notice": "The convoy calls for help." }
       ]
     },
     {
       "id": "industrial-twin-convoy",
       "start": [
         { "squad": "industrial-crawler-convoy", "order": "convoy", "tag": "convoy" },
-        { "squad": "industrial-convoy-guard", "count": { "min": 1, "max": 2 }, "order": "escort" }
+        { "squad": "industrial-convoy-guard", "count": { "min": 1, "max": 2 }, "order": "escort" },
+        { "squad": "industrial-workcrew", "count": { "min": 1, "max": 3 }, "order": "escort" }
       ],
       "reinforcements": [
         { "squad": "industrial-crawler-convoy", "order": "convoy", "column": "second", "tag": "convoy-2", "when": { "afterSeconds": 150 }, "notice": "Second column on the road." },
-        { "squad": "industrial-convoy-guard", "order": "escort", "column": "second", "when": { "afterSeconds": 150 } }
+        { "squad": "industrial-convoy-guard", "order": "escort", "column": "second", "when": { "afterSeconds": 150 } },
+        { "squad": "industrial-workcrew", "count": { "min": 1, "max": 3 }, "order": "escort", "column": "second", "when": { "afterSeconds": 150 } }
       ]
     },
     {

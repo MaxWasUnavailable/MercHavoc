@@ -41,7 +41,13 @@ public class SquadOrderRulesTests
     public void Allows_OnlyOrdersUnitsCarryOut()
     {
         Allowed(new OrderSituation(Addressee.All) { Enemy = true, Ward = true, Ground = true }).Should().BeEquivalentTo(SquadOrderRules.CarriedOut);
+        Allowed(Anything with { CarriedOut = [SquadOrder.Hold] }).Should().Equal(SquadOrder.Hold);
     }
+
+    [TestCase(SquadOrder.Flank)]
+    [TestCase(SquadOrder.FocusFire)]
+    [TestCase(SquadOrder.Guard)]
+    public void UnitsCarryOut(SquadOrder order) => SquadOrderRules.CarriedOut.Should().Contain(order);
 
     [Test]
     public void Allows_FollowAndHoldAloneToTheEscort_AndNothingWhileItIsStranded()
@@ -51,6 +57,18 @@ public class SquadOrderRulesTests
         Allowed(escort).Should().Equal(SquadOrder.Follow, SquadOrder.Hold);
         Allows(escort, SquadStance.Aggressive).Should().BeFalse();
         Allowed(escort with { EscortStranded = true }).Should().BeEmpty();
+    }
+
+    [Test]
+    public void Picked_GivesTheStance_OrClearsItWhenAllHaveIt()
+    {
+        const SquadStance evasive = SquadStance.Evasive;
+
+        SquadOrderRules.Picked(evasive, [null]).Should().Be(evasive);
+        SquadOrderRules.Picked(evasive, [evasive]).Should().BeNull();
+        SquadOrderRules.Picked(evasive, [evasive, evasive]).Should().BeNull();
+        SquadOrderRules.Picked(evasive, [evasive, null]).Should().Be(evasive);
+        SquadOrderRules.Picked(evasive, [evasive, SquadStance.Defensive]).Should().Be(evasive);
     }
 
     [Test]

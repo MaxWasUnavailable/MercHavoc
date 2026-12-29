@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -20,7 +21,7 @@ namespace MercHavoc.Plugin.Commands;
 internal static class ContractCommand
 {
     public const string Usage =
-        "contract [list | accept <n> | travel <n> | day | squad | giveup | report | complete [all] | fail <objective> | time <seconds> | missions | scene | types | places | template <n> <id> [<twist>] | turn <n> | " +
+        "contract [list | accept <n> | travel <n> | day | squad | giveup | report | complete [all] | fail <objective> | time <seconds> | missions | scene | types | places | template <n> <id> [<twist>] [seed=<number>] | turn <n> | " +
         $"objective <n> {ObjectiveUsage}]";
 
     private const string ObjectiveUsage =
@@ -76,9 +77,13 @@ internal static class ContractCommand
             case "objective":
                 return Objective(args);
             case "template":
-                if (args.Count < 3 || !int.TryParse(args[1], out var slot))
-                    throw new CommandException("Usage: merc contract template <n> <template id> [<twist id>]");
-                return $"{slot}: {Describe(OutfitContracts.Repost(slot, args[2], args.Count > 3 ? args[3] : null))}";
+                const string seedKey = "seed=";
+                var more = args.Skip(3).ToList();
+                var given = more.FirstOrDefault(arg => arg.StartsWith(seedKey, StringComparison.OrdinalIgnoreCase));
+                var seed = 0L;
+                if (args.Count < 3 || !int.TryParse(args[1], out var slot) || (given != null && !long.TryParse(given.Substring(seedKey.Length), out seed)))
+                    throw new CommandException("Usage: merc contract template <n> <template id> [<twist id>] [seed=<number>]");
+                return $"{slot}: {Describe(OutfitContracts.Repost(slot, args[2], more.FirstOrDefault(arg => arg != given), given == null ? null : seed))}";
             case "turn":
                 if (args.Count < 2 || !int.TryParse(args[1], out var turned))
                     throw new CommandException("Usage: merc contract turn <n>");

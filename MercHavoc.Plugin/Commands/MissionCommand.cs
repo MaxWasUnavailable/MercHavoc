@@ -191,7 +191,8 @@ internal sealed class MissionCommand : ICommand
             : null;
 
     // Spawns an enemy-side vehicle of a variant through the game mode's adapter, ahead of the player's unit, with a
-    // faction's damage factor and fighting distance, or the defaults with the damage factor given as x<factor>.
+    // faction's damage factor (at the running contract's difficulty, else at 1) and fighting distance, or the defaults with
+    // the damage factor given as x<factor>.
     private static string Foe(IReadOnlyList<string> args)
     {
         if (args.Count < 2)
@@ -205,7 +206,7 @@ internal sealed class MissionCommand : ICommand
             rest = rest.Skip(2).ToList();
 
         var faction = rest.Count == 0 || IsFactor(rest[0]) ? null : ContractRules.Content?.Faction(rest[0]) ?? throw new CommandException($"No faction '{rest[0]}'; usage: {FoeUsage}");
-        var damage = faction?.VehicleDamage ?? (rest.Count == 0 ? Faction.DefaultVehicleDamage : Factor(rest[0]));
+        var damage = faction?.VehicleDamage.At(ContractRun.Contract?.Difficulty ?? 1) ?? (rest.Count == 0 ? Faction.DefaultVehicleDamage : Factor(rest[0]));
         var distance = faction?.FightingDistanceOf(variant.Id) ?? FightingDistance.Default;
         try
         {

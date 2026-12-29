@@ -8,7 +8,8 @@
 // A tip is one or two plain sentences with something the player can use, at most 200 characters, written by the rules for
 // briefing lines (contracts/_format.md). Numbers of other content files are placeholders, so a tip follows the file:
 // {refitDays} (economy.json, with its unit: "2 days"), {renewDays} (contracts.json, as well), {piecesPerChassis} {sectionItemLoss} {recoveryCompleted}
-// {recoveryFailed} (debrief.json, chances in percent: "30%").
+// {recoveryFailed} (debrief.json, chances in percent: "30%"), {killedCompleted} {killedFailed} (pilots/pilots.json, the
+// chances that a pilot is killed with their unit, in percent).
 // A tip with a problem is left out, and the BepInEx log names its line.
 {
   "schemaVersion": 1,
@@ -61,6 +62,12 @@
     // Squad
     "Squadmates are your own units, and a destroyed one can be lost for good. Tell a badly damaged one to hold before you move on.",
     "Orders go to the whole squad until you select one unit with Address Next. Keep pressing it to get back to the whole squad.",
+
+    // Pilots
+    "Seat a pilot beside each squadmate on the squad selection. The base crew flies for free, but it shoots badly and never gets better.",
+    "A pilot can only be killed when their unit is destroyed. The chance is {killedCompleted} if you complete the contract and {killedFailed} if you don't.",
+    "Pilots earn skill points by completing contracts. You choose which skill each point goes to, and every point raises their wage.",
+    "New pilots are for hire after each market restock. The cheapest are no better than the base crew at first, but they learn quickly.",
 
     // Weapons
     "A jammed weapon clears by itself and keeps its ammo. Fit a second weapon alongside one that jams, so you can keep firing.",

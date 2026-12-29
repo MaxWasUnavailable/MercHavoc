@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AI.Commanding;
 using MercHavoc.Allies;
+using MercHavoc.Allies.Sides;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Units;
@@ -478,6 +479,12 @@ internal sealed partial class ForceDirector : MonoBehaviour
                 if (group == null)
                     continue;
                 spawned[place] = group;
+                if (Target is { } faction)
+                {
+                    UnitDamage.Scale(group, weapon => faction.WeaponDamageOf(name, weapon));
+                    UnitHealth.Scale(group, faction.UnitHealthOf(name));
+                }
+
                 if (group.TryGetComponent<UnitGroup>(out var unitGroup) && site.Sector != null)
                 {
                     unitGroup.UnitValue = data.UnitCost;

@@ -174,29 +174,38 @@ public sealed class WheelPointer(double centreX, double centreY, double startX, 
     private bool _moved;
     private bool _entered;
     private bool _onPosition;
+    private bool _onShape;
 
     /// <summary>
     ///     The item the pointer at (<paramref name="x" />, <paramref name="y" />) is on, a shape only with
-    ///     <paramref name="shapes" />; null for none.
+    ///     <paramref name="shapes" />; null for none, also for a pointer that was on a shape until it is back on the wheel.
     /// </summary>
     public WheelItem? At(double x, double y, bool shapes = false)
     {
         _moved |= Math.Pow(x - startX, 2) + Math.Pow(y - startY, 2) >= Threshold * Threshold;
-        _entered |= Math.Pow(x - centreX, 2) + Math.Pow(y - centreY, 2) <= OrderWheelLayout.Radius * OrderWheelLayout.Radius;
+        var onWheel = Math.Pow(x - centreX, 2) + Math.Pow(y - centreY, 2) <= OrderWheelLayout.Radius * OrderWheelLayout.Radius;
+        _entered |= onWheel;
+        if (_onShape && !shapes && !onWheel)
+            return null;
         var item = _moved && _entered ? OrderWheelLayout.At(x - centreX, y - centreY) : null;
         if (shapes && _onPosition && OrderWheelLayout.ShapeAt(x - centreX, y - centreY) is { } shape)
             item = shape;
         _onPosition = item?.Order == SquadOrder.TakePosition;
+        _onShape = item?.Shape != null;
         return item;
     }
 }
 
 /// <summary>
 ///     The turning of a position by dragging the pointer from (<paramref name="startX" />, <paramref name="startY" />) of the
-///     screen: it faces the pointer once that has moved <see cref="WheelPointer.Threshold" />.
+///     screen: it faces the pointer once that has moved <see cref="WheelPointer.Threshold" />, and turns after it in steps of
+///     at least <see cref="Step" />.
 /// </summary>
 public sealed class FacingDrag(double startX, double startY)
 {
+    /// <summary>How far round the pointer goes before the position turns after it, in degrees.</summary>
+    public const double Step = 2;
+
     private bool _moved;
 
     /// <summary>
@@ -212,7 +221,12 @@ public sealed class FacingDrag(double startX, double startY)
     public void Move(double x, double y, double spotX, double spotY)
     {
         _moved |= Math.Sqrt(Math.Pow(x - startX, 2) + Math.Pow(y - startY, 2)) >= WheelPointer.Threshold;
-        if (_moved && Math.Sqrt(Math.Pow(x - spotX, 2) + Math.Pow(y - spotY, 2)) >= WheelPointer.Threshold)
-            Facing = (x - spotX, spotY - y);
+        var (right, up) = (x - spotX, spotY - y);
+        if (_moved && Math.Sqrt(right * right + up * up) >= WheelPointer.Threshold && (Facing is not { } facing || Between(facing, (right, up)) >= Step))
+            Facing = (right, up);
     }
+
+    // The angle between two directions, in degrees.
+    private static double Between((double Right, double Up) a, (double Right, double Up) b) =>
+        Math.Abs(Math.Atan2(a.Right * b.Up - a.Up * b.Right, a.Right * b.Right + a.Up * b.Up)) * 180 / Math.PI;
 }

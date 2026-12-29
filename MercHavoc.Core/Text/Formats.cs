@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Units;
@@ -40,6 +41,20 @@ public static class Formats
 
     /// <summary><paramref name="text" /> with its first letter in upper case, for a phrase that starts a line or a label.</summary>
     public static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text.Substring(1);
+
+    /// <summary>
+    ///     <paramref name="text" />, or as much of its start as <paramref name="fits" /> with "..." after it.
+    ///     <paramref name="kept" />, which it starts with, always stays.
+    /// </summary>
+    public static string Cut(string text, Predicate<string> fits, string kept = "")
+    {
+        if (fits(text))
+            return text;
+        for (var length = text.Length - 1; length > kept.Length; length--)
+            if (text.Substring(0, length).TrimEnd() + "..." is var cut && fits(cut))
+                return cut;
+        return kept == "" ? "..." : kept;
+    }
 
     /// <summary>"today", "tomorrow" or "in 3 days".</summary>
     public static string DaysLeft(CalendarDate today, CalendarDate date) => (date.Day - today.Day) switch

@@ -6,8 +6,11 @@ using Helper;
 using ManagerData;
 using MercHavoc.Allies.Sides;
 using MercHavoc.Common.Driving;
+using MercHavoc.Common.Gunnery;
 using MercHavoc.Common.Orders;
+using MercHavoc.Common.Piloting;
 using MercHavoc.Common.Requirements;
+using MercHavoc.Common.Tactics;
 using MercHavoc.Common.Units;
 using UnityEngine;
 using UnityEngine.Events;
@@ -27,6 +30,7 @@ namespace MercHavoc.Allies;
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler.Shoot))]
 [RequiresMember(typeof(PlayerWeaponHandler), nameof(PlayerWeaponHandler._aimline))]
 [RequiresMember(typeof(P_WalkerMoveController), nameof(P_WalkerMoveController._mouseTarget))]
+[RequiresMember(typeof(P_WalkerMoveController), nameof(P_WalkerMoveController._bodyTurret))]
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._impulseHandler))]
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._currentHealth))]
 [RequiresMember(typeof(HealthHandler), nameof(HealthHandler._maxHealth))]
@@ -40,8 +44,11 @@ namespace MercHavoc.Allies;
 [RequiresMember(typeof(AI.Units.UnitWeaponHandler), nameof(AI.Units.UnitWeaponHandler.IsActive))]
 public sealed class AiVehicle : MonoBehaviour
 {
-    private const int TerrainLayer = 0;
+    internal const int TerrainLayer = 0;
     private const float Arrived = PlaceReached.Near;
+
+    // How far to either side of a place to attack from the opponent is to be in sight too: as far off as a vehicle stops.
+    private const float SightRoom = Arrived;
 
     // How near the point it drives to a vehicle keeping its leader's pace stops.
     private const float PaceArrived = 1f;
@@ -87,6 +94,9 @@ public sealed class AiVehicle : MonoBehaviour
     // How much nearer than its fighting distance an evasive vehicle without a place in the squad's arc lets an opponent come.
     private const float StandOffSlack = 8f;
 
+    // How far within its detection radius a vehicle that attacks from its weapons' best range stays.
+    private const float FightSlack = 12f;
+
     // How far off the way its position faces a standing tank's hull may be, in degrees.
     private const float FacingSlack = 5f;
 
@@ -111,12 +121,17 @@ public sealed class AiVehicle : MonoBehaviour
     private P_MoveController _mover = null!;
     private HealthHandler _health = null!;
     private MountedWeapon[] _weapons = [];
+
+    // The gunner that aims the weapons, null without a gunnery, and the one the vehicle has had since it was first given one.
+    private Gunner? _gunner;
+    private Gunner? _ownGunner;
     private TurretHandler[] _turrets = [];
 
     private Transform? _templates;
     private AiPointer? _pointer;
     private Collider2D? _target;
     private bool _targetVisible;
+    private Vector2? _targetSeenAt;
     private Vector2 _backOff;
     private float _backOffUntil;
     private float _nextPerception;
@@ -133,6 +148,11 @@ public sealed class AiVehicle : MonoBehaviour
     private int? _struckOutAt;
     private Yield _yield;
     private bool _arrived;
+    private Footwork? _footwork;
+    private ArmShield? _arms;
+    private Tactician? _tactician;
+    private Habitual? _habitual;
+    private bool _steps;
     private bool _held;
     private bool _unnoticed;
     private readonly List<AI.Units.UnitWeaponHandler> _mounted = [];
@@ -147,6 +167,7 @@ public sealed class AiVehicle : MonoBehaviour
     private bool _leavesFire;
     private readonly SquadStay _stay = new();
     private readonly RoundTrip _round = new();
+    private readonly RoundTrip _pass = new();
     private Vector2 _threatAt;
     private Vector2 _struckAt;
     private Vector2? _coverSpot;
@@ -187,6 +208,63 @@ public sealed class AiVehicle : MonoBehaviour
         }
     }
 
+    /// <summary>
+    ///     How well the vehicle shoots; null, as spawned, to fire at once at the centre of its target. Its mounted turrets, which
+    ///     aim by themselves, shoot the same with any.
+    /// </summary>
+    public GunnerySkill? Gunnery
+    {
+        get => _gunner?.Skill;
+        set
+        {
+            _gunner = null;
+            if (value != null)
+            {
+                _gunner = _ownGunner ??= new Gunner(this, _weapons, value);
+                _gunner.Skill = value;
+            }
+
+            foreach (var weapon in _weapons)
+                weapon.GoOffAt(_gunner?.AimPointOf(weapon));
+        }
+    }
+
+    /// <summary>
+    ///     What the vehicle does where it stands in a fight; null, as spawned, to stand still. It changes no order or stance: the
+    ///     vehicle stays within <see cref="Sidestep.Reach" /> of where they have it stand.
+    /// </summary>
+    public PilotingLevel? Piloting
+    {
+        get => _footwork?.Level;
+        set => _footwork = value is { } level ? new Footwork(this) { Level = level } : null;
+    }
+
+    /// <summary>
+    ///     How the vehicle picks its target and where it attacks one from while its order and stance leave that open; null, as
+    ///     spawned, for the nearest target from where its squad has it stand.
+    /// </summary>
+    public TacticsLevel? Tactics
+    {
+        get => _tactician?.Level;
+        set => _tactician = value is { } level ? new Tactician(this) { Level = level } : null;
+    }
+
+    /// <summary>What the vehicle's pilot does of their own accord where order, stance and <see cref="Tactics" /> leave it open; null, as spawned, for nothing.</summary>
+    public DrivingHabit? Habit
+    {
+        get => _habitual?.Habit;
+        set => _habitual = value == null ? null : new Habitual(this, value);
+    }
+
+    /// <summary>
+    ///     Tells the vehicle of its <paramref name="arms" />, those with a hitbox of their own, so that with the piloting for it
+    ///     (<see cref="PilotingLevel.TurnsGoodSide" />) it keeps the better one in front.
+    /// </summary>
+    public void SetArms(IReadOnlyList<VehicleArm> arms) => _arms = ArmShield.Of(this, arms, _weapons);
+
+    /// <summary>True for a vehicle that knows of an arm on either side, one of which it can keep in front.</summary>
+    internal bool HasArms => _arms != null;
+
     /// <summary>False for a vehicle that is never told how to fight, such as an escorted one.</summary>
     public bool TakesStance { get; set; } = true;
 
@@ -196,11 +274,29 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>The ranges and limits the vehicle fights and moves by: its <see cref="Behaviour" />'s, as its <see cref="Stance" /> changes them.</summary>
     public AiTuning Tuning => _conduct.Tuning(Behaviour);
 
-    /// <summary>Where a holding vehicle stays: where it was when told to hold, or its place in the position it was told to take.</summary>
-    public Vector2 HoldPosition => HeldPosition?.PlaceOf(this) ?? _holdPosition;
+    /// <summary>
+    ///     Where a holding vehicle stays: where it was when told to hold, its place in the position it was told to take, or its place
+    ///     by the ward it guards.
+    /// </summary>
+    public Vector2 HoldPosition => HeldPosition?.PlaceOf(this) ?? Guard?.PlaceOf(this) ?? _holdPosition;
 
     /// <summary>The position the vehicle was told to take, with the others given the same order; null for none.</summary>
     internal HeldPosition? HeldPosition { get; private set; }
+
+    /// <summary>What the vehicle shares with the others given the same Guard order; null without one.</summary>
+    internal Guard? Guard { get; private set; }
+
+    /// <summary>What the vehicle shares with the others given the same Focus Fire or Flank order; null without one.</summary>
+    internal MarkedOpponent? GivenMark { get; private set; }
+
+    /// <summary>The opponent the vehicle attacks on such an order: <see cref="GivenMark" /> while it attacks; else null.</summary>
+    internal MarkedOpponent? Mark => ActingOn == AiOrder.Engage ? GivenMark : null;
+
+    /// <summary>Where the opponent of the vehicle's Focus Fire or Flank order was last seen; null without one.</summary>
+    public Vector2? MarkedAt => GivenMark?.At;
+
+    /// <summary>Where the vehicle stands to attack on a Focus Fire or Flank order; null while it has no place for it.</summary>
+    public Vector2? AttackPlace { get; private set; }
 
     /// <summary>How the vehicle carries out its orders.</summary>
     public IAiBehaviour Behaviour { get; set; } = StandardBehaviour.Instance;
@@ -354,6 +450,9 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>True when the vehicle is a member of a squad: of the player's side, following a vehicle, and not in its rear block.</summary>
     public bool InSquad => !Rear && AiSquads.Of(this) != null;
 
+    /// <summary>The way the formation of the vehicle's squad faces; null outside a squad.</summary>
+    public Vector2? SquadFacing => AiSquads.Of(this) is { } squad ? AiSquads.Unity(squad.Front.Facing) : null;
+
     /// <summary>Where the vehicle drives to; null while it stands.</summary>
     public Vector2? Goal => _goal;
 
@@ -376,7 +475,13 @@ public sealed class AiVehicle : MonoBehaviour
     internal float Damping => _body.linearDamping;
 
     /// <summary>The opponent the vehicle closes on or fires at; null for none.</summary>
-    internal Collider2D? EngageTarget => _target;
+    public Collider2D? EngageTarget => _target;
+
+    /// <summary>Where <see cref="EngageTarget" /> is, or was last seen when it <see cref="IsTargetOutOfSight" />.</summary>
+    internal Vector2 TargetAt => _targetSeenAt ?? (Vector2)_target!.bounds.center;
+
+    /// <summary>True for a squad member's target that nobody in its squad has in sight.</summary>
+    internal bool IsTargetOutOfSight => _targetSeenAt != null;
 
     /// <summary>How often the leader, as a goal, has jumped by more than <see cref="GoalJump" /> while the vehicle followed it.</summary>
     internal int GoalMoves { get; private set; }
@@ -427,11 +532,16 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>
     ///     Gives the vehicle <paramref name="order" />, which it carries out as what the order comes down to
     ///     (<see cref="UnitOrder.Drive" />). A vehicle that is to stay holds its place among those given the same position to take
-    ///     (<see cref="MercHavoc.Allies.HeldPosition" />), or where it is now without one.
+    ///     (<see cref="MercHavoc.Allies.HeldPosition" />) or by the same ward (<see cref="MercHavoc.Allies.Guard" />), or where it is
+    ///     now without one. A Focus Fire or Flank order becomes Follow once its opponent is destroyed or lost, a Guard order once
+    ///     its ward is gone or home, and a Flank order Engage for a vehicle without a place on the flank.
     /// </summary>
     public void Command(UnitOrder order)
     {
         Given = order;
+        GivenMark = MarkedOpponent.Of(order);
+        Guard = MercHavoc.Allies.Guard.Of(order);
+        AttackPlace = null;
         HeldPosition = order.Kind == OrderKind.TakePosition ? MercHavoc.Allies.HeldPosition.Of(order) : null;
         if (Order == AiOrder.Hold)
             _holdPosition = _body.position;
@@ -604,24 +714,41 @@ public sealed class AiVehicle : MonoBehaviour
         if (Time.time >= _nextPerception)
         {
             _nextPerception = Time.time + PerceptionInterval;
+            GivenMark?.Look(Leader);
+            if (GivenMark is { IsOver: true } || Guard is { IsOver: true })
+                Command(AiOrder.Follow);
             Perceive();
+            _habitual?.Look(_targetVisible ? _target : null);
             Decide();
         }
 
         // Without a target in sight the pointer stays where the last one was.
         var engaging = IsEngaged;
-        _aim.position = engaging ? _target!.bounds.center : AimWhenIdle();
+        var gunner = engaging ? _gunner : null;
+        var firesAt = engaging ? null : _habitual?.FiresAt;
+        _aim.position = engaging ? _target!.bounds.center : firesAt ?? AimWhenIdle();
         if (engaging)
-            _pointer!.MoveTo(_aim.position);
+            _pointer!.MoveTo(gunner?.PointAt(_body.position, _target!) ?? _aim.position);
+        gunner?.AimAt(_target!);
+        _arms?.Step();
         foreach (var turret in _turrets)
             if (turret is P_TurretHandler)
-                turret.Target = _aim;
+                turret.Target = AimOf(gunner, turret);
         if (_mover is P_WalkerMoveController walker)
-            walker._mouseTarget = _aim;
+            walker._mouseTarget = walker._bodyTurret == null ? _aim : AimOf(gunner, walker._bodyTurret);
         _mover.Target = _aim;
 
-        if (engaging && !HoldsFire)
+        if (engaging && !HoldsFire && gunner is null or { IsReady: true })
             Fire(_target!);
+        else if (firesAt is { } at && !HoldsFire)
+            FireAt(at);
+    }
+
+    private Transform AimOf(Gunner? gunner, TurretHandler turret)
+    {
+        var weaponAim = gunner?.AimOf(turret);
+        var aim = weaponAim == null ? _aim : weaponAim;
+        return _arms is { } arms && IsEngaged && Piloting >= PilotingLevel.TurnsGoodSide ? arms.Aim(turret, aim) : aim;
     }
 
     private void FixedUpdate()
@@ -640,7 +767,7 @@ public sealed class AiVehicle : MonoBehaviour
     {
         var (drive, footing) = (ActingOn, Footing);
         if (_target != null)
-            _threatAt = _target.bounds.center;
+            _threatAt = TargetAt;
         var contact = new Contact(_target != null || footing == Footing.FallBack, _target != null && _targetVisible, (_threatAt - Place).magnitude, false);
         var status = Status;
         var most = status.MaxHealth + status.MaxArmor + status.MaxShield;
@@ -668,6 +795,9 @@ public sealed class AiVehicle : MonoBehaviour
 
     private Vector2 AimWhenIdle()
     {
+        // A pilot who watches the rear turns to an opponent as soon as the squad knows of one, before seeing it.
+        if (!TakesPosition && _habitual?.IdleWay is { } idle)
+            return _target == null ? _body.position + idle * 10f : TargetAt;
         var velocity = _body.linearVelocity;
         return velocity.sqrMagnitude > 1f ? _body.position + velocity.normalized * 10f
             : PositionFacing is { } way ? _body.position + way * 10f : (Vector2)_aim.position;
@@ -677,34 +807,58 @@ public sealed class AiVehicle : MonoBehaviour
     private Vector2? PositionFacing =>
         Given.Facing is { } facing && _arrived && TakesPosition ? AiSquads.Unity(facing) : null;
 
-    // True while the vehicle goes to its place in a position or stands there.
-    private bool TakesPosition => HeldPosition != null && ActingOn == AiOrder.Hold && Footing == Footing.Ordered;
+    // True while the vehicle goes to its place in a position or by its ward, or stands there.
+    private bool TakesPosition => (HeldPosition != null || Guard != null) && ActingOn == AiOrder.Hold && Footing == Footing.Ordered;
 
+    // Takes an opponent in sight within the detection radius for its target: the one its order marks, else the one its Tactics
+    // and the pilot's Habit choose, or the nearest without them. An aggressive vehicle that isn't told to attack leaves those too
+    // far off to chase out of the choice while the nearest isn't. With none in sight, a squad member takes the nearest its squad
+    // knows of, where that was last seen, one whose leader is gone none, and any other vehicle the nearest there is, within the
+    // radius its order has it search.
     private void Perceive()
     {
         var tuning = Tuning;
         var position = _body.position;
         var radius = StanceRules.SearchRadius(Order, Stance, tuning.DetectionRadius, tuning.EngageSearchRadius);
-        var candidates = Physics2D.OverlapCircleAll(position, radius, 1 << Side.OpposingLayer())
+        var squad = Rear ? null : AiSquads.Of(this);
+        var onlySeen = squad != null || LostLeader;
+        var candidates = Physics2D.OverlapCircleAll(position, onlySeen ? tuning.DetectionRadius : radius, 1 << Side.OpposingLayer())
             .Where(c => c.GetComponentInParent<HitHandler>() != null && !AiVehicles.IsUnnoticed(c.gameObject))
-            .OrderBy(c => ((Vector2)c.bounds.center - position).sqrMagnitude)
+            .OrderBy(c => Mark?.IsAt(c) == true ? 0 : 1)
+            .ThenBy(c => ((Vector2)c.bounds.center - position).sqrMagnitude)
             .ToList();
+        candidates = Clear(candidates, Sees);
 
         _target = null;
         _targetVisible = false;
+        _targetSeenAt = null;
         foreach (var candidate in candidates)
         {
-            _target ??= candidate;
-            if (((Vector2)candidate.bounds.center - position).magnitude > tuning.DetectionRadius || !InSight(position, candidate))
+            if (!onlySeen)
+                _target ??= candidate;
+            if (!Sees(candidate))
                 continue;
-            _target = candidate;
+            if (Stance == MercHavoc.Common.Orders.Stance.Aggressive && Order != AiOrder.Engage && InChase(candidate))
+                candidates = candidates.Where(InChase).ToList();
+            var wanted = _habitual?.Wanted(candidate, candidates, Sees);
+            _target = Mark?.IsAt(candidate) == true ? candidate : _tactician?.Choose(candidate, candidates, Sees, wanted) ?? wanted ?? candidate;
             _targetVisible = true;
+            _gunner?.See(_target);
             return;
         }
 
+        if (squad != null)
+            (_target, _targetSeenAt) = squad.Known(position, radius, Mark);
         // A vehicle that sees no one starts afresh on the next firing line.
         _line.Reset();
+
+        bool Sees(Collider2D hitbox) => ((Vector2)hitbox.bounds.center - position).magnitude <= tuning.DetectionRadius && InSight(position, hitbox);
+
+        bool InChase(Collider2D hitbox) => StanceRules.InChase(((Vector2)hitbox.bounds.center - Place).magnitude, ActingOn == AiOrder.Engage);
     }
+
+    // True for a squad member whose leader is gone from the scene, which leaves it without a squad.
+    private bool LostLeader => Side == UnitSide.Player && !Rear && !ReferenceEquals(Leader, null) && Leader == null;
 
     // Terrain blocks sight; the first opponent hitbox on the way counts as seeing the target.
     private bool InSight(Vector2 from, Collider2D target)
@@ -717,12 +871,52 @@ public sealed class AiVehicle : MonoBehaviour
 
     private void Fire(Collider2D target)
     {
-        var cone = Tuning.FireConeDegrees;
-        var center = (Vector2)target.bounds.center;
-        foreach (var weapon in _weapons.Where(weapon => weapon.IsActive))
+        foreach (var weapon in _weapons)
+            if (weapon.IsActive && Bears(weapon, target) && weapon.Reaches(target) && !weapon.HoldsFor(KeptOff(weapon, target), Time.time) &&
+                !(weapon.IsLoaded && HurtsOwnSide(weapon, AimOf(weapon, target))))
+                weapon.Handler.Shoot();
+    }
+
+    // True if a shot of the weapon set to go off at a point, with the weapon pointing a way or as it does, would hurt the vehicle's own side.
+    private bool HurtsOwnSide(MountedWeapon weapon, Vector2 aim, Vector2? way = null) => weapon.OwnBurst(aim, way) is { } burst && OwnSide.IsIn(burst, Side);
+
+    // The opponents a vehicle that has nothing but weapons whose bursts hurt its own side can fire at without that, and the one
+    // its order marks; all of them for any other vehicle, or when it sees none of those.
+    private List<Collider2D> Clear(List<Collider2D> candidates, Func<Collider2D, bool> sees)
+    {
+        var weapons = _weapons.Where(weapon => weapon.IsActive).ToList();
+        if (weapons.Count == 0 || weapons.Any(weapon => !weapon.BurstHurtsOwnSide))
+            return candidates;
+        var clear = candidates.Where(c => Mark?.IsAt(c) == true || weapons.Any(weapon => !HurtsOwnSide(weapon, c.bounds.center, (Vector2)c.bounds.center - _body.position))).ToList();
+        return clear.Any(sees) ? clear : candidates;
+    }
+
+    private Vector2 AimOf(MountedWeapon weapon, Collider2D target) => _gunner?.AimOf(weapon) ?? (Vector2)target.bounds.center;
+
+    private bool Bears(MountedWeapon weapon, Collider2D target) => Mathf.Abs(weapon.Off(AimOf(weapon, target))) <= Tuning.FireConeDegrees;
+
+    // The damage per second of the loaded weapons in reach of the target that the recoil of this one keeps from bearing on it
+    // (Common's KickHold).
+    private float KeptOff(MountedWeapon weapon, Collider2D target)
+    {
+        var kick = weapon.Kick(_body);
+        var damage = 0f;
+        foreach (var other in _weapons)
+            if (other != weapon && other.IsActive && !other.Handler.IsReloading() && weapon.TurnsWith(other) is { } speed && !Bears(other, target) &&
+                KickHold.KeepsOff(kick, other.Off(AimOf(other, target)), speed) && other.Reaches(target))
+                damage += other.Stats.Damage;
+        return damage;
+    }
+
+    // Fires every weapon that faces a point and reaches it, except those whose bursts hurt the vehicle's own side: nobody sees
+    // what stands there.
+    private void FireAt(Vector2 point)
+    {
+        foreach (var weapon in _weapons.Where(weapon => weapon.IsActive && !weapon.BurstHurtsOwnSide))
         {
             var mount = weapon.Handler.transform;
-            if (Vector2.Angle(mount.right, center - (Vector2)mount.position) <= cone && weapon.Reaches(target))
+            var to = point - (Vector2)mount.position;
+            if (Vector2.Angle(mount.right, to) <= Tuning.FireConeDegrees && to.magnitude <= weapon.Stats.Reach)
                 weapon.Handler.Shoot();
         }
     }
@@ -732,13 +926,14 @@ public sealed class AiVehicle : MonoBehaviour
     private Vector2 Steer()
     {
         var hampered = _yield != Yield.None;
-        _arrived = _held = _keepsPace = _leavesFire = false;
+        _arrived = _held = _keepsPace = _leavesFire = _steps = false;
         _yield = Yield.None;
         if (Time.time < _backOffUntil)
             return _backOff;
 
         var position = _body.position;
-        var goal = StanceGoal(position) ?? ActingOn switch
+        AttackPlace = null;
+        var goal = StanceGoal(position) ?? MarkGoal(position) ?? ActingOn switch
         {
             AiOrder.Follow when Leader != null => FollowPoint(position, hampered),
             AiOrder.Hold => HoldPoint(position),
@@ -755,15 +950,18 @@ public sealed class AiVehicle : MonoBehaviour
         }
 
         var passers = Passers();
-        var arrived = _keepsPace ? PaceArrived : Arrived;
+        var arrived = _keepsPace ? PaceArrived : goal is { } bound && _footwork?.Keeps(bound) == true ? PlaceReached.Far : Arrived;
         _held = goal != null && !_leavesFire && (goal.Value - position).magnitude >= arrived && IsHeld(_keepsPace ? SquadPlace!.Value : TakesPosition ? _navigator.Snap(HoldPosition) : goal.Value, position, passers);
         if (goal == null || (goal.Value - position).magnitude < arrived || _held)
         {
             _arrived = true;
             ClearStrikes();
-            return AiSquads.Unity(GiveWayTo(position, Vector2.zero, passers).Move);
+            var step = StepAbout(position, goal, hampered, passers);
+            _steps = step != Vector2.zero;
+            return AiSquads.Unity(GiveWayTo(position, step, passers).Move);
         }
 
+        _footwork?.Leave();
         var next = _navigator.Next(position, goal.Value);
         if (next == null)
         {
@@ -771,6 +969,7 @@ public sealed class AiVehicle : MonoBehaviour
             return AiSquads.Unity(GiveWayTo(position, Vector2.zero, passers).Move);
         }
 
+        next = RoundStanding(position, next.Value, passers);
         var top = TopSpeed;
         var ease = Mathf.Clamp01((goal.Value - position).magnitude / 6f);
         if ((_keepsPace || TakesPosition) && top > 0f)
@@ -785,18 +984,44 @@ public sealed class AiVehicle : MonoBehaviour
         if (_mover is P_WheeledMoveController || stationed && _mover is P_TankMoveController)
             move = TurnForward(move, stationed && (goal.Value - position).magnitude > ForwardTurn.Reversing);
         // A vehicle giving way isn't stuck, until it has given way for longer than its patience, nor is one keeping pace at a creep.
-        var step = GiveWayTo(position, move, passers);
-        if (step.Yield != Yield.None && step.Patient || _keepsPace && speed * top < GiveWay.Moving)
+        var way = GiveWayTo(position, move, passers);
+        if (way.Yield != Yield.None && way.Patient || _keepsPace && speed * top < GiveWay.Moving)
         {
             _stuck.Pause();
-            return AiSquads.Unity(step.Move);
+            return AiSquads.Unity(way.Move);
         }
 
         // A tank's turn counts as progress: it pivots in place (P_TankMoveController.HandleControllerMovement).
         if (_stuck.Check(Time.time, position.x, position.y, top > 0f ? top * Mathf.Min(speed, 1f) : float.PositiveInfinity,
                 _mover is P_TankMoveController ? _body.rotation : null))
             BackOff(move);
-        return AiSquads.Unity(step.Move);
+        return AiSquads.Unity(way.Move);
+    }
+
+    // How the vehicle moves about its place while it stands in a fight (Footwork): none for one that yields to another, stands
+    // short of its place, keeps to cover or belongs to the rear block. It goes only where its hull fits and keeps its room from
+    // its side's vehicles, with its target in sight, and never through its leader's line of fire.
+    private Vector2 StepAbout(Vector2 position, Vector2? goal, bool hampered, List<Passer> passers)
+    {
+        if (_footwork == null)
+            return Vector2.zero;
+        if (!IsEngaged || _held || hampered || Rear || Footing is Footing.Cover or Footing.FallBack)
+        {
+            _footwork.Leave();
+            return Vector2.zero;
+        }
+
+        var target = _target!;
+        var lane = AiSquads.Of(this)?.LineOfFire;
+        var place = goal ?? (ActingOn == AiOrder.Hold ? _navigator.Snap(HoldPosition) : SquadPlace);
+        if (_footwork.Next(position, place, target.bounds.center, Open) is not { } to)
+            return Vector2.zero;
+        return (to - position).normalized * Throttle.Input(Tuning.Speed, squared: _mover is not P_WalkerMoveController);
+
+        bool Open(Vector2 point) =>
+            _navigator.Fits(position, point) && InSight(point, target) &&
+            passers.All(passer => (AiSquads.Unity(passer.Position) - point).magnitude >= Reach + passer.Reach + passer.Margin) &&
+            (lane is not { } line || !line.Holds(AiSquads.Numeric(point)) && !line.Holds(AiSquads.Numeric((position + point) / 2f)));
     }
 
     // A tank standing with nowhere to drive, give way or back off turns in place to bring its strongest narrow mount that
@@ -813,7 +1038,7 @@ public sealed class AiVehicle : MonoBehaviour
         {
             var target = (Vector2)_target!.bounds.center;
             foreach (var weapon in _weapons)
-                if (weapon.IsActive && weapon.Traverse(target) is { } mount && weapon.Reaches(_target))
+                if (weapon.IsActive && weapon.Traverse(_gunner?.Ahead(weapon, _target) ?? target) is { } mount && weapon.Reaches(_target))
                     _narrowMounts.Add(mount);
         }
         else if (standing && !IsEngaged && PositionFacing is { } way)
@@ -837,9 +1062,29 @@ public sealed class AiVehicle : MonoBehaviour
         var at = AiSquads.Numeric(position);
         var step = _giveWay.Step(Time.time, at, AiSquads.Numeric(_body.linearVelocity), Reach, AiSquads.Numeric(move),
             passers.OrderBy(passer => System.Numerics.Vector2.DistanceSquared(passer.Position, at)),
-            way => _navigator.InSight(position, position + AiSquads.Unity(way) * (Reach + GiveWay.Margin)));
+            way => _navigator.InSight(position, position + AiSquads.Unity(way) * (Reach + GiveWay.Margin)),
+            presses: ActingOn == AiOrder.Engage && (_target != null || Mark != null) && Footing != Footing.FallBack);
         _yield = step.Yield;
         return step;
+    }
+
+    // The way a vehicle that no longer gives way to those standing about it (GiveWay.PassesClose) steers to a point: round the
+    // nearest of them, close by its hull.
+    private Vector2 RoundStanding(Vector2 position, Vector2 to, List<Passer> passers)
+    {
+        var at = AiSquads.Numeric(position);
+        var standing = _giveWay.PassesClose
+            ? passers.Where(GiveWay.Stands).OrderBy(passer => System.Numerics.Vector2.Distance(passer.Position, at) - passer.Reach).ToList()
+            : [];
+        if (standing.Count == 0)
+        {
+            _pass.Forget();
+            return to;
+        }
+
+        var nearest = standing[0];
+        return AiSquads.Unity(_pass.Toward(at, AiSquads.Numeric(to), nearest.Position, Reach + nearest.Reach + 2f * GiveWay.Clearance,
+            point => _navigator.Fits(position, AiSquads.Unity(point))));
     }
 
     private bool IsHeld(Vector2 place, Vector2 position, List<Passer> passers) =>
@@ -860,7 +1105,8 @@ public sealed class AiVehicle : MonoBehaviour
         return _holders;
     }
 
-    // The player's vehicle and the other player-side vehicles, for a player-side vehicle; none for the enemy side's.
+    // The player's vehicle and the other player-side vehicles, for a player-side vehicle; none for the enemy side's. Vehicles
+    // on Guard go last, and one of them at another vehicle's goal doesn't hold it: it drives off that one's way.
     private List<Passer> Passers()
     {
         if (Side != UnitSide.Player)
@@ -868,9 +1114,10 @@ public sealed class AiVehicle : MonoBehaviour
 
         var passers = AiVehicles.OnSide(UnitSide.Player)
             .Where(other => other != this && !other.IsDestroyed && !other.IsStoodDown && other.gameObject.activeInHierarchy)
-            .Select(other => new Passer(AiSquads.Numeric(other.Position), AiSquads.Numeric(other.Velocity), other.Reach, first: GiveWay.GoesFirst(other.Index, other.InSquad, Index, InSquad),
-                settled: other.IsArrived && !other.IsGoalHeld && other.Velocity.magnitude < GiveWay.Moving,
-                held: other.IsGoalHeld && other.Velocity.magnitude < GiveWay.Moving))
+            .Select(other => new Passer(AiSquads.Numeric(other.Position), AiSquads.Numeric(other.Velocity), other.Reach,
+                first: !other._steps && ((other.Guard != null) == (Guard != null) ? GiveWay.GoesFirst(other.Index, other.InSquad, Index, InSquad) : Guard != null),
+                settled: other.IsArrived && !other.IsGoalHeld && (other._steps || other.Velocity.magnitude < GiveWay.Moving) && (Guard != null || other.Guard == null),
+                held: other.IsGoalHeld && other.Velocity.magnitude < GiveWay.Moving && (Guard != null || other.Guard == null)))
             .ToList();
         if (PlayerHull.Passer() is { } player)
             passers.Add(player);
@@ -997,29 +1244,55 @@ public sealed class AiVehicle : MonoBehaviour
         return _navigator.Fits(position, aside) ? _navigator.Nearest(aside) : null;
     }
 
-    // The point the vehicle holds, or the way to its place in a position, round the leader's vehicle when that is near; null
-    // while it stands at its place in a position (Common's PlaceReached).
+    // The point the vehicle holds, or the way to its place in a position or by its ward, round the ward's or the leader's
+    // vehicle when that is near; null while it stands at that place (Common's PlaceReached). While its ward drives a vehicle
+    // keeps pace with its place.
     private Vector2? HoldPoint(Vector2 position)
     {
         var place = _navigator.Snap(HoldPosition);
         if (!TakesPosition)
             return place;
+        SquadPlace = null;
+        if (Guard is { IsMoving: true } guard)
+        {
+            _settled = false;
+            _keepsPace = true;
+            SquadPlace = place;
+            return PacePoint(position, RoundWard(position, place) ?? place, guard.Velocity);
+        }
+
         var way = place - position;
         _settled = PlaceReached.Holds(way.magnitude, Vector2.SignedAngle(Facing, way), _settled, _mover is not P_WheeledMoveController);
         if (_settled)
             return null;
+        if (RoundWard(position, place) is { } round)
+            return round;
         return Leader != null && ((Vector2)Leader.position - position).magnitude < RoundNear ? RoundLeader(position, place, Leader.position) : place;
     }
 
-    // As far off as the place, the way round the room kept from the leader's vehicle to it, a berth outside it so a vehicle
-    // that faces the leader backs away as it turns: the place itself where that room isn't in the way.
-    private Vector2 RoundLeader(Vector2 position, Vector2 place, Vector2 leader)
+    // The way to a place round the unit the vehicle guards; null for a site and while that unit isn't near.
+    private Vector2? RoundWard(Vector2 position, Vector2 place) =>
+        Guard is { Drives: true } guard && (guard.At - position).magnitude < RoundNear ? Round(position, place, guard.At, Reach + guard.Reach + GiveWay.Margin) : null;
+
+    /// <summary>Adds where the vehicle is and its way ahead: what is left of its path, then straight on for <paramref name="length" />.</summary>
+    internal void WayAhead(List<System.Numerics.Vector2> way, float length)
     {
-        if (PlayerHull.Passer() is not { } player || PlayerUnit.Body()!.transform != Leader)
-            return place;
-        var kept = Reach + player.Reach + player.Margin;
-        var room = Mathf.Min(kept + Berth, Mathf.Max(kept, (place - leader).magnitude - 0.5f));
-        var (from, to, centre) = (AiSquads.Numeric(position), AiSquads.Numeric(place), AiSquads.Numeric(leader));
+        way.Add(AiSquads.Numeric(Position));
+        _navigator.Ahead(way, length);
+        var last = AiSquads.Unity(way[^1]);
+        var on = last - AiSquads.Unity(way[Mathf.Max(way.Count - 2, 0)]);
+        way.Add(AiSquads.Numeric(last + (on.sqrMagnitude > 0.01f ? on.normalized : Facing) * length));
+    }
+
+    private Vector2 RoundLeader(Vector2 position, Vector2 place, Vector2 leader) =>
+        PlayerHull.Passer() is not { } player || PlayerUnit.Body()!.transform != Leader ? place : Round(position, place, leader, Reach + player.Reach + player.Margin);
+
+    // As far off as the place, the way to it round the room (kept) from a vehicle at a point, a berth outside it so a vehicle
+    // that faces that one backs away as it turns: the place itself where that room isn't in the way.
+    private Vector2 Round(Vector2 position, Vector2 place, Vector2 at, float kept)
+    {
+        var room = Mathf.Min(kept + Berth, Mathf.Max(kept, (place - at).magnitude - 0.5f));
+        var (from, to, centre) = (AiSquads.Numeric(position), AiSquads.Numeric(place), AiSquads.Numeric(at));
         var via = AiSquads.Unity(_round.Toward(from, to, centre, room, point => _navigator.Fits(position, AiSquads.Unity(point))));
         if (via == place)
             return place;
@@ -1171,8 +1444,23 @@ public sealed class AiVehicle : MonoBehaviour
         return _navigator.Snap(_stuck.Strikes >= StrikesBeforeLeader || !_navigator.InSight(leader, point) ? leader : point);
     }
 
-    // The member's spot in its squad's engaging arc (AiSquad.EngageSpot); null outside a squad or without a spot.
-    private Vector2? SquadEngageSpot() => AiSquads.Of(this)?.EngageSpot(this);
+    // The member's spot in its squad's engaging arc (AiSquad.EngageSpot), or the place its Tactics attacks its target in sight
+    // from; null outside a squad or without a spot.
+    private Vector2? SquadEngageSpot()
+    {
+        if (AiSquads.Of(this) is not { } squad || squad.EngageSpot(this) is not { } spot)
+            return null;
+        if (_tactician == null || !_targetVisible || Footing != Footing.Ordered)
+            return spot;
+        var most = Stance == MercHavoc.Common.Orders.Stance.Aggressive ? Tuning.EngageDistance : Tuning.DetectionRadius - FightSlack;
+        var others = squad.Active.Where(other => other != this).ToList();
+        return _tactician.PlaceFor(_target!, TargetAt, spot, most, _weapons.Where(weapon => weapon.IsActive).Select(weapon => weapon.Range).ToList(), Usable);
+
+        bool Usable(Vector2 point) =>
+            squad.Lane is not { } lane || !lane.Holds(AiSquads.Numeric(point)) && !lane.Crosses(AiSquads.Numeric(Position), AiSquads.Numeric(point))
+                ? others.All(other => ((other._goal ?? other.Position) - point).magnitude >= Reach + other.Reach + GiveWay.Margin) && AttackSpot(point, TargetAt) && SeesAround(point, TargetAt)
+                : false;
+    }
 
     /// <summary>
     ///     True when the vehicle can fire on <paramref name="target" /> from <paramref name="point" />: its grid has a node
@@ -1184,11 +1472,52 @@ public sealed class AiVehicle : MonoBehaviour
         return (place - point).magnitude < Arrived && InSight(place, target);
     }
 
+    /// <summary>
+    ///     True when the vehicle can drive to <paramref name="point" /> and has <paramref name="at" /> in sight from the node of its
+    ///     grid within <see cref="Arrived" /> of the point.
+    /// </summary>
+    internal bool AttackSpot(Vector2 point, Vector2 at) =>
+        _navigator.Reaches(_body.position, point, Arrived) && MarkedOpponent.IsClear(_navigator.Nearest(point), at);
+
+    /// <summary>
+    ///     True when the vehicle has <paramref name="at" /> in sight not only from the node of its grid nearest
+    ///     <paramref name="point" /> but also from <see cref="SightRoom" /> to either side of it, so that stopping near it is enough.
+    /// </summary>
+    internal bool SeesAround(Vector2 point, Vector2 at)
+    {
+        var place = _navigator.Nearest(point);
+        var aside = Vector2.Perpendicular((at - place).normalized) * SightRoom;
+        return MarkedOpponent.IsClear(place + aside, at) && MarkedOpponent.IsClear(place - aside, at);
+    }
+
+    /// <summary>True for a vehicle that stands where it attacks from with terrain between it and <paramref name="at" />.</summary>
+    internal bool StandsBlind(Vector2 at) => _arrived && ActingOn == AiOrder.Engage && !MarkedOpponent.IsClear(Position, at);
+
+    // Where a vehicle on a Focus Fire or Flank order drives: its place in the arc round the opponent, on Flank round the
+    // player's fire lane (Common's FlankWay) where the ground lets it. Without such a place it closes in on where the opponent
+    // was last seen on Focus Fire; null on Flank.
+    private Vector2? MarkGoal(Vector2 position)
+    {
+        if (Mark is not { } mark || Footing == Footing.FallBack)
+            return null;
+        var squad = AiSquads.Of(this);
+        if (squad?.EngageSpot(this) is not { } spot)
+            return mark.IsFlanked ? null
+                : (mark.At - position).magnitude < Tuning.EngageDistance && MarkedOpponent.IsClear(position, mark.At) ? position : _navigator.Snap(mark.At);
+        var place = _navigator.Snap(spot);
+        AttackPlace = place;
+        if (!mark.IsFlanked || squad.Lane is not { } lane)
+            return place;
+        var to = AiSquads.Numeric(place);
+        var way = FlankWay.Next(AiSquads.Numeric(position), to, lane, Reach + PlayerHull.Margin, Tuning.EngageDistance);
+        return way != to && _navigator.Reaches(position, AiSquads.Unity(way), Arrived) ? _navigator.Nearest(AiSquads.Unity(way)) : place;
+    }
+
     private Vector2? EngagePoint(Vector2 position)
     {
         if (Footing == Footing.FallBack)
             return null;
-        var target = (Vector2)_target!.bounds.center;
+        var target = TargetAt;
         var distance = Tuning.EngageDistance;
         if (!_targetVisible || (target - position).magnitude >= distance)
             return target;
@@ -1293,6 +1622,7 @@ public sealed class AiVehicle : MonoBehaviour
     private void OnDamaged()
     {
         HitsTaken++;
+        _footwork?.Hit();
         AiVehicles.OnDamaged(this);
     }
 
@@ -1349,19 +1679,27 @@ public sealed class AiVehicle : MonoBehaviour
         return $"squad slot {_slot + 1}/{_slots} ({spot}), goal {goal}{(_settled ? " (settled)" : "")}";
     }
 
+    /// <summary>How the weapons the vehicle has left stand to its target; empty without a target.</summary>
+    public IReadOnlyList<WeaponBearing> WeaponBearings() =>
+        _target == null
+            ? []
+            : _weapons.Where(weapon => weapon.IsActive)
+                .Select(weapon => weapon.BearingOn(_target, AimOf(weapon, _target), _body) with { Mount = weapon.Handler.WeaponId % WeaponIdOffset })
+                .ToList();
+
     /// <summary>A line about the vehicle's side, order, position, health, target and shots, for the debug channel.</summary>
     public string Describe()
     {
         var status = Status;
         var leader = Leader == null ? "none" : $"{((Vector2)Leader.position - Position).magnitude:0.#} (at {Leader.position.x:0.#},{Leader.position.y:0.#})";
-        var target = _target == null ? "none" : $"{_target.name}{(_targetVisible ? " (visible)" : "")} at {((Vector2)_target.bounds.center - Position).magnitude:0.#}";
+        var target = _target == null ? "none" : $"{_target.name}{(_targetVisible ? " (visible)" : IsTargetOutOfSight ? " (last seen)" : "")} at {(TargetAt - Position).magnitude:0.#}";
         var weapons = string.Join(", ", _weapons.Select(w =>
             $"mount {w.Handler.WeaponId % WeaponIdOffset}{(w.IsActive ? "" : " (out)")}: {w.Shots} (reach {w.Stats.Reach:0.#}, damage {w.Stats.Damage:0.#}/s)"));
         return $"[{Index}] {name} ({Side} side): {State}{(Stance is { } stance ? $", {stance} ({Footing})" : "")}, active {gameObject.activeSelf}, pos {Position.x:0.#},{Position.y:0.#}, " +
                $"speed {_body.linearVelocity.magnitude:0.#}, leader distance {leader}, " +
                $"health {status.Health:0.#}/{status.MaxHealth:0.#} armor {status.Armor:0.#}/{status.MaxArmor:0.#} " +
                $"shield {status.Shield:0.#}/{status.MaxShield:0.#}, damage x{DamageFactor:0.###}, target {target}, engages at {Tuning.EngageDistance:0.#}, drives at x{Tuning.Speed:0.##} of {TopSpeed:0.#}, hits taken {HitsTaken}, " +
-               $"path on {_navigator.Describe()}, stuck strikes {_stuck.Strikes}, giving way {_yield}{(_held ? ", goal held" : "")}, goal moves {GoalMoves} in {FollowTime:0}s following, {Squad()}{(HoldsFire ? ", holding fire" : "")}{(_turningToFire ? ", turning to fire" : "")}, shots {weapons}" +
+               $"path on {_navigator.Describe()}, {(AttackPlace is { } attack ? $"attacks from {attack.x:0.#},{attack.y:0.#}, " : "")}{(Guard != null ? $"guards from {HoldPosition.x:0.#},{HoldPosition.y:0.#}, " : "")}stuck strikes {_stuck.Strikes}, giving way {_yield}{(_held ? ", goal held" : "")}, goal moves {GoalMoves} in {FollowTime:0}s following, {Squad()}{(HoldsFire ? ", holding fire" : "")}{(_turningToFire ? ", turning to fire" : "")}, shots {weapons}" +
                (_mounted.Count > 0 ? $"{(_weapons.Length > 0 ? ", " : "")}{_mounted.Count} mounted turret(s): {_turretShots}" : "");
     }
 }

@@ -29,7 +29,7 @@ internal sealed class MercCommand : ICommand
         "lists or adds its units, lists or adds to its stock, lists its chassis pieces or assembles a unit from them, shows the active unit's pending refit, " +
         "lists the base's sections, installs an entry in one or repairs it, takes one down, completes the work there at once or fits any entry for testing, " +
         "lists the pilots, the candidates for hire and the lost, hires, dismisses, improves or renames one, or adds one, grants skill points, loses or seats one for testing, " +
-        "shows the squad deployed or last deployed and orders its squadmates, fills, empties, drags, filters, sorts, " +
+        "shows the squad deployed or remembered and orders its squadmates, fills, empties, drags, filters, sorts, " +
         "confirms or cancels the squad selection opened on arrival at a contract, " +
         "shows the last contract's debrief or closes it with salvage picks, repairs a unit, " +
         "lists the market's prices or buys and sells units and items there, " +

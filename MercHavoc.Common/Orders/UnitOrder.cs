@@ -94,7 +94,7 @@ public sealed record UnitOrder
     public AiOrder Drive => Kind switch
     {
         OrderKind.Engage or OrderKind.Flank or OrderKind.FocusFire => AiOrder.Engage,
-        OrderKind.Hold or OrderKind.TakePosition => AiOrder.Hold,
+        OrderKind.Hold or OrderKind.TakePosition or OrderKind.Guard => AiOrder.Hold,
         _ => AiOrder.Follow
     };
 

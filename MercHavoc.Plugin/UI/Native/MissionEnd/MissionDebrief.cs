@@ -19,17 +19,18 @@ namespace MercHavoc.Plugin.UI.Native.MissionEnd;
 ///     employer, why it failed or the escape menu's Exit abandoned it, each objective as the mission HUD names it (by stage, required ones first, bonus ones marked) with its result
 ///     and the pieces of a share (<see cref="ObjectiveLabels.WithPieces" />) and beyond it, the pay with the part earned by bonus objectives, the changes in standing and notoriety, and the enemies destroyed. Right: each deployed
 ///     unit's fate, then the hull left of a unit that came back, its damaged sections by their player-facing names, and
-///     the items it lost, with the chassis picture of a unit that came back tinted by its damage beside them.
+///     the items it lost, with the chassis picture of a unit that came back tinted by its damage beside them, and under them
+///     its pilot with what became of them and the skill point earned.
 /// </summary>
 internal static class MissionDebrief
 {
     private const float NameWidth = 300f;
 
     /// <summary>Builds the debrief into <paramref name="row" />, a row filling the screen's list area.</summary>
-    public static void Build(Transform row, ConcludedRun run, ContractRecord record, IReadOnlyList<UnitFate> fates, Company company)
+    public static void Build(Transform row, ConcludedRun run, ContractRecord record, IReadOnlyList<UnitFate> fates, IReadOnlyList<PilotFate> pilots, Company company)
     {
         BuildContract(HubRows.Pane(row, 1f, true), run, record);
-        BuildUnits(HubRows.Pane(row, 1f, true), run.Outcome, fates, company, GameItems.Load());
+        BuildUnits(HubRows.Pane(row, 1f, true), run.Outcome, fates, pilots, company, GameItems.Load());
     }
 
     private static void BuildContract(Transform pane, ConcludedRun run, ContractRecord record)
@@ -85,7 +86,8 @@ internal static class MissionDebrief
         void Amount(string name, int scrip) => Line(list, name, MercText.Scrip(scrip), HubRows.AmountColor(scrip));
     }
 
-    private static void BuildUnits(Transform pane, MissionOutcome outcome, IReadOnlyList<UnitFate> fates, Company company, GameItems items)
+    private static void BuildUnits(Transform pane, MissionOutcome outcome, IReadOnlyList<UnitFate> fates, IReadOnlyList<PilotFate> pilots, Company company,
+        GameItems items)
     {
         NativeWidgets.Header(pane, "Units");
         var list = NativeWidgets.ScrollList(pane);
@@ -117,6 +119,14 @@ internal static class MissionDebrief
                 NativeWidgets.Label(lines, $"Lost: {Counted(fate.ItemsLost, items.Name)}", NativeWidgets.RefusalColor);
             if (fate.Fate == UnitFateKind.Lost && fate.ItemsKept.Count > 0)
                 NativeWidgets.Label(lines, $"Kept: {Counted(fate.ItemsKept, items.Name)}", NativeWidgets.MutedColor);
+            var pilotId = outcome.Squadmates.FirstOrDefault(squadmate => squadmate.UnitId == fate.UnitId)?.Pilot;
+            if (pilots.FirstOrDefault(flown => flown.PilotId == pilotId) is { } flown && company.Pilots.Find(flown.PilotId) is { } pilot)
+            {
+                var status = MercText.Fate(flown.Fate);
+                Line(lines, pilot.Nickname ?? pilot.Name,
+                    HubRows.Toned(status.Text, status.Tone) + (flown.SkillPoint ? $"  {HubRows.Toned("+1 skill point", StatusTone.Warning)}" : ""), null);
+            }
+
             NativeWidgets.Spacer(list, 8f);
         }
     }

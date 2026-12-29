@@ -80,15 +80,14 @@
       ]
     },
     {
-      "id": "foreman-hit", "name": "Foreman Hit", "mission": "SD_CompoundCombat", "map": "Dune Compound", "type": "assassination",
+      "id": "foreman-hit", "name": "Foreman Hit", "mission": "SD_CompoundCombat", "map": "Dune Compound", "type": "assassination", "recipe": "assassination-leader",
       "native": "hive-industrial", "employers": ["coalition", "hive-broker"], "targets": ["hive-industrial"],
       "objectives": [
         { "id": "Obj_CompoundCombat_Artillery", "label": "Destroy Artillery", "required": false },
         { "id": "Obj_CompoundCombat_Ships", "label": "Destroy Ship", "required": false },
-        { "id": "foreman", "kind": "destroy", "label": "Assassinate the Foreman", "tag": "foreman-squad", "required": true }
+        { "id": "foreman", "kind": "destroy", "label": "Assassinate the Foreman", "tag": "leader", "required": true }
       ],
       "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000, "maxSquadmates": 1,
-      "forces": ["industrial-foreman"],
       "briefing": [
         "Everything built at {map} goes through one {target} foreman. Destroy it, and take one squadmate at most, because {employer.short} {employer:doesn't|don't} want you noticed on the way in.",
         "{target} put a new foreman in charge of {map}, and output has doubled since. {employer.short} {employer:wants|want} it destroyed by a small team, before anyone can send for help."

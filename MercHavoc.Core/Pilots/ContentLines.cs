@@ -50,6 +50,9 @@ internal sealed class ContentLines
         }
     }
 
+    /// <summary>The end of the path of the value under <paramref name="key" /> in an object whose keys content names.</summary>
+    public static string KeyPath(string key) => $"['{key.Replace(@"\", @"\\").Replace("'", @"\'")}']";
+
     /// <summary>
     ///     Reads <paramref name="json" /> as a <typeparamref name="T" /> of <paramref name="schemaVersion" /> whose entries are
     ///     checked one by one afterwards, so that one with a problem can be left out on its own. The file is null if it can't

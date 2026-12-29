@@ -1,8 +1,11 @@
 using System.Collections.Generic;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
+using MercHavoc.Core.Squads;
+using MercHavoc.Core.Units;
 using MercHavoc.Tests.Reputations;
 using Newtonsoft.Json;
 
@@ -45,13 +48,21 @@ public class ContractsDocumentTests
                 new ContractRecord("c-0", "Town sweep", "militia", "Planetary Militia", ContractEnding.UnitLost, 0, -2, 2, new CalendarDate(3)),
                 new ContractRecord("c-1", "Gateway raid", "militia", "Planetary Militia", ContractEnding.Completed, 7500, 3, 3, new CalendarDate(6), 500, 4,
                     new OppositionChange("raiders", "Scrap raiders", -5))
-            ], new CalendarDate(6));
+            ],
+            new Conclusion("c-1", new MissionReport(ContractEnding.Completed, 1) { RestPieces = 2 }, new MissionOutcome(1, true,
+                [new SquadmateOutcome(2, false, 0.4, 0.9, 7), new SquadmateOutcome(3, true, 0, 0)],
+                [
+                    new CoreKill("Hound"),
+                    new VehicleKill("Badger", null),
+                    new VehicleKill("Badger G-2", new VehicleWreck("mech-guid", new UnitLoadout([new WeaponFit(0, "gun-guid")], [new ModuleFit(0, 1, "plate-guid")], []),
+                        [new SectionCondition("arm-left", 0, 0, ["gun-guid"], [0], [])], "badger-g2"))
+                ], 40, 0.25)), new CalendarDate(6));
 
         var json = JsonConvert.SerializeObject(ContractsDocument.From(book));
         var read = ContractsDocument.Read(json, ReputationFixtures.Rules);
 
         read.Failure.Should().Be(ContractsReadFailure.None);
-        read.Book.Should().BeEquivalentTo(book);
+        read.Book.Should().BeEquivalentTo(book, options => options.PreferringRuntimeMemberTypes());
         json.Should().Contain("\"UnitLost\"").And.Contain("\"KillSquad\"");
     }
 

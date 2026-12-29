@@ -108,6 +108,47 @@ public class SquadPositionsTests
     }
 
     [Test]
+    public void Lay_MovesASpotAlongTheArcToABetterOneNearIt_AndKeepsItsMembersApart()
+    {
+        var positions = new SquadPositions();
+        var members = Members((1, Threat + West * 80f), (2, Threat + West * 80f + Vector2.UnitY * 40f));
+
+        positions.Lay(Arc(Threat), members, null, Anywhere, spot => spot.Y > Threat.Y + 1f);
+
+        positions.TryGet(1, out var moved).Should().BeTrue();
+        moved.Y.Should().BeInRange(Threat.Y + 1f, Threat.Y + 3f);
+        Vector2.Distance(moved, Threat).Should().BeApproximately(Radius, 0.01f);
+        Gap(positions, 1, 2).Should().BeGreaterThanOrEqualTo(Spacing - 0.1f);
+    }
+
+    [Test]
+    public void Lay_LeavesOutASpotThatCantBeUsed_RatherThanMoveIt()
+    {
+        var (plain, moving) = (new SquadPositions(), new SquadPositions());
+        var members = Members((1, Threat + West * 80f));
+
+        plain.Lay(Arc(Threat), members, null, OffTheMiddle);
+        moving.Lay(Arc(Threat), members, null, OffTheMiddle, Anywhere);
+
+        plain.TryGet(1, out var spot).Should().BeTrue();
+        moving.TryGet(1, out var same).Should().BeTrue();
+        same.Should().Be(spot);
+
+        static bool OffTheMiddle(Vector2 point) => MathF.Abs(point.Y - Threat.Y) > 1f;
+    }
+
+    [Test]
+    public void Lay_LeavesASpotWithoutABetterOneNearItWhereItIs()
+    {
+        var positions = new SquadPositions();
+
+        positions.Lay(Arc(Threat), Members((1, Threat + West * 80f)), null, Anywhere, spot => spot.Y > Threat.Y + 20f);
+
+        positions.TryGet(1, out var spot).Should().BeTrue();
+        spot.Y.Should().BeApproximately(Threat.Y, 0.01f);
+    }
+
+    [Test]
     public void Lay_LeavesMembersWithoutASpotWhenTooFewCanBeUsed()
     {
         var positions = new SquadPositions();
@@ -227,6 +268,20 @@ public class SquadPositionsTests
         one.Should().Be(new Vector2(0f, 6f));
         three.Should().Be(new Vector2(0f, -6f));
         positions.TryGet(2, out _).Should().BeFalse();
+    }
+
+    [Test]
+    public void Lay_KeepsTheMembersOfAColumnInTheOrderTheyAreIn()
+    {
+        var positions = new SquadPositions();
+
+        positions.Lay(new SquadPost(new Vector2(50f, 0f), Vector2.UnitX, PositionShape.Column, Spacing),
+            Members((1, new Vector2(10f, 0f)), (2, new Vector2(-10f, 20f)), (3, Vector2.Zero)), Anywhere);
+
+        positions.TryGet(1, out var head);
+        positions.TryGet(3, out var middle);
+        positions.TryGet(2, out var tail);
+        (head.X, middle.X, tail.X).Should().Be((50f, 38f, 26f));
     }
 
     // The places of a post at the origin, its members coming from their own sides in a row, from left to right.

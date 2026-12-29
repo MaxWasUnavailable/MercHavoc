@@ -9,6 +9,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Squadmates can be told to take a position in an arc, line, wedge or column, facing the way you drag.
+- Squadmates can be told to flank an enemy, attacking it from the side.
+- Squadmates can be told to focus their fire on one enemy.
+- Squadmates can be told to guard an escorted unit or a site.
+- Orders can be given on the tac map: hold F or the right mouse button on a spot. Time slows while the map is open and there is someone to order.
+- The tac map shows your squadmates, where each is going and the way there.
+- The tac map shows the enemies your squad has seen. One out of sight is dimmer, at the place it was last seen.
+- Pilots can be hired on the Hub's Pilots page. They are paid with the monthly upkeep and earn skill points by completing contracts.
+- A new outfit starts with a pilot, whose wage comes out of the outfit's own upkeep.
+- The squad selection has a seat beside each squadmate, for one of your pilots or else the base crew. The last pairing is remembered.
+- The squad selection opens with your usual squad, also after a contract that takes fewer units. A unit in repair is back in its slot once it is repaired.
+- A squadmate shoots as well as its pilot's Gunnery.
+- In a fight a squadmate moves as well as its pilot's Piloting: sidestepping under fire, shielding a damaged arm or rolling, and dodging slow shots.
+- A squadmate picks its fights by its pilot's Tactics: finishing a target, keeping to its weapons' best range, and aiming at weak spots.
+- Each pilot has a habit: shooting at your target, picking the toughest enemy, firing on at one that ducked out of sight, watching the rear, or bailing out more often.
+- The squad strip shows each squadmate's pilot.
+- A pilot whose unit is destroyed bails out or is killed: a 20% chance in a completed contract, 40% in any other, half that for a pilot with Gets Out.
+- The mission's end screen and the after-action report show what became of each pilot. Skill points can be spent in the report.
+- Loading tips on pilots.
+- Hand-made maps can have water: units can't cross it, but shots can.
+- A new map in the Open Dunes, Tollgate, with six contracts: Closed Road, Shell Stock, Toll Box, Toll House, Toll Keeper and Pass Traffic.
+- A new map in the Foundry Belt, Sawpit, with six contracts: Second Trench, Track Charges, Wrong Train, Track Gang, Yard Freight and Scrap Run.
+- A new map in the Grand Harbour, Ropewalk, with seven contracts: Inner Square, Left Luggage, Boat to Catch, Dead Air, Late Barge, Round the Walls and Market Day.
+- The outfit's walker travels to its contracts on the Strategic Map. Repairs, refits and upkeep go on during the trip, and the squad is chosen on arrival.
+- An accepted contract can be given up on the way or on arrival. It counts as failed.
+- The market depends on the sector the outfit is in: its offers, whose faction gear is sold, and prices in contested sectors.
+- Encounters come up on the road and while days pass, with a choice of what the outfit does.
+- Contracts with Allied Support while two sides fight over the Open Dunes: attack Dune Compound with the employer's troops, or help them hold it. Keeping half of them alive pays a bonus.
+
+### Changed
+- The tac map is larger, and your weapons don't fire while the pointer is on it.
+- Squadmates react only to enemies that were on your screen or in their sight, whatever their order. On Engage they stay with you without any.
+
+### Fixed
+- Closing the game on a contract's end screen no longer abandons the contract: it ends as the screen showed.
+- Squadmates no longer fire a Petard, Bombard or PL-S-Catapult where its blast would hit you, each other or what you protect. Enemy vehicles hold such fire near their own side too.
+- An HT C32 B-3 under AI control fires its lasers sooner at a target beside it: its rifles wait instead of spinning it with their recoil.
+- Squadmates attacking an enemy pick places with a clear view of it and leave one that turns out to have none.
+- Squadmates attacking an enemy drive round you in a narrow street instead of waiting behind you for the whole fight.
+- The gates of Cold Fork are drawn open on the map.
+- Keys no longer work on the Strategic Map, the Hub, the Unit Bay and in a contract's window while the escape menu is open over them.
+
+## [0.10.0] - 2026-12-29
+
+### Added
 - The Hub has a Base page, where the sections of the outfit's base are upgraded for Scrip and days of work.
 - The Base page shows the base as a drawing with what is fitted; its sections can be clicked.
 - Catapults raise the units in a squad, and Engineering the units repaired or refitted at once, up to four of each.
@@ -20,20 +64,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New Game shows the damaged sections a scenario starts with.
 - Some defences are shelled by guns that set up out of sight of the site. They are marked on the map, and the shelling stops once they are destroyed.
 - In some defences the attackers come down in pods round the site.
-- Hand-made maps can have water: units can't cross it, but shots can.
-- A new map in the Open Dunes, Tollgate, with six contracts: Closed Road, Shell Stock, Toll Box, Toll House, Toll Keeper and Pass Traffic.
-- A new map in the Foundry Belt, Sawpit, with six contracts: Second Trench, Track Charges, Wrong Train, Track Gang, Yard Freight and Scrap Run.
-- A new map in the Grand Harbour, Ropewalk, with seven contracts: Inner Square, Left Luggage, Boat to Catch, Dead Air, Late Barge, Round the Walls and Market Day.
-- The outfit's walker travels to its contracts on the Strategic Map. Repairs, refits and upkeep go on during the trip, and the squad is chosen on arrival.
-- An accepted contract can be given up on the way or on arrival. It counts as failed.
-- The market depends on the sector the outfit is in: its offers, whose faction gear is sold, and prices in contested sectors.
-- Encounters come up on the road and while days pass, with a choice of what the outfit does.
-- Contracts with Allied Support while two sides fight over the Open Dunes: attack Dune Compound with the employer's troops, or help them hold it. Keeping half of them alive pays a bonus.
 - A convoy contract against the raiders, the Coalition or the Militia: Supply Trucks, at Forest Factory. Two of its three marked trucks have to be stopped.
 
 ### Changed
 - Loading is shorter: about five seconds on the way back to the menu after a contract and for a new outfit, and about half a second into a mission.
 - A new outfit fields two units in a squad, your own included, and repairs or refits one at a time.
+- HIVE fields more units, whose light weapons hit harder, and human enemies hit less hard up to difficulty 7.
+- HIVE convoys have more escorts, and Foreman Hit more guards, the higher the difficulty.
 - Hull repairs cost a quarter less.
 - Selecting, filtering and sorting in the menus changes only what differs, without the page jumping or the selected control losing its focus.
 - Choosing units on the squad selection responds much faster with many units.
@@ -75,7 +112,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Labels, objectives and the names of contracts, traits and factions have capitals, as the game's own labels do.
 
 ### Fixed
-- The gates of Cold Fork are drawn open on the map.
 - The details of units and chassis pieces show the same numbers as their cards, with what is fitted, in place of the bare chassis's.
 - A weapon variant shows its own damage in place of the base weapon's, and a unit its Reload Speed.
 - The Market no longer leaves a listing highlighted after a switch to another view and back.
@@ -90,7 +126,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The squad selection's slots no longer move when the first one is filled.
 - An open tactical map no longer shows through the end screen.
 - The end screen's "Contract Failed" is red, and the line under the contract's name gives only the reason.
-- Keys no longer work on the Strategic Map, the Hub, the Unit Bay and in a contract's window while the escape menu is open over them.
 
 ## [0.9.0] - 2026-12-22
 
@@ -514,7 +549,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
 - Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
-[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.7.0...v0.8.0

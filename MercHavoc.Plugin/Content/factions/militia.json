@@ -1,7 +1,7 @@
 // A faction that hires the outfit and fields player-catalogue variants. See hive-industrial.json for the format.
 {
   "schemaVersion": 1,
-  "id": "militia", "name": "Planetary Militia", "short": "the Militia", "kind": "military", "holds": "militia", "drawsModdedUnits": true, "vehicleDamage": 0.14, "fightingDistance": 36,
+  "id": "militia", "name": "Planetary Militia", "short": "the Militia", "kind": "military", "holds": "militia", "drawsModdedUnits": true, "vehicleDamage": { "5": 0.07, "8": 0.14 }, "fightingDistance": 36,
   "colour": "#1B3F8C", "stripe": "#2A62D8",
   "emblem": [
     "###########",
@@ -32,9 +32,9 @@
   "relations": { "hive-industrial": "hostile", "hive-haven": "hostile", "coalition": "hostile", "raiders": "hostile" },
   "recipes": { "dug-in": 3, "hunters": 0.5 },
   "units": [
-    { "id": "tuv-r0", "variant": "tuv-r0", "tier": 1, "roles": ["fire-support", "line"] },
-    { "id": "tuv", "variant": "tuv-r1", "tier": 1, "roles": ["fire-support", "line", "gun"] },
-    { "id": "tuv-r2", "variant": "tuv-r2", "tier": 1, "roles": ["fire-support", "line", "gun"] },
+    { "id": "tuv-r0", "variant": "tuv-r0", "tier": 1, "roles": ["fire-support", "line"], "threat": 6 },
+    { "id": "tuv", "variant": "tuv-r1", "tier": 1, "roles": ["fire-support", "line", "gun"], "threat": 12 },
+    { "id": "tuv-r2", "variant": "tuv-r2", "tier": 1, "roles": ["fire-support", "line", "gun"], "threat": 18 },
     { "id": "scout-car-s1", "variant": "scout-car-s1", "tier": 1, "roles": ["scout"] },
     { "id": "scout-car-p1", "variant": "scout-car-p1", "tier": 1, "roles": ["scout"], "threat": 6 },
     { "id": "badger-b1", "variant": "badger-b1", "tier": 1, "roles": ["line"] },

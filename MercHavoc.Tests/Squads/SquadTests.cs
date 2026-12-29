@@ -65,9 +65,9 @@ public class SquadTests
     }
 
     [Test]
-    public void Pilots_FlyOneSquadmateEach_AndAreKeptWithTheSquad()
+    public void Pilots_FlySquadmatesOnly_AndAreKeptWithTheSquad()
     {
-        var squad = new Squad(1, [3, 2, 4], new Dictionary<int, int> { [1] = 9, [3] = 7, [2] = 7, [4] = 8, [5] = 6 });
+        var squad = new Squad(1, [3, 2, 4], new Dictionary<int, int> { [1] = 9, [3] = 7, [4] = 8, [5] = 6 });
 
         squad.Pilots.Should().Equal(new Dictionary<int, int> { [3] = 7, [4] = 8 });
         SquadDocument.Read(JsonConvert.SerializeObject(SquadDocument.From(squad))).Squad!.Pilots.Should().Equal(squad.Pilots);

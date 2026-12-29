@@ -71,9 +71,9 @@ public sealed record PilotRules(
         var gunnery = Levels(skills.Gunnery, "skills.gunnery", lines);
         for (var i = 0; i < gunnery.Count; i++)
         {
-            lines.Require(gunnery[i].Wander is >= 0 and <= 90, $"skills.gunnery[{i}].wander", "must be from 0 to 90");
-            lines.Require(gunnery[i].Reaction is >= 0 and <= 10, $"skills.gunnery[{i}].reaction", "must be from 0 to 10");
-            lines.Require(IsShare(gunnery[i].Lead), $"skills.gunnery[{i}].lead", "must be from 0 to 1");
+            RequireRange(gunnery[i].Wander, 90, $"skills.gunnery[{i}].wander", lines);
+            RequireRange(gunnery[i].Reaction, 10, $"skills.gunnery[{i}].reaction", lines);
+            RequireRange(gunnery[i].Lead, 1, $"skills.gunnery[{i}].lead", lines);
         }
 
         var texts = new Dictionary<PilotSkill, IReadOnlyList<string>>
@@ -84,11 +84,11 @@ public sealed record PilotRules(
         };
 
         var killed = file.Killed ?? new KilledDto();
-        lines.Require(killed.Completed is { } completed && IsShare(completed), "killed.completed", "must be from 0 to 1");
-        lines.Require(killed.Failed is { } failed && IsShare(failed), "killed.failed", "must be from 0 to 1");
+        RequireRange(killed.Completed, 1, "killed.completed", lines);
+        RequireRange(killed.Failed, 1, "killed.failed", lines);
         lines.Require(file.ContractsPerPoint is > 0 and <= 100, "contractsPerPoint", "must be above 0 and at most 100");
 
-        return new PilotRules(gunnery.Select(level => new GunneryLevel(level.Wander, level.Reaction, level.Lead)).ToList(), texts,
+        return new PilotRules(gunnery.Select(level => new GunneryLevel(level.Wander ?? 0, level.Reaction ?? 0, level.Lead ?? 0)).ToList(), texts,
             ToBaseCrew(file.BaseCrew ?? new BaseCrewDto(), lines), file.ContractsPerPoint, killed.Completed ?? 0, killed.Failed ?? 0,
             ToHire(file.Hire ?? new HireDto(), lines));
     }
@@ -101,7 +101,7 @@ public sealed record PilotRules(
         for (var i = 0; i < read.Count; i++)
         {
             lines.Require(!string.IsNullOrWhiteSpace(read[i].Text), $"{path}[{i}].text", "is missing");
-            lines.Require(path == "skills.gunnery" || read[i] is { Wander: 0, Reaction: 0, Lead: 0 }, $"{path}[{i}]", "has fields of gunnery");
+            lines.Require(path == "skills.gunnery" || read[i] is { Wander: null, Reaction: null, Lead: null }, $"{path}[{i}]", "has fields of gunnery");
         }
 
         return read;
@@ -123,7 +123,7 @@ public sealed record PilotRules(
     private static HireRules ToHire(HireDto hire, ContentLines lines)
     {
         var fees = hire.Fees ?? [];
-        lines.Require(hire.Candidates is >= 0 and <= 10, "hire.candidates", "must be from 0 to 10");
+        RequireRange(hire.Candidates, 10, "hire.candidates", lines);
         lines.Require(fees.Count is >= 1 and <= PilotSkills.MaxPoints, "hire.fees", $"must have 1 to {PilotSkills.MaxPoints} fees");
         for (var i = 0; i < fees.Count; i++)
             lines.Require(fees[i] >= 0, $"hire.fees[{i}]", "can't be negative");
@@ -132,7 +132,7 @@ public sealed record PilotRules(
         lines.Require(hire.PointWeights is { Count: > 0 }, "hire.pointWeights", "needs a row for at least one contract ceiling");
         foreach (var row in hire.PointWeights ?? [])
         {
-            var path = $"hire.pointWeights['{row.Key}']";
+            var path = $"hire.pointWeights{ContentLines.KeyPath(row.Key)}";
             var isCeiling = int.TryParse(row.Key, NumberStyles.None, CultureInfo.InvariantCulture, out var ceiling);
             lines.Require(isCeiling, path, "isn't a contract ceiling");
             lines.Require(row.Value?.Count == fees.Count && row.Value.All(weight => weight >= 0) && row.Value.Any(weight => weight > 0), path,
@@ -141,10 +141,14 @@ public sealed record PilotRules(
                 weights[ceiling] = row.Value ?? [];
         }
 
-        return new HireRules(hire.Candidates, fees, weights);
+        return new HireRules(hire.Candidates ?? 0, fees, weights);
     }
 
-    private static bool IsShare(double value) => value is >= 0 and <= 1;
+    private static void RequireRange(double? value, int highest, string path, ContentLines lines)
+    {
+        lines.Require(value != null, path, "is missing");
+        lines.Require(value is null || (value >= 0 && value <= highest), path, $"must be from 0 to {highest}");
+    }
 
     private sealed class FileDto : ContentDto
     {
@@ -165,9 +169,9 @@ public sealed record PilotRules(
     private sealed class LevelDto
     {
         public string? Text { get; set; }
-        public double Wander { get; set; }
-        public double Reaction { get; set; }
-        public double Lead { get; set; }
+        public double? Wander { get; set; }
+        public double? Reaction { get; set; }
+        public double? Lead { get; set; }
     }
 
     private sealed class BaseCrewDto
@@ -186,7 +190,7 @@ public sealed record PilotRules(
 
     private sealed class HireDto
     {
-        public int Candidates { get; set; }
+        public int? Candidates { get; set; }
         public List<int>? Fees { get; set; }
         public Dictionary<string, List<int>?>? PointWeights { get; set; }
     }

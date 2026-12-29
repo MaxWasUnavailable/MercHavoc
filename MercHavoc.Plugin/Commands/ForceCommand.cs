@@ -133,7 +133,7 @@ internal sealed class ForceCommand : ICommand
             : market?.FindVariant(variant) is { } offer ? FormattableString.Invariant($" ({offer.Price:N0} Scrip)")
             : "";
 
-        var lines = new List<string> { FormattableString.Invariant($"faction '{faction.Id}': {faction.Units.Count} unit(s), vehicle damage x{faction.VehicleDamage:0.###}, fighting distance {faction.FightingDistance:0.#}") };
+        var lines = new List<string> { FormattableString.Invariant($"faction '{faction.Id}': {faction.Units.Count} unit(s), vehicle damage {faction.VehicleDamage}, fighting distance {faction.FightingDistance:0.#}, force size {faction.ForceSize}, unit health x{faction.UnitHealth:0.##}") };
         lines.AddRange(faction.Units.Select(unit =>
             $"  {unit.Id} | {unit.Group} | tier {unit.Tier} | {string.Join(", ", unit.Roles)} | threat {unit.Threat}{Source(unit)} | from difficulty {unit.MinDifficulty}{(unit.FightingDistance is { } distance ? FormattableString.Invariant($" | fighting distance {distance:0.#}") : "")}"));
         lines.AddRange(listed.Units.Where(unit => faction.Unit(unit.Id) == null).Select(unit => $"  {unit.Id} | {unit.Group} | left out"));

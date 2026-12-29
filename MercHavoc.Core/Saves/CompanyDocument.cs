@@ -571,6 +571,10 @@ public sealed class DebriefDocument
     /// <summary>The units that deployed and what became of them.</summary>
     public List<UnitFateDocument> Units { get; set; } = [];
 
+    /// <summary>The squadmates' pilots and what became of them, or null for none; left out of the JSON when null.</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public List<PilotFateDocument>? Pilots { get; set; }
+
     /// <summary>The enemies destroyed, once per enemy.</summary>
     public List<string> Kills { get; set; } = [];
 
@@ -603,6 +607,7 @@ public sealed class DebriefDocument
         NotorietyChange = debrief.NotorietyChange,
         Opposition = debrief.Opposition,
         Units = debrief.Units.Select(UnitFateDocument.From).ToList(),
+        Pilots = debrief.Pilots.Count == 0 ? null : debrief.Pilots.Select(PilotFateDocument.From).ToList(),
         Kills = debrief.Kills.ToList(),
         Rewards = debrief.Rewards.Select(SalvageDocument.From).ToList(),
         SalvagePool = debrief.SalvagePool.Select(SalvageDocument.From).ToList(),
@@ -614,7 +619,35 @@ public sealed class DebriefDocument
     internal Debrief ToDebrief() => new(ContractId, ContractName, EmployerName, Ending, new CalendarDate(Day), Pay, StandingChange,
         Units.Select(fate => fate.ToFate()).ToList(), Kills, Rewards.Select(salvage => salvage.ToSalvage()).ToList(),
         SalvagePool.Select(salvage => salvage.ToSalvage()).ToList(), Picks, Claimed, Closed, Bonus,
-        NotorietyChange, Opposition);
+        NotorietyChange, Opposition) { Pilots = (Pilots ?? []).Select(fate => fate.ToFate()).ToList() };
+}
+
+/// <summary>A stored <see cref="PilotFate" />.</summary>
+public sealed class PilotFateDocument
+{
+    /// <summary>The pilot's id.</summary>
+    public int PilotId { get; set; }
+
+    /// <summary>The pilot's name.</summary>
+    public string Name { get; set; } = "";
+
+    /// <summary>The unit they flew.</summary>
+    public string Unit { get; set; } = "";
+
+    /// <summary>What became of them.</summary>
+    [JsonConverter(typeof(StringEnumConverter))]
+    public PilotFateKind Fate { get; set; }
+
+    /// <summary>True if the contract earned them a skill point.</summary>
+    public bool SkillPoint { get; set; }
+
+    /// <summary>The document that stores <paramref name="fate" />.</summary>
+    public static PilotFateDocument From(PilotFate fate) => new()
+    {
+        PilotId = fate.PilotId, Name = fate.Name, Unit = fate.Unit, Fate = fate.Fate, SkillPoint = fate.SkillPoint
+    };
+
+    internal PilotFate ToFate() => new(PilotId, Name, Unit, Fate, SkillPoint);
 }
 
 /// <summary>A stored <see cref="UnitFate" />.</summary>

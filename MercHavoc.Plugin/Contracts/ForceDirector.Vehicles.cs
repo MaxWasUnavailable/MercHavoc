@@ -65,7 +65,7 @@ internal sealed partial class ForceDirector
         // The faction the force fields units of.
         private Faction? Target => ContractRules.Content?.Faction(contract.TargetId);
 
-        private double VehicleDamage => Target?.VehicleDamage ?? Faction.DefaultVehicleDamage;
+        private double VehicleDamage => Target?.VehicleDamage.At(contract.Difficulty) ?? Faction.DefaultVehicleDamage;
 
         // Spawns the variant on the spot as an enemy vehicle with a goal there; null, with an error, when it can't.
         private GameObject? SpawnVariant(string id, Vector2 spot)

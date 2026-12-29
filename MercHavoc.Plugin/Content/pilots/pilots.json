@@ -1,4 +1,4 @@
-// The rules of pilots, who fly the squadmates. Placeholder values, to be tuned in playtesting.
+// The rules of pilots, who fly the squadmates.
 // "skills": gunnery, piloting and tactics, each with four levels. A level's "text" is what the player reads of it. A level of
 // gunnery also has "wander", the degrees its aim is off by at most; "reaction", the seconds before the first shot at a new
 // target; and "lead", how much of the lead on a moving target it takes with shots that fly, 0 to 1.
@@ -15,22 +15,22 @@
   "schemaVersion": 1,
   "skills": {
     "gunnery": [
-      { "text": "Shaky aim, slow to react", "wander": 4.5, "reaction": 1.0, "lead": 0 },
-      { "text": "Steadier aim", "wander": 1.8, "reaction": 0.7, "lead": 0.4 },
-      { "text": "Leads moving targets", "wander": 1.0, "reaction": 0.4, "lead": 0.8 },
+      { "text": "Shaky aim, slow to react", "wander": 3.6, "reaction": 1.0, "lead": 0 },
+      { "text": "Steadier aim", "wander": 1.8, "reaction": 0.7, "lead": 0.3 },
+      { "text": "Leads moving targets", "wander": 1.2, "reaction": 0.4, "lead": 0.65 },
       { "text": "Precise and quick", "wander": 0, "reaction": 0.2, "lead": 1 }
     ],
     "piloting": [
       { "text": "Stands still in a fight" },
-      { "text": "Sidesteps" },
-      { "text": "Turns its undamaged side to the enemy" },
+      { "text": "Sidesteps when shot at" },
+      { "text": "Shields a damaged arm, or keeps rolling" },
       { "text": "Dodges slow shots" }
     ],
     "tactics": [
       { "text": "Shoots what is nearest" },
       { "text": "Finishes its target" },
       { "text": "Fights at its weapons' best range" },
-      { "text": "Goes for the enemy's weak side" }
+      { "text": "Aims at the enemy's weak spot" }
     ]
   },
   "baseCrew": { "name": "Base Crew", "gunnery": 1, "piloting": 1, "tactics": 1 },
@@ -38,7 +38,7 @@
   "killed": { "completed": 0.2, "failed": 0.4 },
   "hire": {
     "candidates": 3,
-    "fees": [1000, 3000, 8000, 16000],
+    "fees": [1000, 2500, 5000, 9000],
     "pointWeights": {
       "2": [50, 40, 10, 0],
       "4": [30, 40, 25, 5],

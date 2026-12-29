@@ -9,16 +9,18 @@ using ILogger = MercHavoc.Common.Logging.ILogger;
 namespace MercHavoc.Plugin.Squads;
 
 /// <summary>
-///     The squad the outfit being played last deployed, kept in the slot's <see cref="SquadDocument.FileName" /> for the
-///     next squad selection to start from. Units that left the roster (sold or lost) are left out when it is read. A squad
-///     document that can't be read counts as no squad and is replaced on the next deployment.
+///     The squad remembered for the outfit being played, kept in the slot's <see cref="SquadDocument.FileName" /> for the
+///     next squad selection to start from: the squad last deployed, with the usual main unit, the units and pilots of the
+///     slots its contract didn't have, and those that can't deploy (<see cref="Squad.AfterDeploying" />). Units that left
+///     the roster (sold or lost) are left out when it is read. A squad document that can't be read counts as no squad and is
+///     replaced on the next deployment.
 /// </summary>
 internal static class OutfitSquad
 {
     private static ILogger _logger = null!;
     private static SlotStore _store = null!;
-    private static Squad _last = Squad.Empty;
-    private static Company? _lastCompany;
+    private static Squad _remembered = Squad.Empty;
+    private static Company? _rememberedCompany;
 
     internal static void Initialize(ILogger logger, SlotStore store)
     {
@@ -27,27 +29,27 @@ internal static class OutfitSquad
         DebugState.Register("outfit-squad", Describe);
     }
 
-    /// <summary>The squad last deployed, read from the slot once per session, without units that left the roster; empty without an outfit.</summary>
-    public static Squad Last
+    /// <summary>The remembered squad, read from the slot once per session, without units and pilots that left the outfit; empty without an outfit.</summary>
+    public static Squad Remembered
     {
         get
         {
             var company = ActiveOutfit.Company;
             if (company == null)
                 return Squad.Empty;
-            if (_lastCompany != company)
+            if (_rememberedCompany != company)
                 Load(company);
-            return _last.OnRoster(company);
+            return _remembered.OnRoster(company);
         }
     }
 
-    /// <summary>Keeps <paramref name="squad" /> as the squad last deployed and saves it.</summary>
+    /// <summary>Remembers <paramref name="squad" /> and saves it.</summary>
     /// <exception cref="InvalidOperationException">No outfit is being played.</exception>
-    public static void Record(Squad squad)
+    public static void Remember(Squad squad)
     {
         var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
-        _last = squad;
-        _lastCompany = company;
+        _remembered = squad;
+        _rememberedCompany = company;
         _store.WriteDocument(ActiveOutfit.SlotId!, SquadDocument.FileName, SquadDocument.From(squad));
     }
 
@@ -63,16 +65,16 @@ internal static class OutfitSquad
     private static void Load(Company company)
     {
         var read = SquadDocument.Read(_store.ReadDocument(ActiveOutfit.SlotId!, SquadDocument.FileName));
-        _lastCompany = company;
-        _last = read.Squad ?? Squad.Empty;
+        _rememberedCompany = company;
+        _remembered = read.Squad ?? Squad.Empty;
         if (read.Failure is not (SquadReadFailure.None or SquadReadFailure.Missing))
             _logger.Warn($"{SquadDocument.FileName} of outfit '{ActiveOutfit.Name}' can't be read: {read.Detail}; the squad selection starts empty");
     }
 
     private static string Describe()
     {
-        var last = Last;
+        var squad = Remembered;
         return ActiveOutfit.Company == null ? "none"
-            : $"main {(last.Main is { } main ? $"#{main}" : "none")}, squadmates [{string.Join(", ", last.Squadmates.Select(id => $"#{id}"))}]";
+            : $"main {(squad.Main is { } main ? $"#{main}" : "none")}{(squad.StandIn is { } standIn ? $" (stand-in #{standIn})" : "")}, squadmates [{string.Join(", ", squad.Slots.Select(slot => slot is { } id ? $"#{id}" : "-"))}]";
     }
 }

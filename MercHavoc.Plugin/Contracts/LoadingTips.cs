@@ -40,7 +40,7 @@ internal static class LoadingTips
         TipFile file;
         try
         {
-            file = TipFile.Parse(File.ReadAllText(path), contracts, TipNumbers.Of(EconomyRates.Refit, OutfitDebrief.Rules, contracts.Board));
+            file = TipFile.Parse(File.ReadAllText(path), contracts, TipNumbers.Of(EconomyRates.Refit, OutfitDebrief.Rules, PilotContent.Book?.Rules, contracts.Board));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

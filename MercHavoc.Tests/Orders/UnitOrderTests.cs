@@ -26,7 +26,7 @@ public class UnitOrderTests
     [Test]
     public void Drive_IsWhatTheOrderComesDownTo()
     {
-        Orders.Select(order => order.Drive).Should().Equal(AiOrder.Follow, AiOrder.Engage, AiOrder.Hold, AiOrder.Hold, AiOrder.Engage, AiOrder.Engage, AiOrder.Follow);
+        Orders.Select(order => order.Drive).Should().Equal(AiOrder.Follow, AiOrder.Engage, AiOrder.Hold, AiOrder.Hold, AiOrder.Engage, AiOrder.Engage, AiOrder.Hold);
     }
 
     [Test]

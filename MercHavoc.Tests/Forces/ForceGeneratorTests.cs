@@ -386,6 +386,37 @@ public class ForceGeneratorTests
     }
 
     [Test]
+    public void Generate_ScalesTheStartAndTheFiringsByTheFactionsForceSize()
+    {
+        var recipes = ForceRecipeFile.Parse(ForceRecipeFixtures.Json.Replace("{ \"max\": 2, \"ceiling\": 2,", "{ \"max\": 2, \"ceiling\": 2, \"maxStartUnits\": 4,"),
+            Contracts.ContractFixtures.Parse().Content!).Content!;
+        var generator = new ForceGenerator(recipes);
+        var twice = Faction("industrial") with { ForceSize = 2 };
+        var units = twice.Units.ToDictionary(u => u.Group, u => u.Units);
+        List<ContractForce> Forces(string recipe, Faction faction) =>
+            Enumerable.Range(0, 100).Select(seed => generator.Generate(recipes.Recipe(recipe)!, faction, 2, new SeededRandom(seed))!).ToList();
+        int Firing(ContractForce force) => force.Reinforcements.Max(r => r.Spawn.Count * r.Spawn.Groups.Sum(g => units[g]));
+
+        var starts = Forces("garrison", twice).Select(f => f.Origin!).ToList();
+        starts.Should().OnlyContain(o => o.StartUnits <= 8 && o.StartThreat <= 2 * recipes.Budget.At(2)).And.Contain(o => o.StartUnits > 4);
+        starts.Average(o => o.StartThreat).Should().BeGreaterThan(1.5 * Forces("garrison", Faction("industrial")).Average(f => f.Origin!.StartThreat));
+        Forces("endless-waves", twice).Average(Firing).Should().BeGreaterThan(Forces("endless-waves", Faction("industrial")).Average(Firing));
+    }
+
+    [Test]
+    public void Generate_KeepsAForceOfAnExactSizeWhateverTheFactionsForceSize()
+    {
+        var recipe = Recipes.Recipe("duel-2")!;
+        // Units dear enough that the budget decides which duels can be fielded.
+        var dear = Faction("industrial") with { Units = Faction("industrial").Units.Select(u => u with { Threat = u.Threat * 3 }).ToList() };
+        int Fielded(ByDifficulty size) =>
+            Enumerable.Range(0, 100).Count(seed => Generator.Generate(recipe, dear with { ForceSize = size }, 1, new SeededRandom(seed)) != null);
+
+        Fielded(3).Should().Be(Fielded(1));
+        Fielded(0.5).Should().Be(Fielded(1));
+    }
+
+    [Test]
     public void Generate_GivesNoForceWhenTheRecipesOwnReinforcementCantBeFilled()
     {
         var endless = Recipes.Recipe("endless-waves")!;

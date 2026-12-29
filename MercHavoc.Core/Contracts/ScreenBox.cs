@@ -15,6 +15,9 @@ public readonly record struct ScreenBox(double X, double Y, double Width, double
     /// <summary>Whether the two boxes share an area; boxes that only touch don't.</summary>
     public bool Overlaps(ScreenBox other) => X < other.Right && other.X < Right && Y < other.Bottom && other.Y < Bottom;
 
+    /// <summary>Whether the point is in the box.</summary>
+    public bool Contains(double x, double y) => x >= X && x < Right && y >= Y && y < Bottom;
+
     /// <summary>The smallest box holding both.</summary>
     public ScreenBox Union(ScreenBox other)
     {

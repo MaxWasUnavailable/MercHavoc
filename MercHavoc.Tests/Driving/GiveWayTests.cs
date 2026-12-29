@@ -339,6 +339,66 @@ public class GiveWayTests
         step.Yield.Should().Be(Yield.Aside);
     }
 
+    [Test]
+    public void Step_PassesOneStandingInAStreetTooNarrowForItsRoom_WhenItPresses()
+    {
+        var (at, closest) = AlongTheStreet(presses: true);
+
+        at.Should().BeGreaterThan(30f);
+        closest.Should().BeGreaterThan(Mathilde + Truck);
+    }
+
+    [Test]
+    public void Step_StaysBehindOneStandingInAStreetTooNarrowForItsRoom_WhenItDoesNotPress() =>
+        AlongTheStreet(presses: false).At.Should().BeLessThan(20f);
+
+    [Test]
+    public void Step_GivesWayToOneThatDrivesOffAgain_WhenItPresses()
+    {
+        for (var time = 0f; time <= GiveWay.Standoff + 0.1f; time += 0.1f)
+            StepPressing(time, Vector2.Zero);
+
+        StepPressing(3f, Vector2.Zero).Yield.Should().Be(Yield.None);
+        StepPressing(3.1f, new Vector2(-8f, 0f)).Yield.Should().Be(Yield.Aside);
+
+        GiveWayStep StepPressing(float time, Vector2 velocity) =>
+            _giveWay.Step(time, Vector2.Zero, Vector2.Zero, Truck, East, [new Passer(new Vector2(6f, 0f), velocity, Truck, 4f)], _ => true, presses: true);
+    }
+
+    [Test]
+    public void Step_KeepsTheRoomOfTheNextOneStanding_AfterItPassedOne()
+    {
+        for (var time = 0f; time <= GiveWay.Standoff + 0.1f; time += 0.1f)
+            Press(time, 6f);
+        _giveWay.PassesClose.Should().BeTrue();
+
+        Press(2f, 40f);
+
+        Press(2.1f, 6f).Yield.Should().Be(Yield.Around);
+
+        GiveWayStep Press(float time, float ahead) =>
+            _giveWay.Step(time, Vector2.Zero, Vector2.Zero, Truck, East, [new Passer(new Vector2(ahead, 0f), Vector2.Zero, Truck, 4f)], _ => true, presses: true);
+    }
+
+    // Drives a Mathilde for 20 seconds down a street 20 wide in which a truck with the player's margin stands 20 ahead.
+    private (float At, float Closest) AlongTheStreet(bool presses)
+    {
+        const float step = 0.05f;
+        var stands = new Vector2(20f, 0f);
+        var (position, velocity, closest) = (Vector2.Zero, Vector2.Zero, float.MaxValue);
+        for (var time = 0f; time < 20f; time += step)
+        {
+            var way = Vector2.Normalize(new Vector2(60f, 0f) - position);
+            var move = _giveWay.Step(time, position, velocity, Mathilde, way, [new Passer(stands, Vector2.Zero, Truck, 4f)],
+                to => MathF.Abs(position.Y + to.Y * (Mathilde + GiveWay.Margin)) < 10f, presses).Move;
+            velocity += (move * 8f - velocity) * 3f * step;
+            position += velocity * step;
+            closest = Math.Min(closest, Vector2.Distance(position, stands));
+        }
+
+        return (position.X, closest);
+    }
+
     private GiveWayStep Step(Vector2 move, Passer passer, Vector2 velocity = default, float reach = Truck, float time = 0f,
         Func<Vector2, bool>? clear = null) =>
         _giveWay.Step(time, Vector2.Zero, velocity, reach, move, [passer], clear ?? (_ => true));

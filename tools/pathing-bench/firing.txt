@@ -1,0 +1,11 @@
+# How much of a fight each member of a squad fires in: three of a chassis beside the standing player against one Badger that holds
+# a point and deals 0.05 of its damage. Round the corner of a street of Crossing on Engage and Focus Fire, with Mathildes and
+# with C Trucks, down that street with Mathildes, and on the open field. Run it with -KeepScene -PollSeconds 5, six times or
+# more a side, and compare "sight" and "firing" of the "squad:" lines: the share of the fight, the way included, in which a
+# member has its target in sight and in which it fires, as the members' mean and the least of them.
+M_Crossing | fight Badger 3 308 345 330 305 Badger 1 26 engage none 0.05 | 40
+M_Crossing | fight Badger 3 308 345 330 305 Badger 1 26 focusfire none 0.05 | 40
+M_Crossing | fight Mathilde 3 308 345 330 305 Badger 1 26 engage none 0.05 | 40
+M_Crossing | fight C_Truck 3 308 345 330 305 Badger 1 26 engage none 0.05 | 40
+M_Crossing | fight Mathilde 3 308 345 308 300 Badger 1 26 engage none 0.05 | 40
+M_Crossing | fight Badger 3 80 310 122 310 Badger 1 26 engage none 0.05 | 40

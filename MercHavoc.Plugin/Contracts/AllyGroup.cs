@@ -20,8 +20,8 @@ namespace MercHavoc.Plugin.Contracts;
 
 /// <summary>
 ///     The allies of the running contract (<see cref="Contract.Allies" />) in its mission: AI vehicles of the employer's
-///     variants on the player's side, dealing the share of damage the faction's vehicles deal as enemies
-///     (<see cref="Faction.VehicleDamage" />). They are spawned at the first point of their way once the player's unit is in
+///     variants on the player's side, dealing the share of damage the faction's vehicles deal as enemies at the contract's
+///     difficulty (<see cref="Faction.VehicleDamage" />). They are spawned at the first point of their way once the player's unit is in
 ///     the scene (or after <see cref="PlacedTarget.PlayerWait" /> seconds) and follow a lead that takes the way as
 ///     <see cref="AllyPush" /> says: they engage what they see while it drives on, and keep round it, firing at what they see,
 ///     while it stands. A stuck one is moved along its way (<see cref="EscortStall" />). They are no squadmates: they take no
@@ -205,7 +205,8 @@ internal sealed class AllyGroup : MonoBehaviour
         var id = Allies.Variants[index];
         var variant = UnitVariants.Current.Find(id) ?? throw new InvalidOperationException($"No variant '{id}'");
         var vehicle = VariantVehicles.Spawn(variant, AiVehicles.FreeSpotNear(at, GroundSpots.Walkable), UnitSide.Player, _lead,
-            new AlliedBehaviour(employer?.FightingDistanceOf(id) ?? FightingDistance.Default), employer?.VehicleDamage ?? Faction.DefaultVehicleDamage, "Allied");
+            new AlliedBehaviour(employer?.FightingDistanceOf(id) ?? FightingDistance.Default),
+            employer?.VehicleDamage.At(_contract.Difficulty) ?? Faction.DefaultVehicleDamage, "Allied");
         vehicle.TakesStance = false;
         var number = Allies.Variants.Take(index + 1).Count(v => v == id);
         var unit = new Ally(EscortWalk.Name(variant.ShortName, number, Allies.Variants.Count(v => v == id)), vehicle);
