@@ -9,6 +9,7 @@ using MercHavoc.Common.Gunnery;
 using MercHavoc.Common.Items;
 using MercHavoc.Common.Requirements;
 using MercHavoc.Common.Tactics;
+using MercHavoc.Common.Units;
 using MercHavoc.Common.Weapons;
 using UnityEngine;
 
@@ -66,13 +67,16 @@ namespace MercHavoc.Allies;
 [RequiresMember(typeof(PlasmaProjectileHandler), nameof(PlasmaProjectileHandler._dissipationDelay))]
 [RequiresMember(typeof(PlasmaProjectileHandler), nameof(PlasmaProjectileHandler._maxLifeSpan))]
 [RequiresMember(typeof(ExplosionHandler), nameof(ExplosionHandler._damageLayerMask))]
+[RequiresMember(typeof(ExplosionHandler), nameof(ExplosionHandler._explosionRadius))]
+[RequiresMember(typeof(DynamicWeaponRange), nameof(DynamicWeaponRange._minRange))]
+[RequiresMember(typeof(DynamicWeaponRange), nameof(DynamicWeaponRange._distanceSpread))]
 internal sealed class MountedWeapon
 {
     private readonly Transform _muzzle;
     private readonly List<TurretHandler> _turrets = [];
     private readonly bool _turnsRound;
     private readonly float _halfWidth;
-    private readonly int _burstLayers;
+    private readonly float _burstRadius;
     private readonly Flight? _flight;
     private readonly ProjectileWeaponHandler? _ranged;
     private readonly WeaponRecoilHandler? _recoil;
@@ -108,8 +112,9 @@ internal sealed class MountedWeapon
         Stats = new AiWeapon(
             projectile != null ? Reach(projectile, prefab) : beam != null ? beam._fireDistance : float.PositiveInfinity,
             projectile != null ? Damage(prefab) * Rate(handler, projectile) : beam != null ? Damage(beam.gameObject) * Rate(handler, beam) : 0f);
-        _burstLayers = prefab == null ? 0 : PrefabReferences.Reachable(prefab).SelectMany(part => part.GetComponentsInChildren<ExplosionHandler>(true))
-            .Aggregate(0, (layers, burst) => layers | burst._damageLayerMask);
+        _burstRadius = prefab == null ? 0f : PrefabReferences.Reachable(prefab).SelectMany(part => part.GetComponentsInChildren<ExplosionHandler>(true))
+            .Where(burst => (burst._damageLayerMask & (1 << UnitSides.PlayerLayer)) != 0)
+            .Select(burst => burst._explosionRadius).DefaultIfEmpty(0f).Max();
         Range = new WeaponRange(Stats.Damage, Stats.Reach, projectile == null ? 0f : projectile.Spread);
         if (prefab != null && prefab.TryGetComponent<HitscanProjectileHandler>(out var hitscan))
             Range = Range with { FallOffStart = hitscan._fallOffStart, FallOffLength = hitscan._fallOffDistance, FallOff = hitscan._fallOffAmount };
@@ -124,8 +129,24 @@ internal sealed class MountedWeapon
     /// <summary>What the weapon does over distance (Common's <see cref="WeaponRange" />).</summary>
     public WeaponRange Range { get; }
 
-    /// <summary>True if what the weapon fires bursts with damage to units on <paramref name="layer" />, as a Bombard's rockets do to either side.</summary>
-    public bool BurstHurts(int layer) => (_burstLayers & (1 << layer)) != 0;
+    /// <summary>True if what the weapon fires bursts with damage to the side that fires it too, as a Bombard's rockets do.</summary>
+    public bool BurstHurtsOwnSide => _burstRadius > 0f;
+
+    /// <summary>
+    ///     Where a shot set to go off as far away as <paramref name="aim" /> hurts the side that fires it, with the weapon pointing
+    ///     the way <paramref name="way" />, or for null as it does; null for a weapon whose shots don't. Such shots fly over
+    ///     whatever is on their way.
+    /// </summary>
+    public BurstArea? OwnBurst(Vector2 aim, Vector2? way = null)
+    {
+        if (!BurstHurtsOwnSide || _ranged == null)
+            return null;
+        var from = (Vector2)_muzzle.position;
+        var range = _ranged.DynamicRange;
+        return BurstArea.Of(AiSquads.Numeric(from), AiSquads.Numeric(way ?? _muzzle.right), (aim - from).magnitude,
+            new BurstFuse(range._minRange, range._maxRange, range._distanceSpread), _ranged.EnableDynamicSpread ? _ranged.DynamicAccuracy.CurrentSpread : _ranged.Spread,
+            _burstRadius, FlightTime);
+    }
 
     /// <summary>The shots the weapon fired.</summary>
     public int Shots { get; set; }
@@ -133,7 +154,10 @@ internal sealed class MountedWeapon
     /// <summary>True while the weapon is there to fire; false once it is destroyed or switched off.</summary>
     public bool IsActive => Handler != null && Handler.isActiveAndEnabled;
 
-    /// <summary>True for a weapon a turret carries, false for one fixed to the hull.</summary>
+    /// <summary>True while the weapon has a round to fire.</summary>
+    public bool IsLoaded => !Handler.IsReloading();
+
+    /// <summary>True for a weapon a turret carries,false for one fixed to the hull.</summary>
     public bool IsTurreted => _turrets.Count > 0;
 
     /// <summary>

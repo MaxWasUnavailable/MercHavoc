@@ -806,6 +806,7 @@ public sealed class AiVehicle : MonoBehaviour
             .OrderBy(c => Mark?.IsAt(c) == true ? 0 : 1)
             .ThenBy(c => ((Vector2)c.bounds.center - position).sqrMagnitude)
             .ToList();
+        candidates = Clear(candidates, Sees);
 
         _target = null;
         _targetVisible = false;
@@ -843,8 +844,23 @@ public sealed class AiVehicle : MonoBehaviour
     private void Fire(Collider2D target)
     {
         foreach (var weapon in _weapons)
-            if (weapon.IsActive && Bears(weapon, target) && weapon.Reaches(target) && !weapon.HoldsFor(KeptOff(weapon, target), Time.time))
+            if (weapon.IsActive && Bears(weapon, target) && weapon.Reaches(target) && !weapon.HoldsFor(KeptOff(weapon, target), Time.time) &&
+                !(weapon.IsLoaded && HurtsOwnSide(weapon, AimOf(weapon, target))))
                 weapon.Handler.Shoot();
+    }
+
+    // True if a shot of the weapon set to go off at a point, with the weapon pointing a way or as it does, would hurt the vehicle's own side.
+    private bool HurtsOwnSide(MountedWeapon weapon, Vector2 aim, Vector2? way = null) => weapon.OwnBurst(aim, way) is { } burst && OwnSide.IsIn(burst, Side);
+
+    // The opponents a vehicle that has nothing but weapons whose bursts hurt its own side can fire at without that, and the one
+    // its order marks; all of them for any other vehicle, or when it sees none of those.
+    private List<Collider2D> Clear(List<Collider2D> candidates, Func<Collider2D, bool> sees)
+    {
+        var weapons = _weapons.Where(weapon => weapon.IsActive).ToList();
+        if (weapons.Count == 0 || weapons.Any(weapon => !weapon.BurstHurtsOwnSide))
+            return candidates;
+        var clear = candidates.Where(c => Mark?.IsAt(c) == true || weapons.Any(weapon => !HurtsOwnSide(weapon, c.bounds.center, (Vector2)c.bounds.center - _body.position))).ToList();
+        return clear.Any(sees) ? clear : candidates;
     }
 
     private Vector2 AimOf(MountedWeapon weapon, Collider2D target) => _gunner?.AimOf(weapon) ?? (Vector2)target.bounds.center;
@@ -867,7 +883,7 @@ public sealed class AiVehicle : MonoBehaviour
     // what stands there, and a wall on the way can set them off beside the vehicle.
     private void FireAt(Vector2 point)
     {
-        foreach (var weapon in _weapons.Where(weapon => weapon.IsActive && !weapon.BurstHurts(Side.Layer())))
+        foreach (var weapon in _weapons.Where(weapon => weapon.IsActive && !weapon.BurstHurtsOwnSide))
         {
             var mount = weapon.Handler.transform;
             var to = point - (Vector2)mount.position;
