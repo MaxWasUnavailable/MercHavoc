@@ -23,6 +23,9 @@ internal sealed class ShellPieces
     private static readonly Regex DressingName = new("^(LeaveGroupSpawner_|SmallLandingZone)");
     private static readonly Regex LooseName = new("^(Megacity_Vehicles_|Sign_)");
 
+    // A city's houses and walls.
+    private static readonly Regex CityName = new("^Destructible_MegaCity_");
+
     // Sprites wider than this are the ground's, not a piece's.
     private const float GroundWidth = 120f;
 
@@ -84,7 +87,7 @@ internal sealed class ShellPieces
     }
 
     /// <summary>
-    ///     A house of a city's blocks that looks like the piece of the name from outside, to be moved instead of copied; each is given
+    ///     A house or wall of a city that takes the same ground as the piece of the name, to be moved instead of copied; each is given
     ///     once. Null when there is none left.
     /// </summary>
     public Transform? Take(string name)
@@ -92,8 +95,8 @@ internal sealed class ShellPieces
         if (Find(name) is not { } piece)
             return null;
         if (!_spare.TryGetValue(name, out var spare))
-            _spare[name] = spare = new Queue<Transform>(_pieces[name].Where(t => t.gameObject != piece.Source && IsGroup(t.parent) && t.gameObject.activeInHierarchy &&
-                                                                               Measure(name, t) is { } other && other.IsAlike(piece)));
+            _spare[name] = spare = new Queue<Transform>(_pieces[name].Where(t => CityName.IsMatch(name) && t.gameObject != piece.Source && t.gameObject.activeInHierarchy &&
+                                                                               AreAlike(t, piece.Source.transform)));
         return spare.Count > 0 ? spare.Dequeue() : null;
     }
 
@@ -216,14 +219,26 @@ internal sealed class ShellPieces
     private static Piece? Measure(string name, Transform t)
     {
         if (FlatName.IsMatch(name))
-            return new Piece(t.gameObject, Vector3.zero, Vector2.zero);
+            return new Piece(t.gameObject, Vector3.zero);
         if (BoundsOf(t) is not { } bounds)
             return null;
         var centre = Quaternion.Inverse(t.rotation) * (bounds.center - t.position);
         centre.z = 0;
-        Vector2 size = Quaternion.Inverse(t.rotation) * bounds.size;
-        return new Piece(t.gameObject, centre, new Vector2(Mathf.Abs(size.x), Mathf.Abs(size.y)));
+        return new Piece(t.gameObject, centre);
     }
+
+    // True when the tilemaps of two houses cover the same ground around their pivots, however the houses stand.
+    private static bool AreAlike(Transform a, Transform b)
+    {
+        var (first, second) = (Corners(a), Corners(b));
+        return first.Count == second.Count && first.Zip(second, (p, q) => Vector2.Distance(p, q) < 0.1f).All(near => near);
+    }
+
+    private static List<Vector2> Corners(Transform house) => house.GetComponentsInChildren<Tilemap>(true).SelectMany(tilemap =>
+    {
+        tilemap.CompressBounds();
+        return new[] { tilemap.cellBounds.min, tilemap.cellBounds.max }.Select(c => (Vector2)house.InverseTransformPoint(tilemap.CellToWorld(c)));
+    }).ToList();
 
     // Renderers that haven't been drawn yet have no bounds, so tilemaps and sprite shapes are measured by their cells and points.
     private static Bounds? BoundsOf(Transform t)
@@ -264,17 +279,9 @@ internal sealed class ShellPieces
     /// <summary>An object of the shell.</summary>
     /// <param name="source">The object.</param>
     /// <param name="centre">The centre of what it shows, from its pivot and unturned.</param>
-    /// <param name="size">The size of what it shows, as it stands turned back by its rotation.</param>
-    internal sealed class Piece(GameObject source, Vector3 centre, Vector2 size)
+    internal sealed class Piece(GameObject source, Vector3 centre)
     {
-        // How far two copies of a house may differ in place and size.
-        private const float Alike = 0.3f;
-
         public GameObject Source { get; } = source;
         public Vector3 Centre { get; } = centre;
-        private Vector2 Size { get; } = size;
-
-        /// <summary>True when <paramref name="other" /> takes the same ground around its pivot.</summary>
-        public bool IsAlike(Piece other) => Vector2.Distance(Centre, other.Centre) < Alike && Vector2.Distance(Size, other.Size) < Alike;
     }
 }
