@@ -24,15 +24,15 @@
       "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition"],
       // Out of reach of the fuel tanks at (291, 290) to (303, 298) and (349, 284) to (351, 302), as made and turned: any shot can set those off.
       "site": { "x": 322, "y": 257 },
-      "points": [ { "name": "far-side", "x": 322, "y": 300 } ],
-      "allies": { "share": 0.35, "count": [3, 4], "way": ["far-side"] },
+      "points": [ { "name": "gate", "x": 304, "y": 238 } ],
+      "allies": { "share": 0.35, "count": [3, 4], "way": ["gate"] },
       "objectives": [
         { "id": "shells", "kind": "protect", "label": "Protect the Shells", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240, "place": "site" },
         { "id": "allies", "kind": "allies", "label": "Keep Half the Allies", "required": false }
       ],
       "difficulty": { "min": 2, "max": 8 }, "days": 2, "basePay": 4500,
       "briefing": [
-        "{employer.short} unloaded a week's worth of shells in the yard at {map} last night, and {target.short} saw the trucks. A few vehicles are standing guard at the far end. Help them, and keep the shells from being blown up.",
+        "{employer.short} unloaded a week's worth of shells in the yard at {map} last night, and {target.short} saw the trucks. A few vehicles are standing guard at the gate. Help them, and keep the shells from being blown up.",
         "The garrison at {map} was promised relief on Monday and again on Wednesday. {target.short} will be there first. The troops can cover one end of the yard but not both, and all their shells are stacked in the middle of it."
       ]
     },

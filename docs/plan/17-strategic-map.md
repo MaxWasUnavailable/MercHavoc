@@ -286,7 +286,7 @@ In a contested sector the outfit helps one side's own troops against the other. 
 3. **The yard** (stage 2): hold the yard for 60 seconds without an enemy in it. The allies drive in. A counterattack comes 20 seconds after the gate fell, from difficulty 5 with a heavy unit.
 4. The allies stay and the outfit leaves by the extraction.
 
-**The defence** (Compound Garrison, difficulty 2 to 8, recipe `front-defence`): two of three stacks of shells inside the gate have to last 240 seconds. The squad lands beside them and the allies stand further back in the yard. There are no turrets. Squads come from the wave area and, after 75 and 130 seconds, from the sectors.
+**The defence** (Compound Garrison, difficulty 2 to 8, recipe `front-defence`): two of three stacks of shells inside the gate have to last 240 seconds. The squad lands beside them and the allies stand at the gate, about 25 from the nearest, where the ways from three sides meet. There are no turrets. Squads come from the wave area and, after 75 and 130 seconds, from the sectors.
 
 The stacks stand clear of the yard's fuel tanks (`O_Industrial_Storage_Fuel_Medium`), as made and turned. A tank has 100 health, takes damage from both sides' shots and explodes for 150 within 10 to layers 0, 6 and 9, which sets off the tanks beside it *[game]*. A built site is hit on a box of 12 by 12 (the whole sprite of its crate), so a tank reaches one whose centre is up to about 18 away. Six tanks beside a stack took 734 of its 900 health within a second.
 
@@ -316,7 +316,7 @@ So the damage factor alone isn't enough: a start placed at the objectives comes 
 
 With the shipped content and an idle player's unit *[game]*, the allies don't reach the gate: in the attack at difficulty 5 all three were lost on the way within 75 seconds, against HIVE Industrial (17 units, 5 of them destroyed) as against the Coalition (4 units, 1 destroyed).
 
-With a squad that fights *[game]*, both against HIVE Industrial: the attack at difficulty 5 (a Conqueror HBT, a Lancer and a Badger, with pilots) had the gate after about 55 seconds and was won after 129, with the allies in the yard and none lost. The defence at 4 (three Badgers) held with one of the three stacks lost. The squad met the enemy outside the yard, so the allies at its far end fired two shots.
+With a squad that fights *[game]*, both against HIVE Industrial: the attack at difficulty 5 (a Conqueror HBT, a Lancer and a Badger, with pilots) had the gate after about 55 seconds and was won after 129, with the allies in the yard and none lost. In the defence the allies at the gate fired 28 to 348 shots a run; farther back in the yard it was two in 240 seconds.
 
 **Four more**, with the same recipes and share of allies:
 
