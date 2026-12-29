@@ -53,6 +53,11 @@ public class BurstAreaTests
     public void ReachesWhatDrivesThroughTheBurstDuringTheFlight() =>
         ShotAt(50f, Exact with { Scatter = 0.1f }).Reaches(new Vector2(50f, 20f), new Vector2(0f, -40f)).Should().BeTrue();
 
+    // Between the ends of a stretch longer than the burst reaches, and from one side of it to the other.
+    [Test]
+    public void ReachesWhatCrossesTheStretchBetweenItsEnds() =>
+        ShotAt(50f, Exact with { Scatter = 0.2f }).Reaches(new Vector2(50f, 20f), new Vector2(0f, -40f)).Should().BeTrue();
+
     [Test]
     public void Within_CoversWhateverTheBurstCanReach()
     {

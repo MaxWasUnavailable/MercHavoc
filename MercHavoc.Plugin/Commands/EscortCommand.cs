@@ -26,7 +26,8 @@ internal sealed class EscortCommand : ICommand
 
     public string Description => "Shows the escorted units of the running mission, has them come or wait, destroys one, moves one along its way, makes them take damage again after invulnerable, or keeps the player's unit at an offset from the first one on its way.";
 
-    private Coroutine? _ride;
+    // The ride and the group it runs on, which is gone with its mission.
+    private (EscortGroup Group, Coroutine Routine)? _ride;
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -52,9 +53,9 @@ internal sealed class EscortCommand : ICommand
             case "nudge" when args.Count > 1:
                 return group.Nudge(Number(group, args[1])) ? Report() : throw new CommandException("That unit isn't on its way");
             case "ride" when args.Count > 1:
-                if (_ride != null)
-                    group.StopCoroutine(_ride);
-                _ride = args.Count > 2 ? group.StartCoroutine(Ride(group, new Vector2(Offset(args[1]), Offset(args[2])))) : null;
+                if (_ride is { } ride && ride.Group != null)
+                    ride.Group.StopCoroutine(ride.Routine);
+                _ride = args.Count > 2 ? (group, group.StartCoroutine(Ride(group, new Vector2(Offset(args[1]), Offset(args[2]))))) : null;
                 return Report();
             default:
                 throw new CommandException($"Usage: {Name} {Usage}");

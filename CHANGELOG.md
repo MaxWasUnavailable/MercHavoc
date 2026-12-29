@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Squadmates can be told to take a position in an arc, line, wedge or column, facing the way you drag.
 - Squadmates can be told to flank an enemy, attacking it from the side.
 - Squadmates can be told to focus their fire on one enemy.
-- Squadmates can be told to guard an escorted unit or a site.
+- Squadmates can be told to guard an escorted unit or a site. In a narrow way those without room beside a convoy let it pass and follow it.
 - Orders can be given on the tac map: hold F or the right mouse button on a spot. Time slows while the map is open and there is someone to order.
 - The tac map shows your squadmates, where each is going and the way there.
 - The tac map shows the enemies your squad has seen. One out of sight is dimmer, at the place it was last seen.
@@ -98,7 +98,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An open tactical map no longer shows through the end screen.
 - Closing the game on a contract's end screen no longer abandons the contract: it ends as the screen showed.
 - The end screen's "Contract Failed" is red, and the line under the contract's name gives only the reason.
-- Squadmates no longer fire a Petard, Bombard or PL-S-Catapult where its blast would hit you, each other or what you protect.
+- Squadmates no longer fire a Petard, Bombard or PL-S-Catapult where its blast would hit you, each other or what you protect. Enemy vehicles hold such fire near their own side too.
 - An HT C32 B-3 under AI control fires its lasers sooner at a target beside it: its rifles wait instead of spinning it with their recoil.
 - Squadmates attacking an enemy pick places with a clear view of it and leave one that turns out to have none.
 - Squadmates attacking an enemy drive round you in a narrow street instead of waiting behind you for the whole fight.

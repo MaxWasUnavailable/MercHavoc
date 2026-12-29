@@ -41,7 +41,13 @@ public class SquadOrderRulesTests
     public void Allows_OnlyOrdersUnitsCarryOut()
     {
         Allowed(new OrderSituation(Addressee.All) { Enemy = true, Ward = true, Ground = true }).Should().BeEquivalentTo(SquadOrderRules.CarriedOut);
+        Allowed(Anything with { CarriedOut = [SquadOrder.Hold] }).Should().Equal(SquadOrder.Hold);
     }
+
+    [TestCase(SquadOrder.Flank)]
+    [TestCase(SquadOrder.FocusFire)]
+    [TestCase(SquadOrder.Guard)]
+    public void UnitsCarryOut(SquadOrder order) => SquadOrderRules.CarriedOut.Should().Contain(order);
 
     [Test]
     public void Allows_FollowAndHoldAloneToTheEscort_AndNothingWhileItIsStranded()
