@@ -42,7 +42,7 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         layout.Pieces.Select(p => p.Name).Concat(layout.Buildings.Select(b => b.Template)).Distinct().Where(n => shell.Find(n) == null).Select(n => $"piece '{n}'")
             .Concat(layout.Lines.Select(l => l.Name).Distinct().Where(n => shell.Line(n) == null).Select(n => $"line '{n}'"))
             .Concat(layout.Buildings.SelectMany(b => b.Tiles()).Distinct().Where(n => shell.Tile(n) == null).Select(n => $"tile '{n}'"))
-            .Concat(layout.Rocks.Count + layout.Water.Count > 0 && shell.Rock == null ? ["a rock"] : [])
+            .Concat(layout.Rocks.Count > 0 && shell.Rock == null ? ["a rock"] : [])
             .Concat(layout.Imports.Keys.Where(n => PieceImports.Find(n) == null).Select(n => $"unit '{n}'"))
             .Concat(_objectives.Where(o => TargetsOf(o).Count > PlacesOf(o).Count).Select(o => $"places for the targets of '{o.MissionObjectiveData.name}'"));
 
@@ -66,7 +66,7 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
         {
             var surface = new WaterSurface();
             foreach (var water in layout.Water)
-                surface.Build(water, () => Draw(shell.Rock!, water.Id, water.Points, 0, true, null));
+                surface.Build(water, _root, layout.Width, layout.Height);
         }
 
         foreach (var line in layout.Lines)

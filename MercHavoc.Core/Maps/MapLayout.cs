@@ -164,22 +164,7 @@ public sealed record MapWater
     public float Distance(Vector2 place) => Contains(place)
         ? 0
         : Points.Select((p, i) => (A: p, Way: Points[(i + 1) % Points.Count] - p))
-            .Min(e => Vector2.Distance(place, e.A + e.Way * Math.Max(0, Math.Min(1, Vector2.Dot(place - e.A, e.Way) / Math.Max(e.Way.LengthSquared(), 0.001f)))));
-
-    /// <summary>Its outline moved <paramref name="distance" /> inwards.</summary>
-    public IReadOnlyList<Vector2> Inset(float distance)
-    {
-        var points = Points.Where((p, i) => p != Points[(i + 1) % Points.Count]).ToList();
-        var edges = points.Select((p, i) => Vector2.Normalize(points[(i + 1) % points.Count] - p)).ToList();
-        var area = points.Select((p, i) => p.X * points[(i + 1) % points.Count].Y - points[(i + 1) % points.Count].X * p.Y).Sum();
-        var normals = edges.Select(e => new Vector2(-e.Y, e.X) * Math.Sign(area)).ToList();
-        return points.Select((p, i) =>
-        {
-            Vector2 before = normals[(i + points.Count - 1) % points.Count], after = normals[i];
-            return p + (before + after) * (distance / Math.Max(1 + Vector2.Dot(before, after), 0.25f));
-        }).ToList();
-    }
-}
+            .Min(e => Vector2.Distance(place, e.A + e.Way * Math.Max(0, Math.Min(1, Vector2.Dot(place - e.A, e.Way) / Math.Max(e.Way.LengthSquared(), 0.001f)))));}
 
 /// <summary>A line on the ground.</summary>
 public sealed record MapLine

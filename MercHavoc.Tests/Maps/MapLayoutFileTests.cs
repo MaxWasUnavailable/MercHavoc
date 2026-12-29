@@ -112,16 +112,6 @@ public class MapLayoutFileTests
     public void Tile_IsNothingBeyondAShortRow() =>
         MapFixtures.Parse(MapFixtures.Json.Replace("\"# #\"", "\"#\"")).Layouts[0].Buildings[1].Tile("wall", 5, 1).Should().BeNull();
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public void Inset_MovesTheOutlineOfWaterInwardsWhicheverWayItRuns(bool reversed)
-    {
-        Vector2[] outline = [new(0, 0), new(20, 0), new(20, 10), new(10, 10), new(10, 20), new(0, 20)];
-        Vector2[] inset = [new(1, 1), new(19, 1), new(19, 9), new(9, 9), new(9, 19), new(1, 19)];
-
-        new MapWater { Points = reversed ? outline.Reverse().ToList() : outline }.Inset(1).Should().Equal(reversed ? inset.Reverse() : inset);
-    }
-
     [Test]
     public void Shipped_HasNoProblems() => MapFixtures.Shipped().Layouts.Should().NotBeEmpty();
 }
