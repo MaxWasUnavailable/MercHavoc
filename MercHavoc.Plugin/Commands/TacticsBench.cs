@@ -23,7 +23,7 @@ internal sealed record TacticsRun(IReadOnlyList<Variant> Squad, string Foes, int
 /// <summary>
 ///     Measures how a squad fights with each level of tactics (0 for none), one fight after the other: the squad stands beside the
 ///     player's unit, which can't be hurt and doesn't fire, and attacks foes that attack it. Per fight it takes how long it lasts, until a side is
-///     destroyed or the time is up, the time to the first kill (the whole fight without one), the kills, the damage dealt and lost, the changes of target per member and minute,
+///     destroyed or the time is up, the time to the first kill (all the time a fight may take without one), the kills, the damage dealt and lost, the changes of target per member and minute,
 ///     the mean distance from the target and the part of the time a member fires from outside 60 degrees of the way its target
 ///     faces, and reports each level's mean with its error.
 /// </summary>

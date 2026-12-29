@@ -251,7 +251,7 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 
 `merc-tactics fight <variant>[,<variant>...] <foes> <count> <x> <y> <distance> <seconds> <passes> <level> ...` measures it, after `pathing bench clear`: a squad on Engage beside the player's unit, which doesn't fire, against foes that attack it, a variant or `hive:<unit group>`. The levels take turns.
 
-*(In game, Practise Area, `merc-tactics fight badger-e4,ht-c32-p2,badger-r3 <foes> <count> 40 60 70 60 <passes> <level> ...`, gunnery 3, mean per fight with its error:)*
+*(In game, Practise Area, `merc-tactics fight badger-e4,ht-c32-p2,badger-r3 <foes> <count> 40 60 70 60 <passes> <level> ...`, gunnery 3, mean per fight with its error; a fight without a kill counts as 60 s to the first:)*
 
 | Foes, fights a level | Level | Fight, s | First kill, s | Kills | Damage dealt | Squad's loss | Members lost | Target changes a minute | Distance |
 |---|---|---|---|---|---|---|---|---|---|

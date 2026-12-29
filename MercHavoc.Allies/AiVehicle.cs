@@ -774,9 +774,9 @@ public sealed class AiVehicle : MonoBehaviour
     // True while the vehicle goes to its place in a position or by its ward, or stands there.
     private bool TakesPosition => (HeldPosition != null || Guard != null) && ActingOn == AiOrder.Hold && Footing == Footing.Ordered;
 
-    // Takes the nearest opponent in sight within the detection radius for its target. Without one, a squad member takes the
-    // nearest its squad knows of, where that was last seen, and any other vehicle the nearest there is, both within the radius
-    // its order has it search.
+    // Takes an opponent in sight within the detection radius for its target: the one its order marks, else the one its Tactics
+    // chooses, or the nearest without them. With none in sight, a squad member takes the nearest its squad knows of, where that
+    // was last seen, and any other vehicle the nearest there is, both within the radius its order has it search.
     private void Perceive()
     {
         var tuning = Tuning;

@@ -73,6 +73,25 @@ public class TacticsRulesTests
         new AttackAngle().Next(On(South, new Vector2(30f, 100f), new Vector2(35f, 85f)), _ => true)!.Value.X.Should().BeLessThan(0f);
 
     [Test]
+    public void AttackAngle_WithAnotherOpponentBehindThePlace_PrefersOneWithAnOpponentBesideIt()
+    {
+        var behind = new Vector2(0f, 45f);
+
+        var place = new AttackAngle().Next(On(Vector2.Zero, behind, new Vector2(25f, 95f), new Vector2(-25f, 95f)), _ => true)!.Value;
+
+        Vector2.Distance(place, Given).Should().BeGreaterThan(10f);
+    }
+
+    [Test]
+    public void AttackAngle_WhenItsPlaceNoLongerServes_TakesAnother()
+    {
+        var angle = new AttackAngle();
+        var place = angle.Next(On(South), _ => true)!.Value;
+
+        angle.Next(On(South), point => Vector2.Distance(point, place) > 1f).Should().NotBeNull().And.NotBe(place);
+    }
+
+    [Test]
     public void AttackAngle_WhenTheTargetTurnsALittle_KeepsToItsPlace()
     {
         var angle = new AttackAngle();
