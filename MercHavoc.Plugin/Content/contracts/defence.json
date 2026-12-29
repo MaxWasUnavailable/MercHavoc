@@ -193,6 +193,19 @@
         "The engine at {map} broke down, so the freight is standing in the works yard until another engine comes. {target.short} {target:has|have} heard. The guns at the front gate will help you, but the rail runs through a gap in each wall.",
         "{employer.short} {employer:has|have} four loaders at {map} and a yard full of freight, and {target.short} {target:is|are} on the way to take it. Keep the freight in one piece until the loaders have it on the wagons."
       ]
+    },
+    {
+      "id": "late-barge", "name": "Late Barge", "mission": "MC_SignalJam", "layout": "ropewalk", "type": "defence",
+      "native": "hive-haven", "employers": ["uee", "haulers"], "targets": ["hive-haven", "raiders", "coalition"],
+      "objectives": [
+        { "id": "cargo", "kind": "protect", "label": "Hold the Cargo", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240,
+          "place": "sector:Sector_Quay", "turrets": { "min": 2, "max": 5 } }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "The cargo on the quay at {map} should have left this morning, but the barge is late and {target.short} {target:has|have} heard about it. It's stacked in three places along the water, too far apart to stand beside all of it.",
+        "{employer.short} {employer:has|have} seven dockers and three stacks of cargo on the quay at {map}, and {target.short} {target:is|are} on the way. Keep the cargo in one piece until the barge gets in."
+      ]
     }
   ]
 }

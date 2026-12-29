@@ -211,6 +211,19 @@
         "{employer.short} lost the second trench at {map} twice this month, both times while the relief was still on the road. The relief is late again. Get to the trench and keep {target.short} out of it until the relief arrives.",
         "The crew that dug the trenches at {map} is still loading its pumps and planks, and {target.short} {target:is|are} already on the way. Hold the second trench until the last truck is gone."
       ]
+    },
+    {
+      "id": "inner-square", "name": "Inner Square", "mission": "MC_SignalJam", "layout": "ropewalk", "type": "strike", "recipe": "hunters",
+      "native": "hive-haven", "employers": ["uee", "militia"], "targets": ["hive-haven", "raiders", "coalition"],
+      "site": { "x": 310, "y": 270 },
+      "objectives": [
+        { "id": "square", "kind": "reach", "label": "Clear the Square", "required": true, "place": "site", "radius": 35, "seconds": 45, "clear": true }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3000,
+      "briefing": [
+        "The bakery on the square inside the walls of {map} has been shut for two weeks, because {target.short} {target:is|are} parked in front of it. Clear the square and stay a while, in case more of them come in by the gates.",
+        "There are three gates into the middle of {map}, and {employer.short} {employer:has|have} been turned back at all three. Pick one, clear {target.short} off the square inside and hold it until {employer.short} can send people in."
+      ]
     }
   ]
 }

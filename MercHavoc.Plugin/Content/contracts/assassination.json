@@ -230,6 +230,20 @@
         "Three of {employer.short}{employer:'s|'} trucks drove into {map} last week, and none came out the other side. {target} keeps a prototype in the yard there, and it takes trucks apart. Destroy it before the next ones are due.",
         "A driver walked eighteen kilometres back from {map} to say that something in the yard had pulled the truck to pieces. {employer.short} {employer:wants|want} the {target} prototype there destroyed."
       ]
+    },
+    {
+      "id": "market-day", "name": "Market Day", "mission": "MC_SignalJam", "layout": "ropewalk", "type": "assassination", "recipe": "assassination-visit",
+      "native": "hive-haven", "employers": ["uee", "militia"], "targets": ["coalition", "raiders"],
+      "points": [ { "name": "market", "x": 91, "y": 300 } ],
+      "objectives": [
+        { "id": "buyer", "kind": "destroy", "label": "Destroy the Buyer's Squad", "tag": "command", "required": true },
+        { "id": "Obj_SignalJam_Collection 1", "label": "Collect Materials", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "{target.short} {target:has|have} sent a buyer to the market in {map}, with enough guards to keep everybody else out. The last guns sold there were used on {employer.short}. Kill the buyer and the guards.",
+        "The stallholders in {map} were told to stay at home today, because {target.short} {target:is|are} buying guns in the market. {employer.short} {employer:wants|want} the buyer dead, and the guards too. The market has five ways in."
+      ]
     }
   ]
 }

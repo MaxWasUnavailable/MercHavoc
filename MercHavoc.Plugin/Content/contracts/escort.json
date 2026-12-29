@@ -285,6 +285,22 @@
         "A track gang took three walkers into the works yard at {map} to lift the new rails, and left on foot when {target.short} turned up. The walkers are still there, with a few holes in them. Start them and walk them out.",
         "{employer.short} {employer:has|have} the track gang back from {map}, but its three walkers are still in the works yard. Get them running. The walkers will follow you out by the gate or the rail cut, and won't take much shooting."
       ]
+    },
+    {
+      "id": "boat-to-catch", "name": "Boat to Catch", "mission": "MC_SignalJam", "layout": "ropewalk", "type": "escort",
+      "native": "hive-haven", "employers": ["uee", "haulers"], "targets": ["hive-haven", "raiders"], "recipe": "cut-off",
+      "site": { "x": 268, "y": 60 },
+      "points": [ { "name": "square", "x": 310, "y": 270 } ],
+      "objectives": [
+        { "id": "restart", "kind": "work", "label": "Get the Frames Running", "required": true, "place": "point:square", "seconds": 10 },
+        { "id": "out", "kind": "escort", "label": "Walk Them to the Pier", "required": true, "variant": "hev-e-p2", "count": 3, "need": 2, "stranded": "restart", "hull": 0.5, "to": "site" },
+        { "id": "all", "kind": "escort", "label": "Bring All Three", "required": false, "of": "out" }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "timeLimitMinutes": { "min": 12, "max": 16 }, "basePay": 5500,
+      "briefing": [
+        "Three of {employer.short}{employer:'s|'} walkers were mending the square inside the walls of {map} when {target.short} came in, and the crews ran. A barge is waiting at the pier. Start the walkers and lead them down to it.",
+        "A barge has been lying at the pier in {map} since yesterday, waiting for three walkers. They're standing on the inner square with holes in them and {target.short} all around. Get them started and bring them to the pier."
+      ]
     }
   ]
 }

@@ -99,6 +99,20 @@
         "{target} is taking scrap through {map} today. The crawlers come in by the rear gate, cross the works yard and leave by the front gate and the road over the trenches. Destroy them all before they're gone.",
         "{target} has been cutting up the wrecks in front of the works at {map}, and a convoy is due through there today with the metal. {employer.short} {employer:wants|want} it stopped before it gets past the trenches and out on the road."
       ]
+    },
+    {
+      "id": "round-the-walls", "name": "Round the Walls", "mission": "MC_SignalJam", "layout": "ropewalk", "type": "convoy", "recipe": "convoy",
+      "native": "hive-haven", "employers": ["uee", "militia"], "targets": ["coalition", "raiders"],
+      "objectives": [
+        { "id": "trucks", "kind": "destroy", "label": "Stop Two Marked Trucks", "tag": "marked", "need": 2, "reveal": { "fromDifficulty": 4, "within": 90 }, "required": true },
+        { "id": "all-trucks", "kind": "destroy", "label": "Stop All Marked Trucks", "tag": "marked", "reveal": { "fromDifficulty": 4, "within": 90 }, "required": false },
+        { "id": "escorts", "kind": "destroy", "label": "Destroy the Escorts", "tag": "escort", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "{target.short} {target:is|are} running ammunition through {map} today in the same trucks the harbour uses. {employer.short} had three of them marked at the last weighbridge. Stop two of those before they're round the walls and out of the quarter.",
+        "A night watchman in {map} counted the same trucks going round the walls four nights in a row. {employer.short} had three of them marked and {employer:knows|know} they carry ammunition for {target.short}. Stop at least two before they're gone."
+      ]
     }
   ]
 }

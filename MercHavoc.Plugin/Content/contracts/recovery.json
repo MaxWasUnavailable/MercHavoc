@@ -295,6 +295,18 @@
         "A crate of gun sights was loaded onto the wrong train and ended up at {map}. {target.short} {target:is|are} emptying the wagons in the works yard one at a time. Get the crate out before {target.short} {target:gets|get} to it.",
         "{employer.short} {employer:has|have} waited six weeks for a crate of gun sights, and somebody has finally found it, on a wagon in the works yard at {map}. {target.short} {target:holds|hold} the yard. Go in and bring the crate back."
       ]
+    },
+    {
+      "id": "left-luggage", "name": "Left Luggage", "mission": "MC_SignalJam", "layout": "ropewalk", "type": "recovery", "recipe": "picketed",
+      "native": "hive-haven", "employers": ["uee", "haulers", "holdouts"], "targets": ["hive-haven", "raiders"],
+      "objectives": [
+        { "id": "case", "kind": "work", "label": "Find the Code Case", "prompt": "Search the Doorway", "required": true, "place": "sector:Sector_Lanes", "sites": 3, "seconds": 6, "find": true }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3000,
+      "briefing": [
+        "A clerk working for {employer.short} hid a case of radio codes in the lanes of {map} when {target.short} turned up, and remembers three doorways it could have been. Try them until you find the case.",
+        "{employer.short} {employer:has|have} changed every radio code twice since a case of them was left behind in {map}. It's in one of three doorways in the lanes, and {target.short} {target:is|are} already searching the houses. Find it first."
+      ]
     }
   ]
 }

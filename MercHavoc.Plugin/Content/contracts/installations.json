@@ -281,6 +281,21 @@
         "{target.short} {target:has|have} the train at {map} almost ready to run. Put one charge on the rail in the cut and another under the engine in the works yard. {employer.short} will set them off once you're clear.",
         "{employer.short} counted nine of {target.short}{target:'s|'} trains out of {map} last week. Set a charge on the rail in the cut and one under the engine. The cut leads into the works yard as well, if the front gate looks too busy."
       ]
+    },
+    {
+      "id": "dead-air", "name": "Dead Air", "mission": "MC_SignalJam", "layout": "ropewalk", "type": "installations",
+      "native": "hive-haven", "employers": ["uee", "militia"], "targets": ["hive-haven", "coalition"],
+      "objectives": [
+        { "id": "Obj_SignalJam_Jammer 1", "label": "Destroy Target", "required": true },
+        { "id": "Obj_SignalJam_Jammer 2", "label": "Destroy Target", "required": true },
+        { "id": "Obj_SignalJam_Jammer 3", "label": "Destroy Target", "required": true },
+        { "id": "Obj_SignalJam_Jammer 4", "label": "Destroy Target", "required": true }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5500,
+      "briefing": [
+        "Barges coming into {map} can't raise the harbour any more, because {target.short} {target:has|have} put jammers up in the quarter. One barge has already hit the pier. Destroy the jammers so the harbour can talk to the next one.",
+        "{employer.short} {employer:has|have} been sending messages across {map} by bicycle for five days. {target.short} {target:has|have} hidden jammers around the quarter, and {employer.short} {employer:has|have} finally worked out where. Destroy them."
+      ]
     }
   ]
 }

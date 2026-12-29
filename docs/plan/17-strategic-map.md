@@ -49,7 +49,7 @@ Six new ones, all in the same version, two of them made for frontline contracts.
 | 5 | Open mine | Copper Flats | a desert map | terraces, haul roads, sheds at the rim |
 | 6 | Coast town | Far Shore | Small Town | streets that end at the water, one bridge |
 
-Two can be made side by side. Tollgate, Sawpit and Ropewalk are built: Tollgate and Sawpit have six contracts each, none of them a frontline one, and Ropewalk has none yet. The other names are working titles.
+Two can be made side by side. Tollgate, Sawpit and Ropewalk are built: Tollgate and Sawpit have six contracts each, none of them a frontline one, and Ropewalk has seven, two of them from difficulty 1 and one from 2. The other names are working titles.
 
 ### Content
 `Content/world.json`: sectors, legs and the rules of the war.
