@@ -247,7 +247,7 @@
       "objectives": [
         { "id": "slip", "kind": "reach", "label": "Clear the Slip", "required": true, "place": "point:slip", "radius": 30, "seconds": 10, "clear": true },
         { "id": "square", "kind": "reach", "label": "Clear the Square", "required": true, "place": "point:square", "radius": 30, "seconds": 10, "clear": true },
-        { "id": "upper-town", "kind": "reach", "label": "Clear the Upper Town", "required": true, "place": "point:upper-town", "radius": 30, "seconds": 10, "clear": true }
+        { "id": "upper-town", "kind": "reach", "label": "Clear Upper Town", "required": true, "place": "point:upper-town", "radius": 30, "seconds": 10, "clear": true }
       ],
       "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3000,
       "briefing": [
