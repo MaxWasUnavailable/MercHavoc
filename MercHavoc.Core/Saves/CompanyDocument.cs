@@ -105,6 +105,10 @@ public sealed class CompanyDocument
     [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
     public PilotRosterDocument? Pilots { get; set; }
 
+    /// <summary>The key of the last encounter whose changes the company has, or null for none; left out of the JSON when null.</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public string? LastEncounter { get; set; }
+
     /// <summary>How the outfit ended, or null while it is running.</summary>
     public OutfitEndDocument? End { get; set; }
 
@@ -113,6 +117,7 @@ public sealed class CompanyDocument
     {
         ScenarioId = company.ScenarioId,
         FoundingSeed = company.FoundingSeed,
+        LastEncounter = company.LastEncounter,
         Day = company.Date.Day,
         Units = company.Units.Select(UnitDocument.From).ToList(),
         NextUnitId = company.NextUnitId,
@@ -176,7 +181,7 @@ public sealed class CompanyDocument
             Market?.ToStock(),
             settings,
             (Base ?? new OutfitBaseDocument()).ToBase(baseCatalog),
-            Pilots?.ToRoster());
+            Pilots?.ToRoster()) { LastEncounter = LastEncounter };
     }
 
     private static Ledger ToLedger(IEnumerable<LedgerEntryDocument> entries) =>

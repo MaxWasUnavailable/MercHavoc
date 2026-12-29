@@ -3,6 +3,7 @@
 // "taken"     {attacker} took {sector}, which {holder} held until then.
 // "held"      the attack is over, and {holder} still holds {sector}.
 // "contract"  the outfit completed {contract} in {sector}, which {attacker} attacks and {holder} holds.
+// "encounter" the outfit helped one of the two sides in {sector} in an encounter; the line doesn't say which.
 // "quiet"     a week without any of these: {sector} is one that nobody attacks, held by {holder}.
 //
 // A line is a text alone, or an object with its "text" and "when". Placeholders are {sector}, {holder}, {attacker} (not in
@@ -41,6 +42,12 @@
     "{contract} job wrapped up in {sector}",
     "Hired crew left {sector} this morning",
     "Somebody was paid to fight in {sector} today"
+  ],
+  "encounter": [
+    "{outfit} took a side in {sector}",
+    "Hired walker spotted at the front in {sector}",
+    "Front in {sector} moved during the night",
+    "Outfit passing through {sector} got into the fight"
   ],
   "quiet": [
     "Power was out in {sector} until noon",

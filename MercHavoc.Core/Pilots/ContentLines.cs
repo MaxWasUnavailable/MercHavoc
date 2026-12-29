@@ -51,6 +51,17 @@ internal sealed class ContentLines
     }
 
     /// <summary>
+    ///     Reads <paramref name="json" /> as a <typeparamref name="T" /> of <paramref name="schemaVersion" /> whose entries are
+    ///     checked one by one afterwards, so that one with a problem can be left out on its own. The file is null if it can't
+    ///     be read as one.
+    /// </summary>
+    public static (T? File, ContentLines? Lines, IReadOnlyList<string> Errors) Open<T>(string json, int schemaVersion) where T : ContentDto
+    {
+        var (file, errors) = Read<T, Tuple<T, ContentLines>>(json, schemaVersion, Tuple.Create);
+        return (file?.Item1, file?.Item2, errors);
+    }
+
+    /// <summary>
     ///     Reports <paramref name="problem" /> of the value at <paramref name="path" />, such as <c>hire.fees[1]</c>, at its
     ///     line, or at the line of what should contain it if it is left out.
     /// </summary>

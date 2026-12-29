@@ -4,27 +4,14 @@ using MercHavoc.Core.Factions;
 
 namespace MercHavoc.Core.Contracts;
 
-/// <summary>
-///     When a briefing line applies: for each condition key, the values one of which the contract must have, and the
-///     difficulty range it must be in. A line without conditions applies to every contract.
-/// </summary>
-/// <param name="Values">Allowed values per condition key (<see cref="Keys" />).</param>
-/// <param name="Difficulty">The allowed difficulty range, or null for any.</param>
-public sealed record BriefingCondition(IReadOnlyDictionary<string, IReadOnlyList<string>> Values, IntRange? Difficulty)
+/// <summary>What the conditions of briefing lines (<see cref="FactCondition" />) can ask of a contract.</summary>
+public static class BriefingCondition
 {
     /// <summary>The condition key of the difficulty range.</summary>
     public const string DifficultyKey = "difficulty";
 
     /// <summary>The condition keys matched against a contract's facts (<see cref="Facts" />).</summary>
     public static readonly IReadOnlyList<string> Keys = ["template", "type", "employer", "employerKind", "target", "targetKind", "region", "map", "objective"];
-
-    /// <summary>How specific the condition is: the number of conditions.</summary>
-    public int Count => Values.Count + (Difficulty == null ? 0 : 1);
-
-    /// <summary>True if a contract with <paramref name="facts" /> and <paramref name="difficulty" /> meets every condition.</summary>
-    public bool Matches(IReadOnlyDictionary<string, IReadOnlyList<string>> facts, int difficulty) =>
-        Values.All(c => facts.TryGetValue(c.Key, out var values) && values.Any(c.Value.Contains)) &&
-        (Difficulty == null || (difficulty >= Difficulty.Min && difficulty <= Difficulty.Max));
 
     /// <summary>
     ///     A contract's values per condition key: its template and mission type, employer and target ids and their kinds,
@@ -77,7 +64,7 @@ public sealed record BriefingCondition(IReadOnlyDictionary<string, IReadOnlyList
 }
 
 /// <summary>A briefing line: its text with placeholders (<see cref="BriefingText" />) and when it applies.</summary>
-public sealed record BriefingLine(BriefingCondition When, string Text)
+public sealed record BriefingLine(FactCondition When, string Text)
 {
     /// <summary>What a list of lines without one needs, for error messages.</summary>
     internal static readonly string FallbackRule =

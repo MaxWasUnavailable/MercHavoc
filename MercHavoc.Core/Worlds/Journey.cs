@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Outfits;
@@ -16,15 +17,26 @@ namespace MercHavoc.Core.Worlds;
 /// <param name="Departed">The day it began.</param>
 public sealed record Journey(string ContractId, SectorPlace Site, Way Way, CalendarDate Departed)
 {
+    /// <summary>The days it stood still on the way, oldest first.</summary>
+    public IReadOnlyList<Delay> Delays { get; init; } = [];
+
     /// <summary>The day it arrives.</summary>
-    public CalendarDate Arrives => Departed.AddDays(Way.Days);
+    public CalendarDate Arrives => DayAfter(Way.Days);
+
+    /// <summary>The day on which <paramref name="days" /> of the way are travelled, with the delays before that.</summary>
+    public CalendarDate DayAfter(int days) =>
+        Delays.Aggregate(Departed.AddDays(days), (day, delay) => day.Day > delay.From.Day ? day.AddDays(delay.Days) : day);
+
+    /// <summary>The trip standing still for <paramref name="days" /> more days from the end of <paramref name="today" /> on.</summary>
+    public Journey DelayedBy(int days, CalendarDate today) => this with { Delays = Delays.Append(new Delay(today, days)).ToList() };
 
     /// <summary>The trip from <paramref name="from" /> to <paramref name="contract" />, begun on <paramref name="today" />; null when its map has no place.</summary>
     public static Journey? To(World world, Sector from, Contract contract, CalendarDate today) =>
         Along(world, from, contract.Id, contract.Map, contract.Layout, today);
 
     /// <summary>The days travelled up to <paramref name="today" />.</summary>
-    public int Travelled(CalendarDate today) => Math.Min(Way.Days, Math.Max(0, today.Day - Departed.Day));
+    public int Travelled(CalendarDate today) => Math.Min(Way.Days, Math.Max(0,
+        today.Day - Departed.Day - Delays.Sum(delay => Math.Min(delay.Days, Math.Max(0, today.Day - delay.From.Day)))));
 
     /// <summary>The days still to go on <paramref name="today" />; 0 once it has arrived.</summary>
     public int DaysLeft(CalendarDate today) => Way.Days - Travelled(today);
@@ -38,9 +50,11 @@ public sealed record Journey(string ContractId, SectorPlace Site, Way Way, Calen
     /// <summary>
     ///     Why the trip stops after <paramref name="day" />, one day of <paramref name="company" /> on the way, or
     ///     <see cref="TravelStop.None" /> when it goes on. Everything that interrupts a trip is decided here.
+    ///     <paramref name="encounter" /> is true when one came up that day.
     /// </summary>
-    public TravelStop StopAfter(CalendarAdvance day, Company company) =>
+    public TravelStop StopAfter(CalendarAdvance day, Company company, bool encounter = false) =>
         day.WentBankrupt ? TravelStop.OutfitEnded
+        : encounter ? TravelStop.Encounter
         : HasArrived(day.To) ? TravelStop.Arrived
         : day.Completed.Count > 0 && company.AwaitingRepair.Any() ? TravelStop.JobDone
         : TravelStop.None;
@@ -51,11 +65,19 @@ public sealed record Journey(string ContractId, SectorPlace Site, Way Way, Calen
             : null;
 }
 
+/// <summary>Days a trip stands still.</summary>
+/// <param name="From">The day after which it does.</param>
+/// <param name="Days">How many.</param>
+public sealed record Delay(CalendarDate From, int Days);
+
 /// <summary>Why a trip stops after a day.</summary>
 public enum TravelStop
 {
     /// <summary>It goes on.</summary>
     None,
+
+    /// <summary>An encounter waits for a choice.</summary>
+    Encounter,
 
     /// <summary>The outfit is at the contract's place.</summary>
     Arrived,

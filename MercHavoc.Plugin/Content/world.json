@@ -27,9 +27,13 @@
 // holder's hands. Nobody attacks a sector for "rest" weeks after a front there ended, and nobody holds and attacks more than
 // "limit" sectors together.
 // "win" is how many segments a completed contract in a contested sector moves for the side it helped.
+//
+// "encounters" is how often one comes up (encounters/_format.md): the chance in percent on a day of travel, on the day of an
+// arrival and on a day waited. "rest" is the days from one to the next at least, "again" those until the same one can come back.
 {
   "schemaVersion": 1,
   "start": "canyons",
+  "encounters": { "travel": 25, "arrival": 10, "waiting": 4, "rest": 3, "again": 60 },
   "war": { "moves": [25, 15, 20, 15, 25], "lean": 5, "fronts": { "min": 2, "max": 3 }, "opening": 6, "rest": 4, "limit": 5, "win": 1 },
   "sectors": [
     {

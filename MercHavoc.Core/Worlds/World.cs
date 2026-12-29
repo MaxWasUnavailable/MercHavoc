@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Encounters;
 
 namespace MercHavoc.Core.Worlds;
 
@@ -48,6 +49,9 @@ public sealed class World
 
     /// <summary>How the war over the sectors goes.</summary>
     public WarRules War { get; }
+
+    /// <summary>How often encounters come up; never if left out.</summary>
+    public EncounterRules Encounters { get; init; } = EncounterRules.None;
 
     /// <summary>The sector with <paramref name="id" />, or null.</summary>
     public Sector? Sector(string id) => Sectors.FirstOrDefault(s => s.Id == id);

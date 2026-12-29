@@ -32,7 +32,10 @@ public enum LedgerEntryKind
     Base,
 
     /// <summary>Hiring a pilot.</summary>
-    Hiring
+    Hiring,
+
+    /// <summary>Scrip received or paid in an encounter.</summary>
+    Encounter
 }
 
 /// <summary>A dated change to an outfit's funds.</summary>

@@ -33,11 +33,10 @@ public sealed record CommsRange(int? Min, int? Max)
 /// <summary>When a comms line applies: every key must match, with any of its values.</summary>
 /// <param name="Words">The keys matched against words: a briefing's and <see cref="CommsSituation.Facts" />' own.</param>
 /// <param name="Numbers">The ranges per key of <see cref="NumberKeys" />.</param>
-public sealed record CommsCondition(BriefingCondition Words, IReadOnlyDictionary<string, IReadOnlyList<CommsRange>> Numbers)
+public sealed record CommsCondition(FactCondition Words, IReadOnlyDictionary<string, IReadOnlyList<CommsRange>> Numbers)
 {
     /// <summary>The condition of a line that always applies.</summary>
-    public static readonly CommsCondition Any =
-        new(new BriefingCondition(new Dictionary<string, IReadOnlyList<string>>(), null), new Dictionary<string, IReadOnlyList<CommsRange>>());
+    public static readonly CommsCondition Any = new(FactCondition.None, new Dictionary<string, IReadOnlyList<CommsRange>>());
 
     /// <summary>The keys matched against numbers.</summary>
     public static readonly IReadOnlyList<string> NumberKeys = [BriefingCondition.DifficultyKey, "hull", "squad", "time"];

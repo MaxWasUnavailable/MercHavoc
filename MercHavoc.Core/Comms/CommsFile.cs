@@ -235,7 +235,7 @@ public sealed class CommsFile
             }
 
             problems.ForEach(Problem);
-            return problems.Count > 0 ? null : new CommsCondition(new BriefingCondition(words, null), numbers);
+            return problems.Count > 0 ? null : new CommsCondition(new FactCondition(words), numbers);
         }
 
         private List<string> Problems(CommsMessage message, CommsEvent @event)

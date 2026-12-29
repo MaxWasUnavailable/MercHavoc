@@ -39,6 +39,7 @@
         <ModContent Include="Content\base.json"/>
         <ModContent Include="Content\contracts.json"/>
         <ModContent Include="Content\contracts\*.json;Content\contracts\_format.md" Subfolder="contracts\"/>
+        <ModContent Include="Content\encounters\*.json;Content\encounters\_format.md" Subfolder="encounters\"/>
         <ModContent Include="Content\map-shells.json"/>
         <ModContent Include="Content\maps\*.json;Content\maps\_format.md" Subfolder="maps\"/>
         <ModContent Include="Content\world.json"/>

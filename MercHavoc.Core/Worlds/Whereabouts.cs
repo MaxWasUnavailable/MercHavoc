@@ -1,5 +1,6 @@
 using System.Linq;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Encounters;
 using MercHavoc.Core.Outfits;
 
 namespace MercHavoc.Core.Worlds;
@@ -11,6 +12,18 @@ public sealed record Whereabouts(Sector Base, Journey? Journey = null)
 {
     /// <summary>The sector it is in on <paramref name="today" />.</summary>
     public Sector SectorOn(CalendarDate today) => Journey?.SectorOn(today) ?? Base;
+
+    /// <summary>What it does on <paramref name="today" />, as encounters see it.</summary>
+    public EncounterMoment MomentOn(CalendarDate today) =>
+        Journey is not { } journey || today.Day > journey.Arrives.Day || journey.Way.Days == 0 ? EncounterMoment.Waiting
+        : today == journey.Arrives ? EncounterMoment.Arrival
+        : EncounterMoment.Travel;
+
+    /// <summary>Where it is once <paramref name="answered" /> is: its delay of the trip counts from today.</summary>
+    public Whereabouts With(AnsweredEncounter answered) =>
+        Journey != null && answered.Changes.FirstOrDefault(change => change.Kind == EncounterChangeKind.Delay) is { } delay
+            ? this with { Journey = Journey.DelayedBy(delay.Amount, answered.Day) }
+            : this;
 
     /// <summary>
     ///     Where it is by <paramref name="book" />, whose accepted contract decides on the trip: a contract accepted without

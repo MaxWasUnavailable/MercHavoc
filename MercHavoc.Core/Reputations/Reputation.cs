@@ -142,7 +142,11 @@ public sealed class Reputation
     /// <summary>Sets the standing with <paramref name="factionId" />, within its range, for testing.</summary>
     public void SetStanding(string factionId, int standing) => _standings[factionId] = ClampStanding(standing);
 
-    private int StandingChange(string factionId, int change) => ClampStanding(StandingWith(factionId) + change) - StandingWith(factionId);
+    /// <summary>Changes the standing with <paramref name="factionId" /> by <paramref name="change" />, within its cap.</summary>
+    public void ChangeStanding(string factionId, int change) => SetStanding(factionId, StandingWith(factionId) + change);
+
+    /// <summary>What is left of <paramref name="change" /> to the standing with <paramref name="factionId" /> within its cap. Nothing changes.</summary>
+    public int StandingChange(string factionId, int change) => ClampStanding(StandingWith(factionId) + change) - StandingWith(factionId);
 
     private int ClampNotoriety(int notoriety) => Math.Clamp(notoriety, 0, Rules.Notoriety.Max);
 

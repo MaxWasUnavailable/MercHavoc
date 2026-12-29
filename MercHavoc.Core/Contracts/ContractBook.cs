@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Economy;
+using MercHavoc.Core.Encounters;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Worlds;
@@ -51,11 +52,14 @@ public sealed class ContractBook
 {
     private readonly List<Contract> _board;
     private readonly List<ContractRecord> _history;
+    private readonly List<string> _promised;
 
     /// <summary>Restores a book from its parts; without the day its board was <paramref name="posted" />, that is the founding day.</summary>
     public ContractBook(long seed, IEnumerable<Contract> board, Contract? accepted, Reputation reputation, IEnumerable<ContractRecord> history,
-        CalendarDate? posted = null, bool launched = false)
+        CalendarDate? posted = null, bool launched = false, string? lastEncounter = null, IEnumerable<string>? promised = null)
     {
+        LastEncounter = lastEncounter;
+        _promised = (promised ?? []).ToList();
         Seed = seed;
         Launched = launched && accepted != null;
         Posted = posted ?? CalendarDate.First;
@@ -285,12 +289,62 @@ public sealed class ContractBook
     }
 
     /// <summary>
-    ///     Counts the settled contracts in <paramref name="war" /> that came after the last one it has counted, each on the day
-    ///     it ended: all of them in a war that has counted none. Returns what happened, oldest first.
+    ///     Counts the settled contracts in <paramref name="war" /> that came after the last one it has counted, and likewise
+    ///     what <paramref name="encounters" /> did to fronts, each on its day: all of them in a war that has counted none.
+    ///     Returns what happened, oldest first. An encounter comes before a contract that ended the same day, since none ends
+    ///     while an encounter waits.
     /// </summary>
-    public IReadOnlyList<WarEvent> CountIn(War war) =>
-        _history.Skip(_history.FindLastIndex(r => r.ContractId == war.LastContract) + 1)
-            .SelectMany(record => war.Push(record.Date, record.Front, record.ContractId)).ToList();
+    public IReadOnlyList<WarEvent> CountIn(War war, IReadOnlyList<EncounterFront>? encounters = null)
+    {
+        var fronts = (encounters ?? []).ToList();
+        var contracts = _history.Skip(_history.FindLastIndex(r => r.ContractId == war.LastContract) + 1)
+            .Select(record => (record.Date.Day, Count: (Func<IReadOnlyList<WarEvent>>)(() => war.Push(record.Date, record.Front, record.ContractId))));
+        return fronts.Skip(fronts.FindLastIndex(front => front.Key == war.LastEncounter) + 1)
+            .Select(front => (front.Day.Day, Count: (Func<IReadOnlyList<WarEvent>>)(() => war.PushEncounter(front))))
+            .Concat(contracts).OrderBy(deed => deed.Day).SelectMany(deed => deed.Count()).ToList();
+    }
+
+    /// <summary>The key of the last encounter whose changes the book has (<see cref="Apply" />), or null for none.</summary>
+    public string? LastEncounter { get; private set; }
+
+    /// <summary>The offers encounters brought that aren't posted yet, each by its employer's id, or empty for anybody.</summary>
+    public IReadOnlyList<string> Promised => _promised;
+
+    /// <summary>
+    ///     Applies what <paramref name="answered" /> changes here, unless it was before: standing, and offers, which
+    ///     <see cref="PostPromised" /> posts. Returns true if it did.
+    /// </summary>
+    public bool Apply(AnsweredEncounter answered)
+    {
+        if (answered.Key == LastEncounter)
+            return false;
+
+        LastEncounter = answered.Key;
+        foreach (var change in answered.Changes)
+        {
+            if (change.Kind == EncounterChangeKind.Standing)
+                Reputation.ChangeStanding(change.Id!, change.Amount);
+            else if (change.Kind == EncounterChangeKind.Offer)
+                _promised.Add(change.Id ?? "");
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    ///     Posts the <see cref="Promised" /> offers in the first ring of <paramref name="rules" /> beside those on the board, if
+    ///     there are any and no contract is accepted; returns true if it did. The rest is as for <see cref="PostBoard" />.
+    /// </summary>
+    public bool PostPromised(ContractGenerator generator, BoardRules rules, Func<ContractTemplate, int> days, Func<ContractTemplate, SectorState>? sectors = null)
+    {
+        if (_promised.Count == 0 || _board.Count == 0 || Accepted != null)
+            return false;
+
+        foreach (var employer in _promised)
+            _board.Add(generator.GenerateOffer(Seed, _board, rules, Reputation, days, sectors, employer == "" ? null : employer));
+        _promised.Clear();
+        return true;
+    }
 
     /// <summary>
     ///     Applies the latest settled contract to <paramref name="company" /> unless its ledger already has it: a

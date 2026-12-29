@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Encounters;
 using MercHavoc.Core.Outfits;
 
 namespace MercHavoc.Core.Worlds;
@@ -20,8 +21,9 @@ public sealed class War
     private readonly Dictionary<string, SectorState> _states;
 
     /// <summary>Restores a war from its parts: the last <paramref name="week" /> that has passed and a state for each sector.</summary>
-    public War(World world, long seed, int week, IEnumerable<SectorState> states, string? lastContract)
+    public War(World world, long seed, int week, IEnumerable<SectorState> states, string? lastContract, string? lastEncounter = null)
     {
+        LastEncounter = lastEncounter;
         World = world;
         Seed = seed;
         Week = week;
@@ -40,6 +42,9 @@ public sealed class War
 
     /// <summary>The id of the last contract counted (<see cref="Push" />), or null for none.</summary>
     public string? LastContract { get; private set; }
+
+    /// <summary>The key of the last encounter counted (<see cref="PushEncounter" />), or null for none.</summary>
+    public string? LastEncounter { get; private set; }
 
     /// <summary>The state of every sector, in the order of <see cref="Worlds.World.Sectors" />.</summary>
     public IReadOnlyList<SectorState> Sectors => World.Sectors.Select(Of).ToList();
@@ -95,10 +100,29 @@ public sealed class War
             return events;
 
         LastContract = contractId;
+        return Count(today, move, WarEventKind.Contract, contractId, events);
+    }
+
+    /// <summary>
+    ///     Counts an encounter's <paramref name="front" /> as <see cref="Push" /> does a contract; returns what happened. The
+    ///     last one counted isn't counted again.
+    /// </summary>
+    public IReadOnlyList<WarEvent> PushEncounter(EncounterFront front)
+    {
+        var events = PassTo(front.Day).ToList();
+        if (front.Key == LastEncounter)
+            return events;
+
+        LastEncounter = front.Key;
+        return Count(front.Day, front.Move, WarEventKind.Encounter, null, events);
+    }
+
+    private List<WarEvent> Count(CalendarDate today, FrontMove? move, WarEventKind kind, string? contractId, List<WarEvent> events)
+    {
         if (move == null || !_states.TryGetValue(move.Sector, out var state) || state.Contest is not { } contest)
             return events;
 
-        events.Add(new WarEvent(WarEventKind.Contract, today, state.Sector, state.Holder, contest.By, contractId));
+        events.Add(new WarEvent(kind, today, state.Sector, state.Holder, contest.By, contractId));
         events.AddRange(Shift(today, move));
         return events;
     }

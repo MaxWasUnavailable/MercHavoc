@@ -7,7 +7,7 @@ namespace MercHavoc.Core.Worlds;
 
 /// <summary>
 ///     The parsed news file: JSON with a <c>schemaVersion</c> and the lines for each kind of event (<c>opened</c>,
-///     <c>taken</c>, <c>held</c>, <c>contract</c> and <c>quiet</c>), each a <c>text</c> with optional <c>when</c>
+///     <c>taken</c>, <c>held</c>, <c>contract</c>, <c>encounter</c> and <c>quiet</c>), each a <c>text</c> with optional <c>when</c>
 ///     conditions, or a text alone. Each kind needs two lines that fit any event of it: without conditions and without
 ///     <c>{outfit}</c>, which can make a line too long. Comments are allowed and unknown fields are errors.
 /// </summary>
@@ -43,7 +43,8 @@ public sealed class NewsFile
                 [WarEventKind.Taken] = ToLines(file.Taken, WarEventKind.Taken, "taken", world, lines),
                 [WarEventKind.Held] = ToLines(file.Held, WarEventKind.Held, "held", world, lines),
                 [WarEventKind.Contract] = ToLines(file.Contract, WarEventKind.Contract, "contract", world, lines),
-                [WarEventKind.Quiet] = ToLines(file.Quiet, WarEventKind.Quiet, "quiet", world, lines)
+                [WarEventKind.Encounter] = ToLines(file.Encounter, WarEventKind.Encounter, "encounter", world, lines),
+                [WarEventKind.Quiet] =ToLines(file.Quiet, WarEventKind.Quiet, "quiet", world, lines)
             }));
         return new NewsFile(content, errors);
     }
@@ -77,6 +78,7 @@ public sealed class NewsFile
         public List<BriefingLineDto?>? Taken { get; set; }
         public List<BriefingLineDto?>? Held { get; set; }
         public List<BriefingLineDto?>? Contract { get; set; }
+        public List<BriefingLineDto?>? Encounter { get; set; }
         public List<BriefingLineDto?>? Quiet { get; set; }
     }
 }

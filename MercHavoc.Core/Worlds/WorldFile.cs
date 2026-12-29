@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Encounters;
 using MercHavoc.Core.Economy;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Maps;
@@ -12,7 +13,7 @@ namespace MercHavoc.Core.Worlds;
 
 /// <summary>
 ///     The parsed world file: JSON with a <c>schemaVersion</c>, the sector an outfit <c>start</c>s in, the rules of the
-///     <c>war</c> (<see cref="WarRules" />), the <c>sectors</c> and the <c>legs</c> between them. A sector has an <c>id</c>,
+///     <c>war</c> (<see cref="WarRules" />), the <c>encounters</c>' chances (<see cref="EncounterRules" />), the <c>sectors</c> and the <c>legs</c> between them. A sector has an <c>id</c>,
 ///     <c>name</c>, <c>biome</c>, <c>holder</c> (what factions have as <c>holds</c>), <c>home</c> (true for its holder's),
 ///     <c>contest</c> (<c>by</c> whom, and the <c>front</c>), a point in each of its <c>areas</c>, its <c>label</c> and
 ///     <c>stand</c>, and <c>places</c>, each a <c>map</c> or a <c>layout</c> and where it lies (<c>at</c>); its
@@ -70,6 +71,7 @@ public sealed class WorldFile
         foreach (var twice in legs.GroupBy(l => string.Join(" and ", new[] { l.From.Id, l.To.Id }.OrderBy(id => id, StringComparer.Ordinal))).Where(g => g.Count() > 1))
             lines.Report("legs", $"join {twice.Key} more than once");
         var war = ToWar(file.War ?? new WarDto(), lines);
+        var encounters = file.Encounters == null ? EncounterRules.None : ToEncounters(file.Encounters, lines);
         if (lines.Errors.Count > 0)
             return null!;
 
@@ -77,7 +79,16 @@ public sealed class WorldFile
             lines.Report("sectors", $"have '{holder.Id}' hold and attack {fields}, more than war.limit");
         foreach (var sector in World.Unreached(sectors, legs))
             lines.Report($"sectors[{sectors.IndexOf(sector)}]", $"'{sector.Id}' is reached by no leg from '{sectors[0].Id}'");
-        return lines.Errors.Count > 0 ? null! : new World(holders, sectors, legs, start!, war);
+        return lines.Errors.Count > 0 ? null! : new World(holders, sectors, legs, start!, war) { Encounters = encounters };
+    }
+
+    private static EncounterRules ToEncounters(EncountersDto dto, ContentLines lines)
+    {
+        foreach (var (name, chance) in new[] { ("travel", dto.Travel), ("arrival", dto.Arrival), ("waiting", dto.Waiting) })
+            lines.Require(chance is >= 0 and <= 100, $"encounters.{name}", "must be from 0 to 100");
+        lines.Require(dto.Rest >= 1, "encounters.rest", "must be at least 1");
+        lines.Require(dto.Again >= 1, "encounters.again", "must be at least 1");
+        return new EncounterRules(dto.Travel, dto.Arrival, dto.Waiting, dto.Rest, dto.Again);
     }
 
     private static WarRules ToWar(WarDto dto, ContentLines lines)
@@ -186,8 +197,18 @@ public sealed class WorldFile
     {
         public string? Start { get; set; }
         public WarDto? War { get; set; }
+        public EncountersDto? Encounters { get; set; }
         public List<SectorDto?>? Sectors { get; set; }
         public List<LegDto?>? Legs { get; set; }
+    }
+
+    private sealed class EncountersDto
+    {
+        public int Travel { get; set; }
+        public int Arrival { get; set; }
+        public int Waiting { get; set; }
+        public int Rest { get; set; }
+        public int Again { get; set; }
     }
 
     private sealed class WarDto

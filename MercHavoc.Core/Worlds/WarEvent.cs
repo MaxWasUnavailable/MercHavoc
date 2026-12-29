@@ -17,6 +17,9 @@ public enum WarEventKind
     /// <summary>A contract was completed in a contested sector, whether it moved the front or not.</summary>
     Contract,
 
+    /// <summary>The outfit took a side in a contested sector in an encounter.</summary>
+    Encounter,
+
     /// <summary>A week passed without a front that opened or ended by itself, whatever contracts did in it. The sector is one nobody attacks.</summary>
     Quiet
 }

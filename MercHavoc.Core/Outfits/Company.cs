@@ -4,6 +4,7 @@ using System.Linq;
 using MercHavoc.Core.Bases;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Economy;
+using MercHavoc.Core.Encounters;
 using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
@@ -41,6 +42,10 @@ public sealed record CalendarAdvance(
     bool WentBankrupt,
     CalendarDate? Restock = null)
 {
+    /// <summary>These days and those of <paramref name="next" />, which follow them.</summary>
+    internal CalendarAdvance Then(CalendarAdvance next) => new(From, next.To, [.. Completed, .. next.Completed], [.. Installed, .. next.Installed],
+        [.. Charges, .. next.Charges], next.WentBankrupt, Restock ?? next.Restock);
+
     /// <summary>What happened on the way as timeline events, by day; on one day the jobs, then the installations, the upkeep and the restock.</summary>
     public IReadOnlyList<TimelineEvent> Resolved()
     {
@@ -690,6 +695,58 @@ public sealed class Company
 
         Date = target;
         return new CalendarAdvance(from, Date, completed, installed, charges, false, restock ?? RestockSince(from));
+    }
+
+    /// <summary>
+    ///     Lets up to <paramref name="days" /> days pass as <see cref="Advance" /> does, one at a time, until
+    ///     <paramref name="stops" /> holds after one of them or the outfit is bankrupt. The same days bring the same as at once.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
+    public CalendarAdvance AdvanceDaily(int days, UpkeepRates upkeep, Func<bool> stops)
+    {
+        var passed = Advance(1, upkeep);
+        for (var day = 1; day < days && !passed.WentBankrupt && !stops(); day++)
+            passed = passed.Then(Advance(1, upkeep));
+        return passed;
+    }
+
+    /// <summary>The key of the last encounter whose changes the company has (<see cref="Apply" />), or null for none.</summary>
+    public string? LastEncounter { get; internal set; }
+
+    /// <summary>
+    ///     Applies what <paramref name="answered" /> changes here, unless it was before: funds, hulls, the stock and days that
+    ///     pass, charging <paramref name="upkeep" />. Returns true if it did.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
+    public bool Apply(AnsweredEncounter answered, UpkeepRates upkeep)
+    {
+        if (answered.Key == LastEncounter)
+            return false;
+
+        RequireRunning();
+        LastEncounter = answered.Key;
+        foreach (var change in answered.Changes)
+        {
+            switch (change.Kind)
+            {
+                case EncounterChangeKind.Scrip:
+                    Ledger.Record(Date, LedgerEntryKind.Encounter, change.Amount, answered.Title, answered.Key);
+                    break;
+                case EncounterChangeKind.Hull when _units.Any(unit => unit.Id == change.Unit):
+                    RecordHull(change.Unit, change.Hull);
+                    break;
+                case EncounterChangeKind.Item:
+                    AddStock(change.Id!, change.Amount);
+                    break;
+                case EncounterChangeKind.Piece:
+                    ChassisPieces.Add(new ChassisPiece(change.Id!), change.Amount);
+                    break;
+            }
+        }
+
+        if (answered.Changes.Where(change => change.Kind == EncounterChangeKind.Days).Sum(change => change.Amount) is > 0 and var days)
+            Advance(days, upkeep);
+        return true;
     }
 
     // The first market restock after from, up to today; null if none came or the stock has never been drawn.

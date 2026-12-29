@@ -38,6 +38,9 @@ public sealed class WarDocument
     /// <summary>The id of the last contract counted, or null for none.</summary>
     public string? LastContract { get; set; }
 
+    /// <summary>The key of the last encounter counted, or null for none.</summary>
+    public string? LastEncounter { get; set; }
+
     /// <summary>The sectors.</summary>
     public List<WarSectorDocument> Sectors { get; set; } = [];
 
@@ -53,6 +56,7 @@ public sealed class WarDocument
         Seed = war.Seed,
         Week = war.Week,
         LastContract = war.LastContract,
+        LastEncounter = war.LastEncounter,
         Sectors = war.Sectors.Select(s => new WarSectorDocument
             { Id = s.Sector.Id, Holder = s.Holder.Id, Attacker = s.Contest?.By.Id, Front = s.Contest?.Front, RestUntil = s.RestUntil }).ToList(),
         News = news.Lines.Select(line => new NewsLineDocument { Day = line.Day.Day, Text = line.Text }).ToList(),
@@ -84,7 +88,7 @@ public sealed class WarDocument
             var states = world.Sectors.Select(sector => ToState(sector, stored.Sectors?.FirstOrDefault(s => s?.Id == sector.Id), world)).ToList();
             return states.IndexOf(null) is var broken && broken >= 0
                 ? Founded($"It has no state that '{world.Sectors[broken].Id}' can have")
-                : new WarRead(new War(world, stored.Seed, stored.Week, states.Select(s => s!), stored.LastContract), ToNews(stored), null, []);
+                : new WarRead(new War(world, stored.Seed, stored.Week, states.Select(s => s!), stored.LastContract, stored.LastEncounter), ToNews(stored), null, []);
         }
         catch (Exception e) when (e is JsonException or ArgumentException or InvalidCastException or FormatException or OverflowException)
         {

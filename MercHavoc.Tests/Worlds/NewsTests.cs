@@ -27,6 +27,7 @@ public class NewsTests
           "taken": ["{attacker} took {sector}", "{holder} left {sector}"],
           "held": ["{holder} kept {sector}", "{attacker} left {sector}"],
           "contract": ["{contract} done", "Work in {sector}", "{outfit} did {contract}"],
+          "encounter": ["Walker seen in {sector}", "Shots in {sector}"],
           "quiet": ["Rain in {sector}", "Wind in {sector}", { "when": { "biome": "snow" }, "text": "Snow in {sector}" }]
         }
         """;
@@ -179,7 +180,7 @@ public class NewsTests
         from happened in new[] { new WarEvent(WarEventKind.Quiet, CalendarDate.First, sector, holder, null) }.Concat(
             from attacker in World.Holders
             where !sector.Home && attacker.IsHostileTo(holder)
-            from kind in new[] { WarEventKind.Opened, WarEventKind.Taken, WarEventKind.Held, WarEventKind.Contract }
+            from kind in new[] { WarEventKind.Opened, WarEventKind.Taken, WarEventKind.Held, WarEventKind.Contract, WarEventKind.Encounter }
             select new WarEvent(kind, CalendarDate.First, sector, holder, attacker))
         select happened;
 

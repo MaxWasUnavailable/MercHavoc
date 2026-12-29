@@ -90,7 +90,7 @@ public class WorldTests
     {
         var json = JsonConvert.SerializeObject(WorldDocument.From(new Whereabouts(Sector("open-dunes"))));
 
-        WorldDocument.Read(json, World).Should().Be(new WorldRead(new Whereabouts(Sector("open-dunes")), null));
+        WorldDocument.Read(json, World).Should().Match<WorldRead>(read => read.Place == new Whereabouts(Sector("open-dunes"), null) && read.Problem == null);
     }
 
     [Test]

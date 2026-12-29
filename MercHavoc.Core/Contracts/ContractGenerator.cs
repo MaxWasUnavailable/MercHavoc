@@ -143,13 +143,28 @@ public sealed class ContractGenerator
             .OrderBy(drawn => drawn.Number).Select(drawn => drawn.Contract).ToList();
     }
 
+    /// <summary>
+    ///     One more offer for the <paramref name="board" /> that <see cref="GenerateBoard" /> posted from <paramref name="seed" />,
+    ///     in the first ring of <paramref name="rules" />, from <paramref name="employerId" /> where it can post one, or anybody
+    ///     for null.
+    /// </summary>
+    public Contract GenerateOffer(long seed, IReadOnlyList<Contract> board, BoardRules rules, Reputation reputation, Func<ContractTemplate, int> days,
+        Func<ContractTemplate, SectorState>? sectors = null, string? employerId = null)
+    {
+        var id = Enumerable.Range(rules.Size + 1, board.Count + 1).Select(number => Id(seed, number)).First(id => board.All(c => c.Id != id));
+        var posted = _templates.Where(t => board.Any(c => c.TemplateId == t.Id)).ToList();
+        var ground = new Ground(rules.Weights, sectors == null ? [] : _templates.ToDictionary(t => t.Id, sectors));
+        return Draw(SeededRandom.From(id), id, posted, _templates.ToDictionary(t => t.Id, t => rules.RingOf(days(t))), 0, ground, reputation, false, employerId);
+    }
+
     // A contract of a board, an employer first: each template counts evenly, shared by its employers, and an employer times
-    // its mean weight over the templates it could post here.
+    // its mean weight over the templates it could post here. With an employer given, it is that one where it has a template.
     private Contract Draw(SeededRandom random, string id, ICollection<ContractTemplate> posted, IReadOnlyDictionary<string, int> rings, int ring,
-        Ground ground, Reputation reputation, bool easy)
+        Ground ground, Reputation reputation, bool easy, string? employerId = null)
     {
         var highest = Math.Max(reputation.Ceiling - (easy ? reputation.Rules.EasySlot.BelowCeiling : 0), _templates.Min(t => t.Difficulty.Min));
         var inReach = _templates.Where(t => t.Difficulty.Min <= highest).ToList();
+        inReach = WhileLeft(inReach, t => employerId == null || Employers(t).Any(e => e.Id == employerId));
         var open = WhileLeft(inReach, t => !posted.Contains(t));
         open = WhileLeft(open, t => posted.All(p => p.Map != t.Map));
         open = WhileLeft(open, t => posted.Count(p => p.Type == t.Type) < MaxOfAType);
@@ -158,6 +173,8 @@ public sealed class ContractGenerator
 
         var hiring = open.SelectMany(t => Employers(t).Select(e => (Employer: e, Weight: ground.OfEmployer(e, t))))
             .GroupBy(offer => offer.Employer).ToDictionary(offers => offers.Key, offers => offers.Average(offer => offer.Weight));
+        if (hiring.Keys.FirstOrDefault(e => e.Id == employerId) is { } asked)
+            hiring = new Dictionary<Faction, double> { [asked] = hiring[asked] };
         var highestWeight = hiring.Values.Max();
         Faction employer;
         do
