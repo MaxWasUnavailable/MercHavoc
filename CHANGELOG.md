@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A convoy contract against the raiders, the Coalition or the Militia: Supply Trucks, at Forest Factory. Two of its three marked trucks have to be stopped.
 - The squad selection has a seat beside each squadmate, for one of your pilots or else the base crew. The last pairing is remembered.
 - A squadmate shoots as well as its pilot's Gunnery.
+- A squadmate under fire sidesteps, shields a damaged arm or keeps rolling, and dodges slow shots, as far as its pilot's Piloting goes.
 - The squad strip shows each squadmate's pilot.
 - A pilot whose unit is destroyed bails out or is killed: a 20% chance in a completed contract, 40% in any other, half that for a pilot with Gets Out.
 - The mission's end screen and the after-action report show what became of each pilot. Skill points can be spent in the report.
