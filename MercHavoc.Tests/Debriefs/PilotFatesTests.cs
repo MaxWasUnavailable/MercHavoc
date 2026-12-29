@@ -202,6 +202,40 @@ public class PilotFatesTests
         _company.Pilots.Pilots.Should().HaveCount(2).And.OnlyContain(pilot => pilot.Contracts == 0);
     }
 
+    [Test]
+    public void TheNextContract_IsNotSettledByTheLastOnesConclusion()
+    {
+        var book = Accepted();
+        book.Conclude(new MissionReport(ContractEnding.Completed, 0), Outcome());
+        var first = book.SettleConcluded(_company.Date);
+        var next = ContractFixtures.Contract() with { Id = "c-next" };
+        book = new ContractBook(book.Seed, [next], null, book.Reputation, book.History, book.Concluded);
+        book.Accept(next.Id);
+
+        book = Restarted(book);
+
+        book.SettleConcluded(_company.Date).Ending.Should().Be(ContractEnding.Withdrawn);
+        book.OutcomeOf(first).Should().Be(MissionOutcome.Unknown);
+    }
+
+    [Test]
+    public void APilotsRoll_IsTheirOwn_InWhateverOrderTheSquadIs()
+    {
+        // No habit changes a pilot's chance.
+        var book = Book(0.5, 0.5) with { Habits = new HabitBook([]) };
+        var bothWays = Enumerable.Range(0, 20).Select(i =>
+        {
+            var outcome = Outcome(secondDestroyed: true);
+            var turned = outcome with { Squadmates = outcome.Squadmates.Reverse().ToList() };
+            var record = Record(id: $"c-{i}");
+            var fates = Debriefing.PreviewPilots(_company, record, outcome, book);
+            Debriefing.PreviewPilots(_company, record, turned, book).Should().BeEquivalentTo(fates);
+            return fates.Select(pilot => pilot.Fate).Distinct().Count();
+        }).ToList();
+
+        bothWays.Should().Contain(2, "two pilots of one contract don't share a roll");
+    }
+
     private static ContractBook Accepted()
     {
         var contract = ContractFixtures.Contract();
