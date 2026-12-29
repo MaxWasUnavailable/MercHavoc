@@ -107,10 +107,8 @@ internal sealed class ContractWindow : MonoBehaviour
         Refuse(null);
         Refuse(MenuAction.Run(() =>
         {
-            var index = OutfitContracts.Board().ToList().FindIndex(c => c.Id == _contractId);
-            if (index < 0)
-                throw new InvalidOperationException("The contract is no longer on the board.");
-            SquadSelection.Begin(index);
+            OutfitContracts.Accept(_contractId!);
+            Close();
         }, ContractBoardMap.Logger));
     }
 

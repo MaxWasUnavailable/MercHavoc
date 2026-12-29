@@ -54,9 +54,10 @@ public sealed class ContractBook
 
     /// <summary>Restores a book from its parts; without the day its board was <paramref name="posted" />, that is the founding day.</summary>
     public ContractBook(long seed, IEnumerable<Contract> board, Contract? accepted, Reputation reputation, IEnumerable<ContractRecord> history,
-        CalendarDate? posted = null)
+        CalendarDate? posted = null, bool launched = false)
     {
         Seed = seed;
+        Launched = launched && accepted != null;
         Posted = posted ?? CalendarDate.First;
         _board = board.ToList();
         Accepted = accepted;
@@ -75,6 +76,12 @@ public sealed class ContractBook
 
     /// <summary>The accepted contract, or null.</summary>
     public Contract? Accepted { get; private set; }
+
+    /// <summary>
+    ///     True once the accepted contract's mission was launched. Without a running mission it counts as abandoned then; before
+    ///     that it waits for the outfit.
+    /// </summary>
+    public bool Launched { get; private set; }
 
     /// <summary>The units on each side of the largest duel on offer with more than <paramref name="squadLimit" /> of them, or 0 without one.</summary>
     public int LargestDuelOver(int squadLimit) => _board.Select(contract => contract.DuelSize).Where(size => size > squadLimit).DefaultIfEmpty(0).Max();
@@ -207,14 +214,19 @@ public sealed class ContractBook
         return _board[index];
     }
 
-    /// <summary>Puts the accepted contract back on the board, as if it hadn't been accepted.</summary>
-    public void CancelAcceptance()
+    /// <summary>Marks the accepted contract as <see cref="Launched" />; to be saved before its mission loads.</summary>
+    /// <exception cref="InvalidOperationException">No contract is accepted, or its mission was launched before.</exception>
+    public void Launch()
     {
         if (Accepted == null)
-            return;
-        _board.Insert(0, Accepted);
-        Accepted = null;
+            throw new InvalidOperationException("No contract is accepted");
+        if (Launched)
+            throw new InvalidOperationException($"The mission of contract '{Accepted.Name}' was launched before");
+        Launched = true;
     }
+
+    /// <summary>Takes <see cref="Launch" /> back for a mission that couldn't load.</summary>
+    public void CancelLaunch() => Launched = false;
 
     /// <summary>
     ///     Settles the accepted contract by its mission's <paramref name="report" />: on completion it earns its pay and
@@ -225,12 +237,30 @@ public sealed class ContractBook
     /// <param name="today">The day the mission ended.</param>
     /// <param name="front">What the contract did to the front of its sector (<see cref="War.MoveOf" />), or null for nothing.</param>
     /// <exception cref="InvalidOperationException">No contract is accepted.</exception>
-    public ContractRecord Settle(MissionReport report, CalendarDate today, FrontMove? front = null)
+    public ContractRecord Settle(MissionReport report, CalendarDate today, FrontMove? front = null) =>
+        Settle(Preview(report, today) with { Front = front });
+
+    /// <summary>
+    ///     Settles the accepted contract as abandoned before its mission was launched (<see cref="Forfeit" />), as
+    ///     <see cref="Settle(MissionReport, CalendarDate, FrontMove)" /> does.
+    /// </summary>
+    /// <param name="today">The day it is given up.</param>
+    /// <param name="front">What that did to the front of its sector, or null for nothing.</param>
+    /// <exception cref="InvalidOperationException">No contract is accepted, or its mission was launched.</exception>
+    public ContractRecord GiveUp(CalendarDate today, FrontMove? front = null) => Settle(Forfeit(today) with { Front = front });
+
+    /// <summary>The record <see cref="GiveUp" /> would book: a failed contract without its work days. The book doesn't change.</summary>
+    /// <exception cref="InvalidOperationException">No contract is accepted, or its mission was launched.</exception>
+    public ContractRecord Forfeit(CalendarDate today) => Launched
+        ? throw new InvalidOperationException($"The mission of contract '{Accepted!.Name}' was launched")
+        : Preview(new MissionReport(ContractEnding.Withdrawn, 0), today) with { Days = 0 };
+
+    private ContractRecord Settle(ContractRecord record)
     {
-        var record = Preview(report, today) with { Front = front };
         Reputation.Settle(Accepted!, record.Success);
         _history.Add(record);
         Accepted = null;
+        Launched = false;
         ClearBoard();
         return record;
     }
@@ -280,6 +310,6 @@ public sealed class ContractBook
         company.Ledger.Record(company.Date, LedgerEntryKind.Contract, record.Pay,
             $"Contract '{record.Name}' for {record.EmployerName}: {EndingText.Outcome(record.Ending)}",
             record.ContractId);
-        return company.Advance(record.Days, upkeep);
+        return record.Days > 0 ? company.Advance(record.Days, upkeep) : new CalendarAdvance(company.Date, company.Date, [], [], [], false);
     }
 }

@@ -36,6 +36,16 @@ public class WorldTests
     }
 
     [Test]
+    public void Way_LeavesItsLineWhereThePlaceIsNearest()
+    {
+        World.Way(Sector("canyons"), Sector("open-dunes"), new MapPoint(70, 20)).Points
+            .Should().Equal(new MapPoint(0, 0), new MapPoint(50, 0), new MapPoint(70, 0), new MapPoint(70, 20));
+        var shipped = WorldFixtures.Shipped();
+        shipped.Way(shipped.Sector("canyons")!, shipped.Sector("open-dunes")!, shipped.PlaceOf("Dune Gateway", null)!.At).Points
+            .Should().NotContain(new MapPoint(330, 190), "that lies past Dune Gateway");
+    }
+
+    [Test]
     public void Way_WithinASectorTakesNoDays()
     {
         var way = World.Way(Sector("canyons"), Sector("canyons"), new MapPoint(5, 5));
@@ -63,13 +73,14 @@ public class WorldTests
     [Test]
     public void Document_KeepsTheSector()
     {
-        var json = JsonConvert.SerializeObject(WorldDocument.From(Sector("open-dunes")));
+        var json = JsonConvert.SerializeObject(WorldDocument.From(new Whereabouts(Sector("open-dunes"))));
 
-        WorldDocument.Read(json, World).Should().Be(new WorldRead(Sector("open-dunes"), null));
+        WorldDocument.Read(json, World).Should().Be(new WorldRead(new Whereabouts(Sector("open-dunes")), null));
     }
 
     [Test]
-    public void Document_WithoutOneTheOutfitStandsInTheStart() => WorldDocument.Read(null, World).Should().Be(new WorldRead(World.Start, null));
+    public void Document_WithoutOneTheOutfitStandsInTheStart() =>
+        WorldDocument.Read(null, World).Should().Be(new WorldRead(new Whereabouts(World.Start), null));
 
     [TestCase("nonsense")]
     [TestCase("[]")]
@@ -79,7 +90,7 @@ public class WorldTests
     {
         var read = WorldDocument.Read(json, World);
 
-        read.Sector.Should().BeSameAs(World.Start);
+        read.Place.Should().Be(new Whereabouts(World.Start));
         read.Problem.Should().NotBeNullOrEmpty();
     }
 }

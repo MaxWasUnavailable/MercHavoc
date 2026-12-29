@@ -292,12 +292,43 @@ public class ContractBookTests
     }
 
     [Test]
+    public void Launch_IsKeptUntilTheContractIsSettled()
+    {
+        var book = BookWithAccepted(ContractFixtures.Contract());
+        Restarted(book).Launched.Should().BeFalse();
+
+        book.Launch();
+
+        Restarted(book).Launched.Should().BeTrue();
+        book.Invoking(b => b.GiveUp(CalendarDate.First)).Should().Throw<InvalidOperationException>("its mission was launched");
+        book.Settle(new MissionReport(ContractEnding.Withdrawn, 0), CalendarDate.First);
+        Restarted(book).Launched.Should().BeFalse();
+    }
+
+    [Test]
+    public void GiveUp_IsAFailedContractWithoutItsWorkDays()
+    {
+        var contract = ContractFixtures.Contract();
+        var failed = BookWithAccepted(contract).Preview(new MissionReport(ContractEnding.Withdrawn, 0), CalendarDate.First);
+        var book = BookWithAccepted(contract);
+        var company = ContractFixtures.Company();
+        var funds = company.Funds;
+
+        var record = book.GiveUp(company.Date);
+        var days = Restarted(book).ApplyLastTo(company, ContractFixtures.NoUpkeep);
+
+        record.Should().Be(failed with { Days = 0 });
+        record.StandingChange.Should().BeNegative();
+        days!.To.Should().Be(CalendarDate.First);
+        company.Funds.Should().Be(funds);
+        Restarted(book).ApplyLastTo(company, ContractFixtures.NoUpkeep).Should().BeNull("the ledger has it");
+    }
+
+    [Test]
     public void Brief_WritesMissingBriefingsOnly()
     {
         var book = new ContractBook(7, [ContractFixtures.Contract() with { Id = "c-2" }, ContractFixtures.Contract() with { Id = "c-3", Briefing = "Kept." }],
             null, Reputation.New(ReputationFixtures.Rules), []);
-        book.Accept("c-2");
-        book.CancelAcceptance();
         book.Accept("c-3");
 
         book.Brief(c => $"Briefing of {c.Id}.").Should().BeTrue();

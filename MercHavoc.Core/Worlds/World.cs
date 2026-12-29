@@ -75,7 +75,8 @@ public sealed class World
 
     /// <summary>
     ///     The shortest way from the stand of <paramref name="from" /> to the one of <paramref name="to" />, or to
-    ///     <paramref name="end" /> in it, such as a map's place. The way back is the same one.
+    ///     <paramref name="end" /> in it, such as a map's place, for which it leaves the last leg where that is nearest. The way
+    ///     back is the same one.
     /// </summary>
     public Way Way(Sector from, Sector to, MapPoint? end = null)
     {
@@ -95,11 +96,11 @@ public sealed class World
             legs.Reverse();
         }
 
-        var arrival = end ?? to.Stand;
-        var stretches = legs.Select((leg, i) => new Way.Stretch(
-            [sectors[i].Stand, .. leg.PointsFrom(sectors[i]), i == legs.Count - 1 ? arrival : sectors[i + 1].Stand], leg.Days)).ToList();
+        var stretches = legs.Select((leg, i) => new Way.Stretch([sectors[i].Stand, .. leg.PointsFrom(sectors[i]), sectors[i + 1].Stand], leg.Days)).ToList();
         if (stretches.Count == 0)
-            stretches.Add(new Way.Stretch([from.Stand, arrival], 0));
+            stretches.Add(new Way.Stretch([from.Stand, end ?? to.Stand], 0));
+        else if (end is { } place)
+            stretches[stretches.Count - 1] = stretches[stretches.Count - 1].LeavingFor(place);
         return new Way(sectors, stretches);
     }
 

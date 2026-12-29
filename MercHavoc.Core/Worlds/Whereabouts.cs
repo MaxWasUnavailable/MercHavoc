@@ -1,0 +1,30 @@
+using System.Linq;
+using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Outfits;
+
+namespace MercHavoc.Core.Worlds;
+
+/// <summary>Where an outfit is on the strategic map.</summary>
+/// <param name="Base">The sector it stands in, or on a trip the one it set out from.</param>
+/// <param name="Journey">Its trip to the accepted contract, or null without one.</param>
+public sealed record Whereabouts(Sector Base, Journey? Journey = null)
+{
+    /// <summary>The sector it is in on <paramref name="today" />.</summary>
+    public Sector SectorOn(CalendarDate today) => Journey?.SectorOn(today) ?? Base;
+
+    /// <summary>
+    ///     Where it is by <paramref name="book" />, whose accepted contract decides on the trip: a contract accepted without
+    ///     one is set out for on <paramref name="today" />, and the trip to a settled one ended where the outfit was that day.
+    ///     Unchanged when both agree. It brings the outfit's place up to the contracts after every change of theirs, and after
+    ///     a crash between the two documents.
+    /// </summary>
+    public Whereabouts Following(ContractBook book, World world, CalendarDate today)
+    {
+        if (Journey?.ContractId == book.Accepted?.Id)
+            return this;
+
+        var ended = book.History.LastOrDefault(record => record.ContractId == Journey?.ContractId)?.Date ?? today;
+        var here = SectorOn(ended);
+        return new Whereabouts(here, book.Accepted == null ? null : Journey.To(world, here, book.Accepted, today));
+    }
+}

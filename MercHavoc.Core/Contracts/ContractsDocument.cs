@@ -56,6 +56,9 @@ public sealed class ContractsDocument
     /// <summary>The accepted contract, or null.</summary>
     public Contract? Accepted { get; set; }
 
+    /// <summary>Whether the accepted contract's mission was launched.</summary>
+    public bool Launched { get; set; }
+
     /// <summary>The outfit's notoriety.</summary>
     public int Notoriety { get; set; }
 
@@ -75,6 +78,7 @@ public sealed class ContractsDocument
         Board = book.Board.ToList(),
         PostedDay = book.Posted.Day,
         Accepted = book.Accepted,
+        Launched = book.Launched,
         Notoriety = book.Reputation.Notoriety,
         Standing = book.Reputation.Standings.ToDictionary(pair => pair.Key, pair => pair.Value),
         RecoveredDay = book.Reputation.Recovered.Day,
@@ -110,7 +114,7 @@ public sealed class ContractsDocument
             var book = new ContractBook(stored.Seed, stored.Board, stored.Accepted, reputation,
                 stored.History.Select(r => new ContractRecord(r.ContractId, r.Name, r.EmployerId, r.EmployerName, r.Ending, r.Pay,
                     r.StandingChange, r.Days, new CalendarDate(r.Day), r.Bonus, r.NotorietyChange, r.Opposition, r.Front)),
-                new CalendarDate(stored.PostedDay));
+                new CalendarDate(stored.PostedDay), stored.Launched);
             return new ContractsRead(book, ContractsReadFailure.None, "");
         }
         catch (Exception e) when (e is JsonException or ArgumentException or InvalidCastException or FormatException)

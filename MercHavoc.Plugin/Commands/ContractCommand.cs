@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using MercHavoc.Common.Commands;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Worlds;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.UI.Native.Deployment;
@@ -11,14 +12,15 @@ using MercHavoc.Plugin.Worlds;
 namespace MercHavoc.Plugin.Commands;
 
 /// <summary>
-///     The <c>merc contract</c> actions: list the board, accept a contract (opening its squad selection, see
-///     <see cref="DeployCommand" />), report reputation and settled contracts, and testing aids for a running contract's
+///     The <c>merc contract</c> actions: list the board, accept a contract at its place without the days there (opening its
+///     squad selection, see <see cref="DeployCommand" />), or set out for it (<c>travel</c>) and let a day of the trip pass
+///     (<c>day</c>), choose the squad on arrival (<c>squad</c>), give it up, report reputation and settled contracts, and testing aids for a running contract's
 ///     mission and for authoring templates.
 /// </summary>
 internal static class ContractCommand
 {
     public const string Usage =
-        "contract [list | accept <n> | report | complete [all] | fail <objective> | time <seconds> | missions | scene | types | places | template <n> <id> [<twist>] | turn <n> | " +
+        "contract [list | accept <n> | travel <n> | day | squad | giveup | report | complete [all] | fail <objective> | time <seconds> | missions | scene | types | places | template <n> <id> [<twist>] | turn <n> | " +
         $"objective <n> {ObjectiveUsage}]";
 
     private const string ObjectiveUsage =
@@ -43,9 +45,24 @@ internal static class ContractCommand
             case "accept":
                 if (args.Count < 2 || !int.TryParse(args[1], out var index))
                     throw new CommandException("Usage: merc contract accept <n>");
-                var selection = SquadSelection.Begin(index, true);
-                return $"Choosing the squad for contract '{selection.Contract.Name}'" +
-                       (SquadSelectionScreen.Current == null ? " without a screen; use 'merc deploy'" : "") + $"\n{DeployCommand.Report(selection)}";
+                var there = Offer(index);
+                if (OutfitWorld.World.SectorOf(there.Map, there.Layout) is { } sector)
+                    OutfitWorld.MoveTo(sector);
+                OutfitContracts.Accept(there.Id);
+                return ChooseSquad();
+            case "travel":
+                if (args.Count < 2 || !int.TryParse(args[1], out var far))
+                    throw new CommandException("Usage: merc contract travel <n>");
+                OutfitContracts.Accept(Offer(far).Id);
+                return Trip();
+            case "day":
+                var stop = OutfitContracts.TravelDay();
+                return $"{Trip()}, {(stop == TravelStop.None ? "goes on" : $"stops: {stop}")}";
+            case "squad":
+                return ChooseSquad();
+            case "giveup":
+                var record = OutfitContracts.GiveUp();
+                return $"Gave up '{record.Name}': standing {record.StandingChange:+0;-0;0}, notoriety {record.NotorietyChange:+0;-0;0}; stands in {OutfitWorld.Sector.Name}";
             case "report":
                 return Report();
             case "complete":
@@ -204,6 +221,27 @@ internal static class ContractCommand
             throw new CommandException("A required protect objective needs until=<seconds>|cleared");
         var label = rest.Count > 0 ? string.Join(" ", rest) : "Protect the site";
         return new ContractObjective($"protect-{contract.Objectives.Count(o => o.Spec != null) + 1}", label, !bonus, ObjectiveSpec.Protecting(terms, place));
+    }
+
+    private static Contract Offer(int index)
+    {
+        var board = OutfitContracts.Board();
+        return index >= 0 && index < board.Count ? board[index] : throw new CommandException($"Pick a contract from 0 to {board.Count - 1}.");
+    }
+
+    private static string ChooseSquad()
+    {
+        var selection = SquadSelection.Begin(true);
+        return $"Choosing the squad for contract '{selection.Contract.Name}'" +
+               (SquadSelectionScreen.Current == null ? " without a screen; use 'merc deploy'" : "") + $"\n{DeployCommand.Report(selection)}";
+    }
+
+    private static string Trip()
+    {
+        var today = ActiveOutfit.Company!.Date;
+        return OutfitWorld.Journey is { } journey
+            ? $"{today}, in {OutfitWorld.Sector.Name}, {journey.DaysLeft(today)} day(s) to {journey.Site.Map}"
+            : $"{today}, in {OutfitWorld.Sector.Name}";
     }
 
     private static string List()

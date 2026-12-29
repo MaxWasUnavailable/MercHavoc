@@ -36,6 +36,9 @@ public sealed record RepairQuote(IReadOnlyList<RepairLine> Lines)
     /// <summary>True if the unit has nothing to repair.</summary>
     public bool IsEmpty => Lines.Count == 0;
 
+    /// <summary>Whether <paramref name="unit" /> has anything to repair.</summary>
+    public static bool IsNeeded(UnitInstance unit) => unit.Condition < 1 || unit.Wrecked || unit.Sections.Any(s => s.Structure < 1 || s.Armor < 1);
+
     /// <summary>
     ///     The repair of <paramref name="unit" /> at <paramref name="rates" />: each damaged or destroyed section, and the
     ///     hull if its condition is below full or the unit is a wreck. A destroyed section's line includes restoring the

@@ -66,11 +66,11 @@ internal sealed class DragSource(int? unitId, int? slot)
 }
 
 /// <summary>
-///     The squad being chosen for a contract between accepting it and its mission: the contract, the slots
+///     The squad being chosen for the accepted contract between arriving at it and its mission: the contract, the slots
 ///     (<see cref="SquadSlots" />, as many as the contract takes within the outfit's squad limit, prefilled with the last
-///     deployed squad), and the roster's filter and order. It begins when a contract is accepted from the board's popup
-///     or <c>merc contract accept</c> and shows as the <see cref="SquadSelectionScreen" />; Deploy accepts the contract
-///     with the squad (<see cref="OutfitContracts.Deploy" />) and Cancel leaves it on the board. Actions throw
+///     deployed squad), and the roster's filter and order. It begins with Deploy on the strategic map or with
+///     <c>merc contract accept</c> and shows as the <see cref="SquadSelectionScreen" />; its Deploy launches the mission
+///     with the squad (<see cref="OutfitContracts.Deploy" />) and Cancel leaves the contract waiting. Actions throw
 ///     <see cref="InvalidOperationException" /> with a player-facing message when refused. It ends on every scene load.
 /// </summary>
 internal sealed class SquadSelection
@@ -109,13 +109,13 @@ internal sealed class SquadSelection
     }
 
     /// <summary>
-    ///     Begins choosing the squad for the board's contract at <paramref name="index" /> (<see cref="OutfitContracts.Offer" />)
-    ///     and shows the screen. Without a screen (it couldn't open), the selection stays under way only when
-    ///     <paramref name="headless" />, for the debug channel; otherwise it is refused.
+    ///     Begins choosing the squad for the accepted contract, once the outfit has arrived
+    ///     (<see cref="OutfitContracts.RequireArrived" />), and shows the screen. Without a screen (it couldn't open), the
+    ///     selection stays under way only when <paramref name="headless" />, for the debug channel; otherwise it is refused.
     /// </summary>
-    public static SquadSelection Begin(int index, bool headless = false)
+    public static SquadSelection Begin(bool headless = false)
     {
-        var contract = OutfitContracts.Offer(index);
+        var contract = OutfitContracts.RequireArrived();
         var company = ActiveOutfit.Company!;
         Current?.Cancel();
         var selection = new SquadSelection(contract,
@@ -210,7 +210,7 @@ internal sealed class SquadSelection
             Swap(from, target);
     }
 
-    /// <summary>Accepts the contract with the squad in the slots and loads its mission; the selection ends.</summary>
+    /// <summary>Loads the contract's mission with the squad in the slots; the selection ends.</summary>
     public void Deploy()
     {
         if (Current != this)
@@ -219,7 +219,7 @@ internal sealed class SquadSelection
         End();
     }
 
-    /// <summary>Ends the selection without accepting the contract, which stays on the board.</summary>
+    /// <summary>Ends the selection without launching; the contract waits.</summary>
     public void Cancel()
     {
         if (Current != this)

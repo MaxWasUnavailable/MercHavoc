@@ -50,6 +50,15 @@ public sealed class Way
         return Points[Points.Count - 1];
     }
 
+    /// <summary>The sector it has got to after <paramref name="days" /> whole days: the last one it reached.</summary>
+    public Sector SectorAt(int days)
+    {
+        var reached = 0;
+        while (reached < Sectors.Count - 1 && days >= _stretches[reached].Days)
+            days -= _stretches[reached++].Days;
+        return Sectors[reached];
+    }
+
     // The point at a share of a line's length.
     private static MapPoint Along(IReadOnlyList<MapPoint> line, double share)
     {
@@ -68,5 +77,30 @@ public sealed class Way
     /// <summary>A part of a way travelled evenly.</summary>
     /// <param name="Points">Its line, both ends included.</param>
     /// <param name="Days">The days it takes.</param>
-    internal sealed record Stretch(IReadOnlyList<MapPoint> Points, int Days);
+    internal sealed record Stretch(IReadOnlyList<MapPoint> Points, int Days)
+    {
+        /// <summary>The stretch to <paramref name="place" /> in place of its end: it leaves its line at the point nearest to it.</summary>
+        public Stretch LeavingFor(MapPoint place)
+        {
+            var (at, leaves) = Enumerable.Range(1, Points.Count - 1).Select(i => (Index: i, Point: Nearest(Points[i - 1], Points[i], place)))
+                .OrderBy(found => found.Point.DistanceTo(place)).First();
+            var line = Points.Take(at).ToList();
+            foreach (var point in new[] { leaves, place })
+            {
+                if (point != line[line.Count - 1] && (point != Points[Points.Count - 1] || point == place))
+                    line.Add(point);
+            }
+
+            return this with { Points = line };
+        }
+
+        // The point of the line from one point to another that is nearest to a third.
+        private static MapPoint Nearest(MapPoint from, MapPoint to, MapPoint place)
+        {
+            var (x, y) = (to.X - from.X, to.Y - from.Y);
+            var length = x * x + y * y;
+            var share = length == 0 ? 0 : ((place.X - from.X) * x + (place.Y - from.Y) * y) / length;
+            return share <= 0 ? from : share >= 1 ? to : new MapPoint(from.X + x * share, from.Y + y * share);
+        }
+    }
 }

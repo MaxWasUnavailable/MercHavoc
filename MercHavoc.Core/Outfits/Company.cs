@@ -129,6 +129,9 @@ public sealed class Company
     /// <summary>The outfit's units, in the order they joined.</summary>
     public IReadOnlyList<UnitInstance> Units => _units;
 
+    /// <summary>The units with something to repair that aren't in work.</summary>
+    public IEnumerable<UnitInstance> AwaitingRepair => _units.Where(unit => RepairQuote.IsNeeded(unit) && Timeline.JobOf(unit.Id) == null);
+
     /// <summary>The id the next unit gets. Ids are never reused, even after the unit that had one is gone.</summary>
     public int NextUnitId { get; private set; }
 
