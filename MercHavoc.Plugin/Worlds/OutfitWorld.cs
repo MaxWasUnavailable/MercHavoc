@@ -5,6 +5,7 @@ using System.Linq;
 using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Encounters;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Worlds;
 using MercHavoc.Plugin.Contracts;
@@ -16,15 +17,16 @@ namespace MercHavoc.Plugin.Worlds;
 ///     Where the outfit being played is on the strategic map, and its trip to the accepted contract
 ///     (<see cref="WorldDocument.FileName" /> in its slot). The contracts decide on the trip (<see cref="Follow" />) and the
 ///     outfit's calendar on how far it has got (<see cref="Journey" />), so the document is written only as a trip begins and
-///     ends. One that can't be used counts as none, and a copy of it is kept.
+///     ends, and as an encounter comes up and is answered (<see cref="OutfitEncounters" />), whose state it holds as well. One
+///     that can't be used counts as none, and a copy of it is kept.
 /// </summary>
 /// <remarks>Members throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</remarks>
 internal static class OutfitWorld
 {
     private static ILogger _logger = null!;
     private static SlotStore _store = null!;
-    private static Whereabouts? _place;
-    private static Company? _placeCompany;
+    private static WorldRead? _stored;
+    private static Company? _storedCompany;
 
     internal static void Initialize(ILogger logger, SlotStore store)
     {
@@ -48,14 +50,36 @@ internal static class OutfitWorld
 
     private static Company Company => ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
 
+    /// <summary>Where the outfit is, with its trip.</summary>
+    internal static Whereabouts Place => Stored.Place;
+
+    /// <summary>What the outfit keeps of its encounters, or null when the document can't be opened or there is no strategic map.</summary>
+    internal static EncounterState? Encounters
+    {
+        get
+        {
+            if (ContractRules.World == null)
+                return null;
+
+            try
+            {
+                return Stored.Encounters;
+            }
+            catch (InvalidOperationException)
+            {
+                return null;
+            }
+        }
+    }
+
     // Read from the outfit's slot once per session.
-    private static Whereabouts Place
+    private static WorldRead Stored
     {
         get
         {
             var company = Company;
-            if (_place != null && _placeCompany == company)
-                return _place;
+            if (_stored != null && _storedCompany == company)
+                return _stored;
 
             WorldRead read;
             try
@@ -71,8 +95,9 @@ internal static class OutfitWorld
                 throw new InvalidOperationException("The outfit's place on the strategic map can't be read; see the log.");
             }
 
-            _placeCompany = company;
-            return _place = read.Place;
+            // An encounter of another day belongs to a day that was never saved; the calendar can get to that day again.
+            _storedCompany = company;
+            return _stored = read with { Encounters = read.Encounters with { Waiting = read.Encounters.WaitingOn(company.Date) } };
         }
     }
 
@@ -92,7 +117,7 @@ internal static class OutfitWorld
         ActiveOutfit.RunningCompany();
         if (Journey != null)
             throw new InvalidOperationException("The outfit has an accepted contract.");
-        Save(new Whereabouts(sector));
+        Save(new Whereabouts(sector), Stored.Encounters);
         _logger.Info($"Outfit '{ActiveOutfit.Name}' stands in {sector.Name}");
     }
 
@@ -111,7 +136,7 @@ internal static class OutfitWorld
             var place = Place.Following(book, world, company.Date);
             if (place.Equals(Place))
                 return;
-            Save(place);
+            Save(place, Stored.Encounters);
             _logger.Info(place.Journey is { } journey
                 ? $"Outfit '{ActiveOutfit.Name}' set out from {place.Base.Name} to {journey.Site.Map}, {journey.Way.Days} day(s) away, on {journey.Departed}"
                 : $"Outfit '{ActiveOutfit.Name}' stands in {place.Base.Name}");
@@ -122,11 +147,12 @@ internal static class OutfitWorld
         }
     }
 
-    private static void Save(Whereabouts place)
+    /// <summary>Writes the document with <paramref name="place" /> and <paramref name="encounters" />; both stay as they were if that fails.</summary>
+    internal static void Save(Whereabouts place, EncounterState encounters)
     {
-        _store.WriteDocument(ActiveOutfit.SlotId!, WorldDocument.FileName, WorldDocument.From(place));
-        _place = place;
-        _placeCompany = ActiveOutfit.Company;
+        _store.WriteDocument(ActiveOutfit.SlotId!, WorldDocument.FileName, WorldDocument.From(place, encounters));
+        _stored = new WorldRead(place, null) { Encounters = encounters };
+        _storedCompany = ActiveOutfit.Company;
     }
 
     private static string DescribeTrip()

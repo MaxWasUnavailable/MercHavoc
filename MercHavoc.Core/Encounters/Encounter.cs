@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Economy;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Worlds;
 using Newtonsoft.Json;
@@ -40,7 +41,12 @@ public sealed record Encounter(
     int Weight,
     FactCondition When,
     IReadOnlyList<BriefingLine> Text,
-    IReadOnlyList<EncounterChoice> Choices);
+    IReadOnlyList<EncounterChoice> Choices)
+{
+    /// <summary>The most days one of its outcomes costs.</summary>
+    public int MostDays => Choices.SelectMany(choice => choice.Outcomes).Select(outcome => outcome.Effects.OfType<DaysEffect>().Sum(effect => effect.Days))
+        .DefaultIfEmpty(0).Max();
+}
 
 /// <summary>Something the outfit can do in an encounter.</summary>
 /// <param name="Text">What it does.</param>
@@ -116,9 +122,10 @@ public sealed class EncounterContent(IReadOnlyList<Encounter> encounters, IReadO
     /// <summary>
     ///     The encounter that comes up on <paramref name="today" />, or null for none. Chance and pick are drawn from
     ///     <paramref name="seed" /> and the day, so the same day gives the same one again. <paramref name="situation" /> is
-    ///     asked for only when the chance hits.
+    ///     asked for only when the chance hits. One that could bankrupt the outfit unseen at <paramref name="upkeep" /> rates
+    ///     doesn't come up (<see cref="HidesBankruptcy" />).
     /// </summary>
-    public WaitingEncounter? Roll(long seed, CalendarDate today, EncounterMoment moment, EncounterState state, Func<EncounterSituation> situation)
+    public WaitingEncounter? Roll(long seed, CalendarDate today, EncounterMoment moment, EncounterState state, Func<EncounterSituation> situation, UpkeepRates upkeep)
     {
         var random = SeededRandom.From(FormattableString.Invariant($"{seed}/encounter/{today.Day}"));
         if (!random.Chance(Rules.ChanceAt(moment)) || state.Met.Values.Any(day => today.Day - day < Rules.Rest))
@@ -127,9 +134,22 @@ public sealed class EncounterContent(IReadOnlyList<Encounter> encounters, IReadO
         var now = situation();
         var facts = now.Facts(Flags);
         var fitting = Encounters.Where(e => e.At.Contains(moment) && e.When.Matches(facts) &&
-                                            !(state.Met.TryGetValue(e.Id, out var day) && today.Day - day < Rules.Again)).ToList();
+                                            !(state.Met.TryGetValue(e.Id, out var day) && today.Day - day < Rules.Again) &&
+                                            !HidesBankruptcy(e, now.Company, upkeep)).ToList();
         return fitting.Count == 0 ? null : Begin(random.PickWeighted(fitting, e => e.Weight), now);
     }
+
+    // True when an upkeep the funds don't cover falls due within the days the encounter could cost: no choice says that it
+    // costs days, so the player couldn't see the end coming.
+    private static bool HidesBankruptcy(Encounter encounter, Company company, UpkeepRates upkeep) =>
+        encounter.MostDays is > 0 and var days && company.BankruptingUpkeep(days, upkeep) != null;
+
+    /// <summary>
+    ///     The encounter of <paramref name="state" /> that waits for a choice of the outfit of <paramref name="company" /> today,
+    ///     or null: an outfit that has ended has none, and one the content doesn't have any more doesn't count.
+    /// </summary>
+    public WaitingEncounter? WaitingFor(Company company, EncounterState state) =>
+        !company.HasEnded && state.WaitingOn(company.Date) is { } waiting && Find(waiting.Id) != null ? waiting : null;
 
     /// <summary><paramref name="encounter" /> as it comes up in <paramref name="situation" />, whatever its conditions.</summary>
     public WaitingEncounter Begin(Encounter encounter, EncounterSituation situation)

@@ -22,7 +22,7 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 ///     outfit stands, moves to it; another click on it takes that back. All but the fills is on an object
 ///     in the place of the game's region notes, which it hides, covering the crosshair's rect
 ///     (<see cref="SelectedLocationLineRenderers" />), whose bottom-left corner is the origin of map locations. Brought up to
-///     date each time the map is shown and after days passed; selecting, and a day with the same board, change only what looks
+///     date each time the map is shown, after days passed and as an encounter comes up or is answered; selecting, and a day with the same board, change only what looks
 ///     different.
 /// </summary>
 [Feature(ContractBoardMap.FeatureName)]
@@ -171,11 +171,13 @@ internal sealed class ContractMapView : MonoBehaviour
     {
         _dirty = true;
         ActiveOutfit.DaysPassed += OnDaysPassed;
+        OutfitEncounters.Changed += Halt;
     }
 
     private void OnDisable()
     {
         ActiveOutfit.DaysPassed -= OnDaysPassed;
+        OutfitEncounters.Changed -= Halt;
         _travelling = false;
         _partOfDay = 0f;
     }
@@ -274,7 +276,7 @@ internal sealed class ContractMapView : MonoBehaviour
     }
 
     private static BoardOffer OfferOf(Contract contract) => new(contract, OutfitWorld.DaysTo(contract),
-        OutfitWorld.Journey is { } journey && journey.ContractId == contract.Id ? journey.Travelled(ActiveOutfit.Company!.Date) : 0);
+        OutfitWorld.Journey is { } journey && journey.ContractId == contract.Id ? journey.DaysOut(ActiveOutfit.Company!.Date) : 0);
 
     private static string? StatusOf(Contract contract) =>
         OutfitContracts.Book().Accepted?.Id != contract.Id ? null : OutfitWorld.DaysTo(contract) == 0 ? "Arrived" : "Under Way";
@@ -344,7 +346,7 @@ internal sealed class ContractMapView : MonoBehaviour
             return;
         }
 
-        var days = journey.Travelled(ActiveOutfit.Company!.Date) + (double)_partOfDay;
+        var days = journey.Progress(ActiveOutfit.Company!.Date, _partOfDay);
         var (behind, ahead) = journey.Way.Split(days);
         _behind.Show(behind);
         _way.Show(ahead.Reverse().ToList());
@@ -401,10 +403,10 @@ internal sealed class ContractMapView : MonoBehaviour
         var target = pin?.At ?? OutfitWorld.Journey?.Site.At ?? from.Stand;
         Crosshair.UpdateLineLocation((float)target.X, (float)target.Y);
         Way way;
-        var set = ActiveOutfit.Company!.Date;
+        Func<int, CalendarDate> dayAfter = ActiveOutfit.Company!.Date.AddDays;
         if (OutfitWorld.Journey is { } journey)
         {
-            (way, set) = (journey.Way, journey.Departed);
+            (way, dayAfter) = (journey.Way, journey.DayAfter);
         }
         else if (pin != null && world.SectorOf(pin.Contract.Map, pin.Contract.Layout) is { } to)
         {
@@ -421,7 +423,7 @@ internal sealed class ContractMapView : MonoBehaviour
         if (pin != null)
             taken.Add(pin.Box);
         for (var i = 0; i < way.Marks.Count; i++)
-            taken.Add(DayMark(way.Marks[i], set.AddDays(i + 1), i == way.Marks.Count - 1, taken));
+            taken.Add(DayMark(way.Marks[i], dayAfter(i + 1), i == way.Marks.Count - 1, taken));
         ShowTrip();
     }
 

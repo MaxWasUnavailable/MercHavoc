@@ -4,11 +4,13 @@ using MercHavoc.Common.Commands;
 using MercHavoc.Common.Logging;
 using MercHavoc.Core.Bases;
 using MercHavoc.Core.Economy;
+using MercHavoc.Core.Encounters;
 using MercHavoc.Core.Outfits;
 using MercHavoc.Core.Saves;
 using MercHavoc.Core.Units;
 using MercHavoc.Plugin.Squads;
 using MercHavoc.Plugin.Units;
+using MercHavoc.Plugin.Worlds;
 
 namespace MercHavoc.Plugin.GameMode;
 
@@ -29,7 +31,10 @@ internal static class ActiveOutfit
     private static Slot? _slot;
     private static bool _passing;
 
-    /// <summary>Raised after days passed on the outfit's calendar (<see cref="Wait" />, <see cref="WaitUntilNextEvent" />), before the company is saved.</summary>
+    /// <summary>
+    ///     Raised after days passed on the outfit's calendar (<see cref="Wait" />, <see cref="WaitUntilNextEvent" />, the days
+    ///     an encounter costs), before the company is saved.
+    /// </summary>
     public static event Action? DaysPassed;
 
     /// <summary>Raised after the outfit's settings changed (<see cref="ChangeSetting" />, <see cref="SettingsChanged" />).</summary>
@@ -93,25 +98,39 @@ internal static class ActiveOutfit
 
     /// <summary>
     ///     Lets <paramref name="days" /> days pass while the outfit waits, completing jobs and installations and charging
-    ///     upkeep on the way, and saves the company. Refused while the vehicle builder is open.
+    ///     upkeep on the way, and saves the company. They end early with the day an encounter comes up on. Refused while the
+    ///     vehicle builder is open.
     /// </summary>
     public static CalendarAdvance Wait(int days) => days < 1
         ? throw new InvalidOperationException("At least one day must pass.")
-        : Pass((company, upkeep) => company.Advance(days, upkeep));
+        : Pass((_, _) => days);
 
     /// <summary>
     ///     Lets days pass until the next event on the outfit's timeline, resolves that day's events and saves the company.
     ///     Refused while the vehicle builder is open.
     /// </summary>
-    public static CalendarAdvance WaitUntilNextEvent() => Pass((company, upkeep) => company.WaitUntilNextEvent(upkeep));
+    public static CalendarAdvance WaitUntilNextEvent() => Pass((company, upkeep) => company.DaysUntilNextEvent(upkeep));
 
-    // Lets the days pass and has the rest of the game mode follow, then saves once with all that changed.
-    private static CalendarAdvance Pass(Func<Company, UpkeepRates, CalendarAdvance> pass)
+    // Lets the days pass one by one, up to the one an encounter comes up on, and has the rest of the game mode follow, then
+    // saves once with all that changed. Refused while an encounter waits for a choice.
+    private static CalendarAdvance Pass(Func<Company, UpkeepRates, int> days)
     {
         var company = RunningCompany();
+        OutfitEncounters.RequireAnswered();
         RequireBuilderClosed();
-        var advance = pass(company, Upkeep());
+        var upkeep = Upkeep();
+        WaitingEncounter? met = null;
+        var advance = company.AdvanceDaily(days(company, upkeep), upkeep, () => (met = OutfitEncounters.Roll(company, upkeep)) != null);
         Report(advance);
+        OutfitEncounters.Keep(met);
+        FollowDays();
+        OutfitEncounters.Tell();
+        return advance;
+    }
+
+    /// <summary>Has the rest of the game mode follow days that passed (<see cref="DaysPassed" />), then saves the company once with all that changed.</summary>
+    internal static void FollowDays()
+    {
         _passing = true;
         try
         {
@@ -122,8 +141,6 @@ internal static class ActiveOutfit
             _passing = false;
             Save();
         }
-
-        return advance;
     }
 
     /// <summary>
@@ -296,9 +313,11 @@ internal static class ActiveOutfit
         return company;
     }
 
-    // What the open builder fitted is the active unit's pending refit, charged and scheduled only when the builder
-    // closes, so no days pass before then.
-    private static void RequireBuilderClosed()
+    /// <summary>
+    ///     Refuses while the vehicle builder is open: what it fitted is the active unit's pending refit, charged and scheduled
+    ///     only when the builder closes, so no days pass before then.
+    /// </summary>
+    internal static void RequireBuilderClosed()
     {
         if (UnitBay.IsAvailable && BuilderPanel.IsOpen())
             throw new InvalidOperationException("Close the vehicle builder first: its refit is applied when it closes.");

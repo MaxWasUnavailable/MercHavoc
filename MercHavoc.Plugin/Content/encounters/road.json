@@ -58,7 +58,7 @@
         { "text": "Drive through them", "outcomes": [
           { "weight": 3, "text": "The cars fold up under the front legs. Nobody on the rocks fires.",
             "effects": [ { "kind": "standing", "faction": "raiders", "change": -3 }, { "kind": "flag", "set": "crossed-raiders" } ] },
-          { "weight": 2, "text": "There were rockets up on the rocks. Two of them hit the outer catapult before the walker was through.",
+          { "weight": 2, "text": "There were rockets up on the rocks. Two of them hit the unit bay before the walker was through.",
             "effects": [ { "kind": "damage", "hull": 0.15 }, { "kind": "standing", "faction": "raiders", "change": -3 }, { "kind": "flag", "set": "crossed-raiders" } ] } ] },
         { "text": "Take the long way round", "outcomes": [
           { "text": "It adds a day, most of it through loose sand.", "effects": [ { "kind": "days", "days": 1 } ] } ] }

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using MercHavoc.Common.Logging;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Encounters;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Forces;
 using MercHavoc.Core.Reputations;
@@ -19,7 +20,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///     <see cref="WorldFileName" />, the lines of the war's news in <see cref="NewsFileName" />, the board, pay and enemy scaling
 ///     in <see cref="FileName" />, the templates in <see cref="TemplatesFolderName" /> with the word lists of
 ///     <see cref="WordsFileName" />, the briefings in <see cref="BriefingsFileName" />, the hand-written enemy forces in <see cref="ForcesFileName" />, the force
-///     recipes in <see cref="RecipesFileName" /> and the twists in <see cref="TwistsFileName" />.
+///     recipes in <see cref="RecipesFileName" />, the twists in <see cref="TwistsFileName" /> and the encounters in
+///     <see cref="EncounterFile.FolderName" />.
 /// </summary>
 internal static class ContractRules
 {
@@ -83,6 +85,9 @@ internal static class ContractRules
     /// <summary>The twists, without those that have problems; null if the file couldn't be read, and contracts then have none.</summary>
     public static TwistContent? Twists { get; private set; }
 
+    /// <summary>The encounters, without those that have problems; null if the folder or the contract content couldn't be read, and none come up then.</summary>
+    public static EncounterContent? Encounters { get; private set; }
+
     internal static void Initialize(ILogger logger, string folder)
     {
         if (LoadFactions(logger, Path.Combine(folder, FactionsFolderName)) is not { } factions ||
@@ -127,6 +132,7 @@ internal static class ContractRules
         LoadBriefings(logger, Path.Combine(folder, BriefingsFileName), Content);
         LoadTwists(logger, Path.Combine(folder, TwistsFileName), Content);
         CheckImports(logger, Content);
+        LoadEncounters(logger, Path.Combine(folder, EncounterFile.FolderName), world, Content);
     }
 
     // Reports the units whose import isn't there; they are left out of boards and fielded forces.
@@ -282,6 +288,21 @@ internal static class ContractRules
             logger.Error($"{TwistsFileName} has problems; contracts have no twists");
         else
             logger.Info($"Loaded twists: {Twists.Twists.Count}, on {Twists.Chance:0.##} of the contracts they fit");
+    }
+
+    private static void LoadEncounters(ILogger logger, string folder, World world, ContractContent content)
+    {
+        if (ContentFolder.Read(folder, "encounters", logger) is not { } files)
+        {
+            logger.Error("No encounters come up");
+            return;
+        }
+
+        var file = EncounterFile.Parse(files, world, content);
+        foreach (var error in file.Errors)
+            logger.Error($"{EncounterFile.FolderName}/{error}");
+        Encounters = file.Content;
+        logger.Info($"Loaded encounters: {Encounters.Encounters.Count}, with {Encounters.Flags.Count} flag(s)");
     }
 
     private static string? Read(ILogger logger, string path)

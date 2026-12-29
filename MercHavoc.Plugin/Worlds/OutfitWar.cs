@@ -57,8 +57,8 @@ internal static class OutfitWar
     private static War? Loaded => _war != null && _warCompany == ActiveOutfit.Company ? _war : null;
 
     /// <summary>
-    ///     Counts the settled contracts of <paramref name="book" /> the war lacks and lets the weeks up to the date of
-    ///     <paramref name="company" /> pass. Has to run before days pass for a settled contract, so it counts in the week it
+    ///     Counts the settled contracts of <paramref name="book" /> and what encounters did to fronts, where the war lacks
+    ///     them, and lets the weeks up to the date of <paramref name="company" /> pass. Has to run before days pass for a settled contract, so it counts in the week it
     ///     ended in. A problem is logged and leaves the contracts alone.
     /// </summary>
     internal static void CatchUp(ContractBook book, Company company)
@@ -72,10 +72,10 @@ internal static class OutfitWar
             if (!loaded)
                 Load(world, company);
             var war = _war!;
-            var before = (war.Week, war.LastContract);
-            var events = book.CountIn(war).Concat(war.PassTo(company.Date)).ToList();
+            var before = (war.Week, war.LastContract, war.LastEncounter);
+            var events = book.CountIn(war, OutfitWorld.Encounters?.Fronts).Concat(war.PassTo(company.Date)).ToList();
             Tell(events, id => book.History.Last(record => record.ContractId == id).Name);
-            if (!loaded || before != (war.Week, war.LastContract))
+            if (!loaded || before != (war.Week, war.LastContract, war.LastEncounter))
                 Save();
         }
         catch (Exception e)
@@ -114,6 +114,7 @@ internal static class OutfitWar
         WarEventKind.Taken => $"{happened.Attacker!.Label} took {happened.Sector.Name} from {happened.Holder.Label}",
         WarEventKind.Held => $"{happened.Holder.Label} beat {happened.Attacker!.Label} off in {happened.Sector.Name}",
         WarEventKind.Quiet => "no front opened or ended",
+        WarEventKind.Encounter => $"an encounter moved the front in {happened.Sector.Name}",
         _ => $"contract {happened.ContractId} completed in {happened.Sector.Name}"
     };
 

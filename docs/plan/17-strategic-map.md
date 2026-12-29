@@ -192,6 +192,7 @@ The lines are content (`Content/news.json`, `NewsFile`), written as headlines of
 Radiant events: a short text and two or three choices. They come up at random, look at where the outfit is and what it did before, and never tell a story of their own. No person has a name in them, and what is remembered is general: the outfit helped the haulers, or crossed the raiders.
 
 - **When:** on a day of travel (25%), a day waited (4%) or an arrival (10%), at least 3 days after the last. That is two or three a month. Each encounter comes back after 60 days at the earliest.
+- **Not before a bankruptcy:** one that can cost days doesn't come up while an upkeep the funds don't cover falls due within the most days it costs (`EncounterContent.HidesBankruptcy`). No choice says that it costs days, so the player couldn't see the end coming.
 - **The same after a reload:** the roll, the pick and the outcome come from sequences seeded by the founding seed and the day. One that has come up is saved before it is shown, and shows again until a choice is made.
 - **It interrupts:** the days stop at that day, whatever let them pass, and the encounter's window opens over the map or the Timeline. The rest of the trip goes on after it. It never comes up in a mission or in a contract's work days.
 - **The window** has the contract window's title line (who, where, travel day), the text and the choices as rows. Nothing beside a choice says what it costs or brings; its wording may hint at a risk. A choice whose condition doesn't hold isn't shown. After the pick the same window shows the outcome's sentence and, below it, what changed, as the debrief lists it, and closes with Go On.
@@ -250,7 +251,7 @@ Every file in `Content/encounters/` is read, `_format.md` there is the guide for
         { "text": "Drive through them", "outcomes": [
           { "weight": 3, "text": "The cars fold up under the front legs. Nobody on the rocks fires.",
             "effects": [ { "kind": "standing", "faction": "raiders", "change": -3 }, { "kind": "flag", "set": "crossed-raiders" } ] },
-          { "weight": 2, "text": "The rocks had rockets on them. The unit on the outer catapult took two.",
+          { "weight": 2, "text": "There were rockets up on the rocks. Two of them hit the unit bay before the walker was through.",
             "effects": [ { "kind": "damage", "hull": 0.15 }, { "kind": "standing", "faction": "raiders", "change": -3 }, { "kind": "flag", "set": "crossed-raiders" } ] } ] },
         { "text": "Take the long way round", "outcomes": [ { "text": "It adds a day, most of it through loose sand.", "effects": [ { "kind": "days", "days": 1 } ] } ] }
       ]
@@ -259,7 +260,7 @@ Every file in `Content/encounters/` is read, `_format.md` there is the guide for
 }
 ```
 
-The three above are in `Content/encounters/road.json`, whose wording counts. `EncounterFile` reads the folder, and `EncounterContent` rolls, shows and answers an encounter by an `EncounterSituation`. The game itself doesn't roll any yet.
+The three above are in `Content/encounters/road.json`, whose wording counts. `EncounterFile` reads the folder, and `EncounterContent` rolls, shows and answers an encounter by an `EncounterSituation`. `OutfitEncounters` joins them to the outfit: `ActiveOutfit.Pass` rolls after each day, and while one waits no day passes and the accepted contract stays as it is. They come up in play only with `OutfitEncounters.RollsInPlay`, which is off until the window is there. `merc encounter` lists, forces and answers them, whatever the switch says.
 
 - **Conditions** are those of briefing lines (`FactCondition`) with the facts given from outside: `sector`, `biome`, `holder`, `contested`, `home`, and for the contract under way `employer`, `target`, `type` and `difficulty`; `damaged` (a unit below full hull); the ranges `day`, `scrip`, `ceiling` and `standing` by faction; `flags` and `notFlags`. A condition on the contract doesn't hold without one.
 - **Placeholders** are those of briefings that have a value, and `{sector}`.
@@ -307,6 +308,7 @@ A bonus objective is to bring at least half of the allies through. Their loss fa
 - **The contracts decide on the trip** (`Whereabouts.Following`): after every change of theirs, and whenever they are used, a contract accepted without a trip is set out for, and the trip to a settled one ends in the sector the outfit was in on the day of the settlement. So a crash between `Contracts.json` and `World.json` repairs itself, and a day on the road writes only what any day does.
 - **An encounter counts once in each document.** The choice works out the outcome and every change (`EncounterChange`) and is written to `World.json` first, with its flags, the trip's delay and what it does to a front. Then `Contracts.json` takes standing and offers, `War.json` the front and `Company.json` funds, hulls, stock and days that pass. Each keeps the key of the last encounter it has, the id and the day, so what a crash left out is applied afterwards and nothing twice. A war fought again counts the fronts of encounters on their days as well.
 - **One that comes up** is written to `World.json` before the company's day is. If the game closes in between, the day hasn't passed, `EncounterState.WaitingOn` ignores it, and the same day rolls it again.
+- **None keeps an outfit stuck** (`EncounterContent.WaitingFor`): one the content doesn't have any more counts as none and is overwritten as the next day passes, and an outfit that has ended has none waiting.
 - **A `World.json` that can't be used** is copied to `World.json.unusable` before the outfit starts from the Canyons; one that can't be opened is left alone.
 - **A lost war is fought again:** without `War.json`, or with one whose content can't be used, the war starts on the founding day and counts the settled contracts on their days, which gives the same war and news. Only what the debug commands changed is gone.
 - **A `War.json` that can't be opened is left alone** and tried again the next time the war is needed. There is no war until then, and a contract settled meanwhile moves no front.

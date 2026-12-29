@@ -38,8 +38,18 @@ public sealed record Journey(string ContractId, SectorPlace Site, Way Way, Calen
     public int Travelled(CalendarDate today) => Math.Min(Way.Days, Math.Max(0,
         today.Day - Departed.Day - Delays.Sum(delay => Math.Min(delay.Days, Math.Max(0, today.Day - delay.From.Day)))));
 
-    /// <summary>The days still to go on <paramref name="today" />; 0 once it has arrived.</summary>
-    public int DaysLeft(CalendarDate today) => Way.Days - Travelled(today);
+    /// <summary>The days travelled up to <paramref name="today" /> and <paramref name="part" /> (from 0 to 1) of the next day; no more on a day it stands still.</summary>
+    public double Progress(CalendarDate today, double part)
+    {
+        var travelled = Travelled(today);
+        return travelled + part * (Travelled(today.AddDays(1)) - travelled);
+    }
+
+    /// <summary>The days until it arrives, those it stands still among them; 0 once it has.</summary>
+    public int DaysLeft(CalendarDate today) => Math.Max(0, Arrives.Day - today.Day);
+
+    /// <summary>The days it has taken up to <paramref name="today" />, those it stood still among them.</summary>
+    public int DaysOut(CalendarDate today) => Math.Min(today.Day, Arrives.Day) - Departed.Day;
 
     /// <summary>True once the outfit is at the contract's place.</summary>
     public bool HasArrived(CalendarDate today) => DaysLeft(today) == 0;

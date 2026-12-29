@@ -35,7 +35,9 @@ namespace MercHavoc.Plugin.Contracts;
 ///         (<see cref="ContractBook.ApplyLastTo" />). Whenever the contracts are used, and when the main game menu loads,
 ///         the other documents are brought up to them: a settled contract the company lacks is applied without a debrief, and
 ///         one whose mission was launched (<see cref="ContractBook.Launched" />) with none running (the game closed during its
-///         mission, or its settlement failed) is settled as abandoned. One accepted but not launched waits.
+///         mission, or its settlement failed) is settled as abandoned. One accepted but not launched waits. The changes of
+///         the last encounter are applied in the same order before that. While an encounter waits for a choice, the actions on
+///         the accepted contract and on offers are refused.
 ///     </para>
 ///     <para>Actions throw <see cref="InvalidOperationException" /> with a player-facing message when not possible.</para>
 /// </remarks>
@@ -60,8 +62,8 @@ internal static class OutfitContracts
     }
 
     /// <summary>
-    ///     The active outfit's contracts, with standing recovered up to today and a board that is too old cleared, reconciled
-    ///     with its company.
+    ///     The active outfit's contracts, with standing recovered up to today, a board that is too old cleared and the changes
+    ///     of the last encounter (<see cref="OutfitEncounters" />), reconciled with the war, the outfit's place and its company.
     /// </summary>
     public static ContractBook Book()
     {
@@ -70,6 +72,8 @@ internal static class OutfitContracts
         var changed = book.Reputation.Recover(company.Date);
         if (ContractRules.Content is { } content && !company.HasEnded)
             changed |= book.Expire(company.Date, content.Board.RenewDays);
+        if (OutfitWorld.Encounters?.Last is { } encounter)
+            changed |= book.Apply(encounter);
         if (changed)
             Save(book);
         OutfitWar.CatchUp(book, company);
@@ -104,6 +108,13 @@ internal static class OutfitContracts
         _reconciling = true;
         try
         {
+            var before = company.Date;
+            OutfitEncounters.ApplyTo(company, upkeep);
+            if (company.Date != before)
+                OutfitWar.CatchUp(book, company);
+            if (company.HasEnded)
+                return;
+
             if (book.Launched)
             {
                 _logger.Warn($"The mission of contract '{book.Accepted!.Name}' was launched but isn't running; settling it as abandoned");
@@ -136,8 +147,8 @@ internal static class OutfitContracts
     }
 
     /// <summary>
-    ///     The contracts on offer, posting a new board if there is none. Offers on a map without a place on the strategic
-    ///     map are dropped. Contracts without a briefing, such as those saved before briefings existed, get one.
+    ///     The contracts on offer, posting a new board if there is none and the offers encounters promised
+    ///     (<see cref="ContractBook.PostPromised" />). Offers on a map without a place on the strategic map are dropped. Contracts without a briefing, such as those saved before briefings existed, get one.
     /// </summary>
     public static IReadOnlyList<Contract> Board()
     {
@@ -145,30 +156,49 @@ internal static class OutfitContracts
         var changed = ContractRules.World is { } world && book.Drop(c => world.SectorOf(c.Map, c.Layout) == null);
         if (changed)
             _logger.Warn($"Dropped offers on maps without a place on the strategic map; {book.Board.Count} are left");
-        if (book.Accepted == null && book.Board.Count == 0)
-        {
-            var content = Installed();
-            var company = ActiveOutfit.Company!;
-            var war = OutfitWar.Current;
-            book.PostBoard(Generator(content, company.SquadLimit), content.Board, company.Date, t => OutfitWorld.DaysTo(t.Map, t.Layout)!.Value,
-                war == null ? null : t => war.Of(t.Map, t.Layout)!);
-            changed = true;
-            _logger.Info($"Posted a board of {book.Board.Count} contract(s) from seed {book.Seed} on {book.Posted} in {OutfitWorld.Sector.Name}");
-            foreach (var contract in book.Board)
-                _logger.Info($"  {contract.Name} vs {contract.TargetName}, {OutfitWorld.DaysTo(contract.Map, contract.Layout)} days away, difficulty {contract.Difficulty}: " + (contract.Force switch
-                {
-                    { Origin: { } o } => $"{o.Kind} ({o.Recipe}), {o.StartSquads} squad(s), {o.StartUnits} unit(s), threat {o.StartThreat}",
-                    { } force => $"force '{force.Id}'",
-                    null => "the map's own spawning"
-                }) + (contract.Hostility == Hostility.None ? "" : $", hostility {contract.Hostility}")
-                   + (contract.Twist == null ? "" : $", twist {contract.Twist.Id}"));
-        }
+        if (book.Accepted == null && (book.Board.Count == 0 || book.Promised.Count > 0))
+            changed |= Post(book);
 
         if (ContractRules.Content is { } contracts && ContractRules.Briefings is { } briefings)
             changed |= book.Brief(contract => briefings.Write(contract, contracts));
         if (changed)
             Save(book);
         return book.Board;
+    }
+
+    // Posts a board if there is none, and the promised offers beside it. Offers that can't be generated are an error for an
+    // empty board; a board that is there stays as it is, and what was promised is tried again.
+    private static bool Post(ContractBook book)
+    {
+        var before = book.Board.Count;
+        try
+        {
+            var content = Installed();
+            var company = ActiveOutfit.Company!;
+            var war = OutfitWar.Current;
+            var generator = Generator(content, company.SquadLimit);
+            Func<ContractTemplate, int> days = t => OutfitWorld.DaysTo(t.Map, t.Layout)!.Value;
+            Func<ContractTemplate, SectorState>? sectors = war == null ? null : t => war.Of(t.Map, t.Layout)!;
+            if (before == 0)
+                book.PostBoard(generator, content.Board, company.Date, days, sectors);
+            book.PostPromised(generator, content.Board, days, sectors);
+        }
+        catch (InvalidOperationException e) when (before > 0)
+        {
+            _logger.Warn($"The offers encounters promised can't be posted: {e.Message}");
+            return false;
+        }
+
+        _logger.Info($"Posted {book.Board.Count - before} contract(s) from seed {book.Seed} on {ActiveOutfit.Company!.Date} in {OutfitWorld.Sector.Name}");
+        foreach (var contract in book.Board.Skip(before))
+            _logger.Info($"  {contract.Name} vs {contract.TargetName}, {OutfitWorld.DaysTo(contract.Map, contract.Layout)} days away, difficulty {contract.Difficulty}: " + (contract.Force switch
+            {
+                { Origin: { } o } => $"{o.Kind} ({o.Recipe}), {o.StartSquads} squad(s), {o.StartUnits} unit(s), threat {o.StartThreat}",
+                { } force => $"force '{force.Id}'",
+                null => "the map's own spawning"
+            }) + (contract.Hostility == Hostility.None ? "" : $", hostility {contract.Hostility}")
+               + (contract.Twist == null ? "" : $", twist {contract.Twist.Id}"));
+        return true;
     }
 
     /// <summary>
@@ -300,7 +330,7 @@ internal static class OutfitContracts
             throw new InvalidOperationException("The outfit has arrived.");
         var day = ActiveOutfit.Wait(1);
         DoneOnTheWay = day.Completed;
-        var stop = journey.StopAfter(day, company);
+        var stop = journey.StopAfter(day, company, OutfitEncounters.Waiting != null);
         _logger.Info($"Outfit '{ActiveOutfit.Name}', {company.Date}: {journey.DaysLeft(company.Date)} day(s) to {journey.Site.Map}{(stop == TravelStop.None ? "" : $", {stop}")}");
         return stop;
     }
@@ -401,6 +431,15 @@ internal static class OutfitContracts
 
     private static void RequireReady()
     {
+        RequireInHub();
+        OutfitEncounters.RequireAnswered();
+        if (OutfitDebrief.AcceptRefusal(ActiveOutfit.Company!) is { } refusal)
+            throw new InvalidOperationException(refusal);
+    }
+
+    /// <summary>Refuses unless the outfit is running in the main game menu, without a mission, and contracts are available.</summary>
+    internal static void RequireInHub()
+    {
         if (!ContractRun.Available)
             throw new InvalidOperationException("Contracts are unavailable; see the log.");
         if (!SessionFlow.InHub)
@@ -412,8 +451,6 @@ internal static class OutfitContracts
             throw new InvalidOperationException($"The outfit has ended. {Slot.Describe(company.End)}.");
         if (EconomyRates.Upkeep == null)
             throw new InvalidOperationException("The economy rates are unavailable; see the log.");
-        if (OutfitDebrief.AcceptRefusal(company) is { } refusal)
-            throw new InvalidOperationException(refusal);
     }
 
     // Refuses unless the slots can deploy for the contract now; unit states may have changed since they were placed.

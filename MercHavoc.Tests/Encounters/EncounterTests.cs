@@ -76,8 +76,11 @@ public class EncounterTests
             ])
     ], [new EncounterFlag("helped", "Helped", 20)], rules);
 
-    private static WaitingEncounter? Roll(EncounterContent content, Outfit outfit) =>
-        content.Roll(outfit.Company.FoundingSeed, outfit.Company.Date, outfit.Situation.Moment, outfit.State, () => outfit.Situation);
+    // 2,000 a month for the two units.
+    private static readonly UpkeepRates Dear = new(0, 1000, new Dictionary<string, int>());
+
+    private static WaitingEncounter? Roll(EncounterContent content, Outfit outfit, UpkeepRates? upkeep = null) =>
+        content.Roll(outfit.Company.FoundingSeed, outfit.Company.Date, outfit.Situation.Moment, outfit.State, () => outfit.Situation, upkeep ?? ContractFixtures.NoUpkeep);
 
     private static AnsweredEncounter Answer(Outfit outfit, params EncounterEffect[] effects)
     {
@@ -197,6 +200,9 @@ public class EncounterTests
         var journey = outfit.Place.Journey!;
         journey.Arrives.Day.Should().Be(13);
         new[] { 9, 10, 11, 12, 13, 14 }.Select(day => journey.Travelled(new CalendarDate(day))).Should().Equal(0, 1, 1, 1, 2, 2);
+        new[] { 9, 10, 11, 12, 13, 14 }.Select(day => journey.DaysLeft(new CalendarDate(day))).Should().Equal(4, 3, 2, 1, 0, 0);
+        new[] { 9, 10, 11, 12, 13, 14 }.Select(day => journey.DaysOut(new CalendarDate(day))).Should().Equal(0, 1, 2, 3, 4, 4);
+        new[] { 9, 10, 11, 12, 13 }.Select(day => journey.Progress(new CalendarDate(day), 0.5)).Should().Equal(0.5, 1, 1, 1.5, 2);
         journey.DayAfter(1).Day.Should().Be(10);
         new[] { 10, 12, 13, 14 }.Select(day => outfit.Place.MomentOn(new CalendarDate(day)))
             .Should().Equal(EncounterMoment.Travel, EncounterMoment.Travel, EncounterMoment.Arrival, EncounterMoment.Waiting);
@@ -311,5 +317,52 @@ public class EncounterTests
 
         company.AdvanceDaily(7, ContractFixtures.NoUpkeep, () => company.Date.Day == 12).To.Day.Should().Be(12);
         company.Date.Day.Should().Be(12);
+    }
+
+    [Test]
+    public void DayByDay_AsksAfterEveryDay_ButTheOneOfABankruptcy()
+    {
+        var company = new Outfit().Company;
+        var asked = new List<int>();
+
+        company.AdvanceDaily(2, Dear, Asks);
+        company.AdvanceDaily(30, Dear, Asks).WentBankrupt.Should().BeTrue();
+
+        asked.Should().Equal(Enumerable.Range(11, 20), "day 31 brings the upkeep");
+
+        bool Asks()
+        {
+            asked.Add(company.Date.Day);
+            return false;
+        }
+    }
+
+    // The first upkeep falls due on day 31, and the funds of 1,000 don't cover it.
+    [TestCase(28, 2, true)]
+    [TestCase(29, 2, false)]
+    [TestCase(29, 1, true)]
+    [TestCase(30, 1, false)]
+    [TestCase(30, 0, true)]
+    public void Roll_LeavesOutWhatCouldCostTheDaysToAnUpkeepTheFundsDontCover(int today, int days, bool comesUp)
+    {
+        var outfit = new Outfit();
+        outfit.Company.Advance(today - 10, Dear);
+        EncounterEffect[] effects = days == 0 ? [] : [new DaysEffect(days)];
+
+        (Roll(Content(Always, effects), outfit, Dear) != null).Should().Be(comesUp);
+        Roll(Content(Always, effects), outfit).Should().NotBeNull("an upkeep that is covered is no reason");
+    }
+
+    [Test]
+    public void Waiting_IsNoneOnceTheOutfitHasEnded_OrTheContentLacksIt()
+    {
+        var outfit = new Outfit();
+        var content = Content(Always);
+        outfit.State = outfit.State with { Waiting = Roll(content, outfit) };
+
+        content.WaitingFor(outfit.Company, outfit.State).Should().Be(outfit.State.Waiting).And.NotBeNull();
+        new EncounterContent([], [], Always).WaitingFor(outfit.Company, outfit.State).Should().BeNull();
+        outfit.Company.Retire();
+        content.WaitingFor(outfit.Company, outfit.State).Should().BeNull();
     }
 }

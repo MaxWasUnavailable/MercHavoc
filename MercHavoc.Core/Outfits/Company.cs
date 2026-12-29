@@ -700,12 +700,13 @@ public sealed class Company
     /// <summary>
     ///     Lets up to <paramref name="days" /> days pass as <see cref="Advance" /> does, one at a time, until
     ///     <paramref name="stops" /> holds after one of them or the outfit is bankrupt. The same days bring the same as at once.
+    ///     <paramref name="stops" /> is asked after each day, the last one too, but not after that of a bankruptcy.
     /// </summary>
     /// <exception cref="InvalidOperationException">The outfit has ended.</exception>
     public CalendarAdvance AdvanceDaily(int days, UpkeepRates upkeep, Func<bool> stops)
     {
         var passed = Advance(1, upkeep);
-        for (var day = 1; day < days && !passed.WentBankrupt && !stops(); day++)
+        for (var day = 1; !passed.WentBankrupt && !stops() && day < days; day++)
             passed = passed.Then(Advance(1, upkeep));
         return passed;
     }
