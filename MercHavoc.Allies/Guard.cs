@@ -25,8 +25,8 @@ public interface IWardTarget : IOrderTarget
 ///     What the vehicles given one Guard order share: the ward and their places round it (Common's <see cref="WardScreen" />),
 ///     which move along with it. They face the opponent nearest the ward that it or one of them has in sight, the same one among
 ///     several about as near. With none they face the way a vehicle heads, and stand evenly round a site, the first of them on its
-///     far side as the player saw it. Places are off the ward's way ahead unless it stands facing an opponent, clear of the other
-///     vehicles that aren't guards and out of the player's line of fire.
+///     far side as the player saw it. Places are off the way of the ward and the column behind it unless it stands facing an
+///     opponent, clear of the other vehicles that aren't guards and out of the player's line of fire.
 /// </summary>
 internal sealed class Guard
 {

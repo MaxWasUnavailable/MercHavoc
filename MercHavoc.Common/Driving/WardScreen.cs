@@ -196,9 +196,11 @@ public sealed class WardScreen
         _file.Lay(new SquadPost(_fileStart - _fileFacing * radius, _fileFacing, Orders.PositionShape.Column, spacing), _inFile, point => behind(point + ward));
         if (convoy is not { } passing || passing.Velocity.Length() < GiveWay.Moving)
             return;
+        // A ward alone passes the way it drives, which isn't the column's heading when the members face another way.
+        var way = passing.Column.Count > 1 ? heading : Vector2.Normalize(passing.Velocity);
         foreach (var (id, offset) in _inFile)
-            if (Vector2.Dot(offset + ward - passing.Tail, heading) > 0f)
-                _passed[id] = LetPass(offset + ward, heading, passing.Velocity, behind) - ward;
+            if (Vector2.Dot(offset + ward - passing.Tail, way) > 0f)
+                _passed[id] = LetPass(offset + ward, way, passing.Velocity, behind) - ward;
     }
 
     // The place, which moves along with the ward, that has a member ahead of the last vehicle let the column pass: behind it to

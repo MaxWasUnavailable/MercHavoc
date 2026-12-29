@@ -167,6 +167,15 @@ public class WardScreenTests
         Places(Vector2.Zero).Should().Equal(Three.Select(member => member.Item2));
     }
 
+    // What the members face is behind the ward, so that is the way they file away from.
+    [Test]
+    public void AMemberBehindAWardAlone_DoesntWaitForItToPass_WhenTheyFaceBackwards()
+    {
+        Lay(0f, Vector2.Zero, _ => false, convoy: Alone with { Heading = -Vector2.UnitX });
+
+        Places(Vector2.Zero).Should().OnlyContain(place => place.X >= Radius - 0.1f);
+    }
+
     [Test]
     public void AMemberSlowerThanTheWardFiles_UntilTheWardIsSlowEnoughForIt()
     {
