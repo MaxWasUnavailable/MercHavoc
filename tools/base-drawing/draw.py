@@ -4,7 +4,7 @@
 # ///
 """Draws the outfit's base and writes its pictures to MercHavoc.Plugin/Content/base.
 
-    uv run tools/base-drawing/draw.py                    # the pictures, their masks and layers.json
+    uv run tools/base-drawing/draw.py                    # the pictures, their masks, layers.json and the small one on the map
     uv run tools/base-drawing/draw.py --preview <folder> # sheet.png with every state instead, and <layer>-<state>.png with each in the whole picture
 """
 import argparse
@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+import small
 import walker
 
 CONTENT = Path(__file__).resolve().parents[2] / "MercHavoc.Plugin" / "Content" / "base"
@@ -46,6 +47,9 @@ def write_content():
             canvas = draw()
             save(framed(canvas.line), CONTENT / f"{picture_name(layer, state)}.png")
             save(framed(canvas.mask), CONTENT / f"{picture_name(layer, state)}-mask.png")
+    on_map = small.walker()
+    save(on_map.line, CONTENT / "on-map.png")
+    save(on_map.mask, CONTENT / "on-map-mask.png")
     layers = {"schemaVersion": 1, "width": walker.WIDTH, "height": walker.H, "layers": [layer for layer, _ in walker.LAYERS]}
     (CONTENT / "layers.json").write_text(json.dumps(layers, indent=2) + "\n", encoding="utf-8", newline="\n")
 

@@ -73,7 +73,7 @@ public class TipFileTests
     private static IReadOnlyDictionary<string, string?> ShippedNumbers()
     {
         var economy = EconomyFile.Parse(Content("economy.json"));
-        return TipNumbers.Of(economy.Refit, DebriefFile.Parse(Content("debrief.json")).Rules);
+        return TipNumbers.Of(economy.Refit, DebriefFile.Parse(Content("debrief.json")).Rules, ContractFixtures.Shipped().Content!.Board);
     }
 
     private static string Content(string name) => File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Content", name));

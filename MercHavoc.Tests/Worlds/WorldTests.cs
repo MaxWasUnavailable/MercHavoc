@@ -27,6 +27,19 @@ public class WorldTests
     }
 
     [Test]
+    public void Way_SplitsWhereItHasGotTo()
+    {
+        var way = World.Way(Sector("canyons"), Sector("fortress-pass"));
+
+        var (behind, ahead) = way.Split(1.5);
+
+        behind.Should().Equal(new MapPoint(0, 0), new MapPoint(50, 0), new MapPoint(100, 0), new MapPoint(150, 0));
+        ahead.Should().Equal(new MapPoint(150, 0), new MapPoint(200, 0));
+        way.Split(0).Ahead.Should().Equal(way.Points);
+        way.Split(9).Behind.Should().StartWith(way.Points.Take(3)).And.EndWith(new MapPoint(200, 0));
+    }
+
+    [Test]
     public void Way_EndsAtAPlace()
     {
         var way = World.Way(Sector("frozen-wastes"), Sector("fortress-pass"), World.PlaceOf("Crossing", null)!.At);

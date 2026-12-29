@@ -17,10 +17,13 @@ internal sealed class WayLine : MaskableGraphic
 
     private IReadOnlyList<MapPoint> _points = [];
 
-    /// <summary>Adds a line that covers <paramref name="parent" /> and shows no way yet.</summary>
-    public static WayLine Create(Transform parent)
+    private Color _dash;
+
+    /// <summary>Adds a line with dashes of <paramref name="dash" /> that covers <paramref name="parent" /> and shows no way yet.</summary>
+    public static WayLine Create(Transform parent, Color dash)
     {
         var line = new GameObject("MercHavoc.Way", typeof(RectTransform), typeof(CanvasRenderer)).AddComponent<WayLine>();
+        line._dash = dash;
         line.transform.SetParent(parent, false);
         line.rectTransform.anchorMin = Vector2.zero;
         line.rectTransform.anchorMax = Vector2.one;
@@ -52,7 +55,7 @@ internal sealed class WayLine : MaskableGraphic
             {
                 float a = Mathf.Max(start, 0f), b = Mathf.Min(start + DashLength, length);
                 if (b > a)
-                    Quad(vh, Vector2.Lerp(from, to, a / length), Vector2.Lerp(from, to, b / length), DashWidth, NativeWidgets.SelectedColor);
+                    Quad(vh, Vector2.Lerp(from, to, a / length), Vector2.Lerp(from, to, b / length), DashWidth, _dash);
             }
 
             travelled += length;

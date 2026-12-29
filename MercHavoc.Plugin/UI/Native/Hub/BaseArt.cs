@@ -79,6 +79,28 @@ internal static class BaseArt
         return _sprites;
     }
 
+    /// <summary>The picture <paramref name="name" /> of the base's folder on its own, at its own size and point filtered; null, with a warning, if it can't be read.</summary>
+    public static Texture2D? Load(string name)
+    {
+        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false)
+        {
+            name = name, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave
+        };
+        try
+        {
+            if (texture.LoadImage(File.ReadAllBytes(Path.Combine(_folder, $"{name}.png"))))
+                return texture;
+            _logger.Warn($"The base's picture '{name}' isn't an image");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _logger.Warn($"Could not read the base's picture '{name}': {e.Message}");
+        }
+
+        Object.Destroy(texture);
+        return null;
+    }
+
     // The lines and the mask of a picture; null if either can't be read or isn't as large as the canvas.
     private static LayerPixels? PixelsOf(string picture)
     {

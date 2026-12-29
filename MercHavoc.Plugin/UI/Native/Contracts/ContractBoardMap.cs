@@ -6,6 +6,8 @@ using MercHavoc.Common.Requirements;
 using MercHavoc.Core.Contracts;
 using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
+using MercHavoc.Plugin.UI.Native.Deployment;
+using MercHavoc.Plugin.Worlds;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using ILogger = MercHavoc.Common.Logging.ILogger;
@@ -73,16 +75,50 @@ internal static class ContractBoardMap
     }
 
     /// <summary>Opens the window with the contract with the id <paramref name="contractId" />; a failure shows under the list.</summary>
-    internal static void ShowDetails(string contractId)
+    internal static void ShowDetails(string contractId) => Try(() => Open(contractId));
+
+    /// <summary>
+    ///     Goes on with the accepted contract: the walker moves on to it, or on arrival the squad selection opens. A trip on
+    ///     which the funds don't cover an upkeep is asked about in the contract's window first.
+    /// </summary>
+    internal static void GoOn() => Try(() =>
     {
-        var refusal = MenuAction.Run(() =>
-        {
-            if (_window == null)
-                _window = _popup == null
-                    ? throw new InvalidOperationException("The contract can't be shown.")
-                    : ContractWindow.Create((RectTransform)_popup._content.transform, GridOf(_popup));
-            _window.Open(contractId);
-        }, _logger);
+        var journey = OutfitWorld.Journey ?? throw new InvalidOperationException("No contract is accepted.");
+        if (journey.HasArrived(ActiveOutfit.Company!.Date))
+            SquadSelection.Begin();
+        else if (OutfitContracts.BankruptingUpkeep(journey.ContractId) == null)
+            Travel();
+        else
+            Open(journey.ContractId).AskToGoOn();
+    });
+
+    /// <summary>Lets the walker on the map move on to the accepted contract.</summary>
+    internal static void Travel()
+    {
+        if (_view != null)
+            _view.Travel();
+    }
+
+    /// <summary>Shows the map anew after the accepted contract changed, with the walker standing still.</summary>
+    internal static void Halt()
+    {
+        if (_view != null)
+            _view.Halt();
+    }
+
+    private static ContractWindow Open(string contractId)
+    {
+        if (_window == null)
+            _window = _popup == null
+                ? throw new InvalidOperationException("The contract can't be shown.")
+                : ContractWindow.Create((RectTransform)_popup._content.transform, GridOf(_popup));
+        _window.Open(contractId);
+        return _window;
+    }
+
+    private static void Try(Action action)
+    {
+        var refusal = MenuAction.Run(action, _logger);
         if (refusal != null && _view != null)
             _view.ShowNotice(refusal);
     }

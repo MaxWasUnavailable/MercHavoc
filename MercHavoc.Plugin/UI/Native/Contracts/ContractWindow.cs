@@ -14,10 +14,12 @@ using UnityEngine.UI.Extensions;
 namespace MercHavoc.Plugin.UI.Native.Contracts;
 
 /// <summary>
-///     The window over the whole strategic map with one contract of the board (<see cref="ContractDetails" />) over a
-///     refusal line, Accept and Close. It fills the content of the game's region popup, whose own parts are off, so the game
-///     closes it with Escape and Back; closed, it leaves the map. Accept opens the squad selection for the contract
-///     (<see cref="SquadSelection.Begin" />), whose Deploy accepts it and launches its mission. While the window shows, the
+///     The window over the whole strategic map with one contract of the board, or the accepted one
+///     (<see cref="ContractDetails" />), over a refusal line, Accept and Close. It fills the content of the game's region
+///     popup, whose own parts are off, so the game closes it with Escape and Back; closed, it leaves the map. Accept sets out
+///     for the contract. The accepted one has Go On in its place, or on arrival Deploy, which opens the squad selection
+///     (<see cref="SquadSelection.Begin" />), and Give Up beside it. Giving up, and a trip on which the funds don't cover an
+///     upkeep, are confirmed with a button of their own. While the window shows, the
 ///     map under it takes no input. Left open under another tab, it shows its contract anew with the map, or closes when that
 ///     is no longer on the board. The gamepad's navigation stick and the arrow keys move between its buttons.
 /// </summary>
@@ -31,12 +33,23 @@ internal sealed class ContractWindow : MonoBehaviour
 
     private RectTransform _contract = null!;
     private TMP_Text _refusal = null!;
+    private Button _confirm = null!;
+    private Button _giveUp = null!;
     private Button _accept = null!;
     private Button _close = null!;
+    private Question _asked;
     private UIGridRenderer? _grid;
     private UiEscapeMenuManager? _escapeMenu;
     private string? _contractId;
     private bool _stale;
+
+    // What the window asks to confirm: a trip on which the funds don't cover an upkeep, or giving the contract up.
+    private enum Question
+    {
+        None,
+        Bankruptcy,
+        GiveUp
+    }
 
     /// <summary>Whether the window shows.</summary>
     public bool IsOpen => isActiveAndEnabled;
@@ -72,7 +85,7 @@ internal sealed class ContractWindow : MonoBehaviour
     /// <summary>Opens the window with the contract with the id <paramref name="contractId" />.</summary>
     public void Open(string contractId)
     {
-        if (OutfitContracts.Board().All(c => c.Id != contractId))
+        if (OutfitContracts.Find(contractId) == null)
             throw new InvalidOperationException("The contract is no longer on the board.");
         _contractId = contractId;
         transform.parent.gameObject.SetActive(true);
@@ -90,7 +103,7 @@ internal sealed class ContractWindow : MonoBehaviour
         _stale = false;
         NativeWidgets.Clear(_contract);
         Refuse(null);
-        var contract = OutfitContracts.Board().FirstOrDefault(c => c.Id == _contractId);
+        var contract = OutfitContracts.Find(_contractId);
         if (contract == null)
         {
             Close();
@@ -98,24 +111,91 @@ internal sealed class ContractWindow : MonoBehaviour
         }
 
         ContractDetails.Build(_contract, contract, OutfitContracts.Book().Reputation, ActiveOutfit.Company!.SquadLimit, OutfitContracts.Intel(contract),
-            OutfitWar.WinOf(contract), OutfitWorld.DaysTo(contract.Map, contract.Layout) ?? 0, _grid);
+            OutfitWar.WinOf(contract), OutfitWorld.DaysTo(contract), _grid);
+        Ask(Question.None);
         Refuse(Notices.Take());
     }
 
-    private void Accept()
+    /// <summary>Asks about going on with the trip to the contract shown, on which the funds don't cover an upkeep.</summary>
+    public void AskToGoOn() => Ask(Question.Bankruptcy);
+
+    // The first button: accepts the contract, goes on with its trip or chooses the squad on arrival; "Cancel" while it asks.
+    private void Proceed()
+    {
+        if (_asked == Question.Bankruptcy)
+            Ask(Question.None);
+        else if (HasArrived)
+            Run(() => SquadSelection.Begin());
+        else if (OutfitContracts.BankruptingUpkeep(_contractId!) != null)
+            Ask(Question.Bankruptcy);
+        else
+            SetOut();
+    }
+
+    // A contract in the outfit's own sector has nothing to travel: the window stays, with Deploy.
+    private void SetOut() => Run(() =>
+    {
+        if (!IsAccepted)
+            OutfitContracts.Accept(_contractId!);
+        ContractBoardMap.Halt();
+        if (HasArrived)
+        {
+            Show();
+            return;
+        }
+
+        ContractBoardMap.Travel();
+        Close();
+    });
+
+    private void GiveUp() => Ask(_asked == Question.GiveUp ? Question.None : Question.GiveUp);
+
+    private void Confirm()
+    {
+        if (_asked == Question.Bankruptcy)
+            SetOut();
+        else
+            Run(() =>
+            {
+                OutfitContracts.GiveUp();
+                ContractBoardMap.Halt();
+                Close();
+            });
+    }
+
+    private void Run(Action action)
     {
         Refuse(null);
-        Refuse(MenuAction.Run(() =>
-        {
-            OutfitContracts.Accept(_contractId!);
-            Close();
-        }, ContractBoardMap.Logger));
+        Refuse(MenuAction.Run(action, ContractBoardMap.Logger));
+    }
+
+    private bool IsAccepted => _contractId != null && OutfitContracts.Book().Accepted?.Id == _contractId;
+
+    private bool HasArrived => IsAccepted && OutfitWorld.Journey?.HasArrived(ActiveOutfit.Company!.Date) != false;
+
+    // Shows the buttons with the question asked. The one pressed turns to Cancel, and another confirms, so pressing one
+    // twice never does.
+    private void Ask(Question question)
+    {
+        _asked = question;
+        var label = HasArrived ? "Deploy" : IsAccepted ? "Go On" : "Accept";
+        NativeWidgets.SetLabel(_accept, question == Question.Bankruptcy ? "Cancel" : label);
+        _accept.interactable = question != Question.GiveUp && (IsAccepted || OutfitContracts.Book().Accepted == null);
+        NativeWidgets.SetLabel(_giveUp, question == Question.GiveUp ? "Cancel" : "Give Up");
+        _giveUp.interactable = question != Question.Bankruptcy;
+        _giveUp.gameObject.SetActive(IsAccepted);
+        NativeWidgets.SetLabel(_confirm, question == Question.GiveUp ? "Give Up Contract" : $"{label} and Go Bankrupt");
+        _confirm.gameObject.SetActive(question != Question.None);
+
+        var shown = new[] { _confirm, _giveUp, _accept, _close }.Where(b => b.gameObject.activeSelf && b.interactable).ToList();
+        for (var i = 0; i < shown.Count; i++)
+            NavigationKeys.Link(shown[i], left: i > 0 ? shown[i - 1] : null, right: i < shown.Count - 1 ? shown[i + 1] : null);
     }
 
     private void Focus()
     {
         if (EventSystem.current != null && !Covered)
-            EventSystem.current.SetSelectedGameObject(_accept.gameObject);
+            EventSystem.current.SetSelectedGameObject((_accept.interactable ? _accept : _close).gameObject);
     }
 
     private bool Covered => MenuTabs.Blocked || (_escapeMenu != null && _escapeMenu.PanelOpen);
@@ -167,10 +247,10 @@ internal sealed class ContractWindow : MonoBehaviour
         var refusal = NativeWidgets.Layout(_refusal);
         refusal.preferredWidth = 0f;
         refusal.flexibleWidth = 1f;
-        _accept = FooterButton(footer, "Accept", Accept);
+        _confirm = FooterButton(footer, "", Confirm);
+        _giveUp = FooterButton(footer, "Give Up", GiveUp);
+        _accept = FooterButton(footer, "Accept", Proceed);
         _close = FooterButton(footer, "Close", Close);
-        NavigationKeys.Link(_accept, right: _close);
-        NavigationKeys.Link(_close, left: _accept);
     }
 
     private static Button FooterButton(Transform footer, string label, Action onClick)

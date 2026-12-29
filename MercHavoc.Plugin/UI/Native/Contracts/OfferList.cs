@@ -45,6 +45,7 @@ internal sealed class OfferList
     private readonly TMP_Text _notice;
     private readonly List<Button> _sorting;
     private readonly SelectionMarks<OfferOrder> _marks;
+    private IReadOnlyList<NewsLine> _newsShown = [];
     private GameObject? _focus;
 
     /// <summary>Adds the list at the right of <paramref name="map" />.</summary>
@@ -89,6 +90,7 @@ internal sealed class OfferList
         _news = Section(column, "News");
         _news.GetComponent<VerticalLayoutGroup>().spacing = 0f;
         NativeWidgets.Layout(_news.parent).flexibleHeight = 0f;
+        _news.parent.gameObject.SetActive(false);
     }
 
     /// <summary>The list's part of the map.</summary>
@@ -103,16 +105,28 @@ internal sealed class OfferList
         set
         {
             _notice.text = value;
+            _notice.color = NativeWidgets.RefusalColor;
             _notice.gameObject.SetActive(value.Length > 0);
         }
     }
 
-    /// <summary>Lists <paramref name="offers" /> anew, none of them open, and the news; a click on a row runs <paramref name="onClick" /> with its contract's id.</summary>
-    public void Fill(IReadOnlyList<BoardOffer> offers, Action<string> onClick)
+    /// <summary>Shows <paramref name="message" /> as the notice, which refuses nothing.</summary>
+    public void Tell(string message)
+    {
+        Notice = message;
+        _notice.color = NativeWidgets.SelectedColor;
+    }
+
+    /// <summary>
+    ///     Lists <paramref name="offers" /> anew, none of them open, and the news; a click on a row runs
+    ///     <paramref name="onClick" /> with its contract's id. The accepted contract, for which <paramref name="statusOf" /> has a
+    ///     status, comes first in any order.
+    /// </summary>
+    public void Fill(IReadOnlyList<BoardOffer> offers, Func<Contract, string?> statusOf, Action<string> onClick)
     {
         _rows.Clear();
         NativeWidgets.Discard(_list);
-        _rows.AddRange(offers.Select(offer => new OfferRow(_list, offer, () => onClick(offer.Contract.Id))));
+        _rows.AddRange(offers.Select(offer => new OfferRow(_list, offer, statusOf(offer.Contract), () => onClick(offer.Contract.Id))));
         _count.text = offers.Count.ToString();
         Notice = "";
         Arrange();
@@ -135,15 +149,20 @@ internal sealed class OfferList
             above = row.Button;
             if (row.Details == null)
                 continue;
-            NavigationKeys.Link(row.Details, row.Button, next, row.Button);
+            NavigationKeys.Link(row.Details, row.Button, row.Action != null ? row.Action : next, row.Button);
             above = row.Details;
+            if (row.Action == null)
+                continue;
+            NavigationKeys.Link(row.Action, row.Details, next);
+            above = row.Action;
         }
     }
 
-    /// <summary>Gives the focus to the open row's Details, or without one to the first row.</summary>
+    /// <summary>Gives the focus to the open row's action or its Details, or without one to the first row.</summary>
     public void Focus()
     {
-        var control = _rows.FirstOrDefault(r => r.Details != null)?.Details ?? _rows.FirstOrDefault()?.Button ?? _sorting[0];
+        var open = _rows.FirstOrDefault(r => r.Details != null);
+        var control = open?.Action ?? open?.Details ?? _rows.FirstOrDefault()?.Button ?? _sorting[0];
         EventSystem.current.SetSelectedGameObject(control.gameObject);
     }
 
@@ -188,7 +207,8 @@ internal sealed class OfferList
 
     private void Arrange()
     {
-        var sorted = BoardOffer.Sorted(_rows.Select(r => r.Offer), _order).Select(offer => _rows.First(r => r.Offer == offer)).ToList();
+        var sorted = BoardOffer.Sorted(_rows.Select(r => r.Offer), _order).Select(offer => _rows.First(r => r.Offer == offer))
+            .OrderBy(r => r.Status == null).ToList();
         _rows.Clear();
         _rows.AddRange(sorted);
         foreach (var row in _rows)
@@ -196,9 +216,13 @@ internal sealed class OfferList
         Link();
     }
 
-    private void ShowNews()
+    /// <summary>Shows the news of the day, where it isn't what shows already.</summary>
+    public void ShowNews()
     {
         var lines = OutfitWar.NewsLines.Take(News.Shown).ToList();
+        if (lines.SequenceEqual(_newsShown))
+            return;
+        _newsShown = lines;
         _news.parent.gameObject.SetActive(lines.Count > 0);
         NativeWidgets.Refill(_news, body =>
         {

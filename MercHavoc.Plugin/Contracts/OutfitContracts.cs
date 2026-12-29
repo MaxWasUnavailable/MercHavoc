@@ -279,6 +279,13 @@ internal static class OutfitContracts
         return contract;
     }
 
+    /// <summary>The jobs done on the latest <see cref="TravelDay" />.</summary>
+    public static IReadOnlyList<ScheduledJob> DoneOnTheWay { get; private set; } = [];
+
+    /// <summary>The accepted contract or the board's with the id <paramref name="contractId" />, or null.</summary>
+    public static Contract? Find(string? contractId) =>
+        Book().Accepted is { } accepted && accepted.Id == contractId ? accepted : Board().FirstOrDefault(c => c.Id == contractId);
+
     /// <summary>
     ///     Lets a day of the trip to the accepted contract pass, with everything due on it, and tells whether the trip stops
     ///     there (<see cref="Journey.StopAfter" />).
@@ -291,7 +298,9 @@ internal static class OutfitContracts
         var journey = OutfitWorld.Journey ?? throw new InvalidOperationException("No contract is accepted.");
         if (journey.HasArrived(company.Date))
             throw new InvalidOperationException("The outfit has arrived.");
-        var stop = journey.StopAfter(ActiveOutfit.Wait(1), company);
+        var day = ActiveOutfit.Wait(1);
+        DoneOnTheWay = day.Completed;
+        var stop = journey.StopAfter(day, company);
         _logger.Info($"Outfit '{ActiveOutfit.Name}', {company.Date}: {journey.DaysLeft(company.Date)} day(s) to {journey.Site.Map}{(stop == TravelStop.None ? "" : $", {stop}")}");
         return stop;
     }
@@ -474,9 +483,7 @@ internal static class OutfitContracts
     public static UpkeepForecast? BankruptingUpkeep(string contractId)
     {
         var company = ActiveOutfit.Company ?? throw new InvalidOperationException("No outfit is being played.");
-        var days = OutfitWorld.Journey is { } journey && journey.ContractId == contractId ? journey.DaysLeft(company.Date)
-            : Board().FirstOrDefault(c => c.Id == contractId) is { } contract ? OutfitWorld.DaysTo(contract.Map, contract.Layout) ?? 0
-            : 0;
+        var days = Find(contractId) is { } contract ? OutfitWorld.DaysTo(contract) : 0;
         return EconomyRates.Upkeep is { } upkeep ? company.BankruptingUpkeep(days, upkeep) : null;
     }
 

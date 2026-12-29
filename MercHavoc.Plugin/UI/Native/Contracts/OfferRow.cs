@@ -57,14 +57,24 @@ internal sealed class OfferRow
     private static readonly Color FactsFill = new(0.085f, 0.08f, 0.08f);
     private static readonly Vector2 DetailsSize = new(110f, 34.5f);
 
+    private const float ActionHeight = 38f;
+    private const float ActionGap = 12f;
+
     private readonly RectTransform _root;
     private readonly TMP_Text[] _texts;
     private RectTransform? _facts;
+    private TMP_Text? _travel;
+    private TMP_Text? _done;
+    private TMP_Text? _perDay;
 
-    /// <summary>Adds the row of <paramref name="offer" /> to the column <paramref name="parent" />; a click runs <paramref name="onClick" />.</summary>
-    public OfferRow(Transform parent, BoardOffer offer, Action onClick)
+    /// <summary>
+    ///     Adds the row of <paramref name="offer" /> to the column <paramref name="parent" />; a click runs
+    ///     <paramref name="onClick" />. The accepted contract's has <paramref name="status" /> in place of its type.
+    /// </summary>
+    public OfferRow(Transform parent, BoardOffer offer, string? status, Action onClick)
     {
         Offer = offer;
+        Status = status;
         var contract = offer.Contract;
         _root = NativeWidgets.Column(parent, 0f);
         _root.name = $"MercHavoc.Offer {contract.Name}";
@@ -79,7 +89,7 @@ internal sealed class OfferRow
         });
         HolderLook.Chip(Button.transform, HolderLook.FactionOf(contract.EmployerId), new Vector2(Border, Border), ChipSide);
         Band(name, NameSize, TextAlignmentOptions.Left, NameCentre, PayWidth);
-        var line = Line(Terms(contract), LineSize, TextAlignmentOptions.Left, LineCentre, DaysWidth);
+        var line = Line(Terms(contract, status), LineSize, TextAlignmentOptions.Left, LineCentre, DaysWidth);
         line.enableAutoSizing = true;
         line.fontSizeMin = SmallestLineSize;
         line.fontSizeMax = LineSize;
@@ -94,7 +104,13 @@ internal sealed class OfferRow
     }
 
     /// <summary>What it offers.</summary>
-    public BoardOffer Offer { get; }
+    public BoardOffer Offer { get; private set; }
+
+    /// <summary>How the accepted contract stands, or null for an offer.</summary>
+    public string? Status { get; private set; }
+
+    /// <summary>The button of the accepted contract that goes on with it, while the row is open; else null.</summary>
+    public Button? Action { get; private set; }
 
     /// <summary>The row itself.</summary>
     public Button Button { get; }
@@ -104,9 +120,10 @@ internal sealed class OfferRow
 
     /// <summary>
     ///     Selects and opens the row, with its days counted from <paramref name="today" />, the <paramref name="state" /> of
-    ///     its sector and the segments <paramref name="won" /> with it, or null. Details runs <paramref name="onDetails" />.
+    ///     its sector and the segments <paramref name="won" /> with it, or null. Details runs <paramref name="onDetails" />, and
+    ///     the accepted contract's <see cref="Action" /> runs <paramref name="onAction" />.
     /// </summary>
-    public void Open(CalendarDate today, SectorState? state, (Holder Side, int Segments)? won, Action onDetails)
+    public void Open(CalendarDate today, SectorState? state, (Holder Side, int Segments)? won, Action onDetails, Action onAction)
     {
         Close();
         Paint(ButtonStyle.SelectedOffer, SelectedInk);
@@ -115,13 +132,13 @@ internal sealed class OfferRow
         var contest = won == null ? null : state?.Contest;
         _facts = NativeWidgets.Fill(_root, "MercHavoc.OfferFacts", FactsFill);
         var layout = NativeWidgets.Layout(_facts);
-        layout.minHeight = layout.preferredHeight = contest == null ? FactsHeight : FactsWithFrontHeight;
+        layout.minHeight = layout.preferredHeight = (contest == null ? FactsHeight : FactsWithFrontHeight) + (Status == null ? 0f : ActionHeight + ActionGap);
         _ = new EdgeFrame(_facts, Color.white, Border);
 
-        Fact(0f, 0f, FactStep, Offer.TravelDays.ToString(), "Travel Days");
+        _travel = Fact(0f, 0f, FactStep, Offer.TravelDays.ToString(), "Travel Days");
         Fact(FactStep, 0f, FactStep, contract.Days.ToString(), "Work Days");
-        Fact(2f * FactStep, 0f, FactStep, Formats.Day(Offer.DoneOn(today)), "Done");
-        Fact(3f * FactStep, 0f, FactStep, Formats.Amount(Offer.PayPerDay), "Pay per Day");
+        _done = Fact(2f * FactStep, 0f, FactStep, Formats.Day(Offer.DoneOn(today)), "Done");
+        _perDay = Fact(3f * FactStep, 0f, FactStep, Formats.Amount(Offer.PayPerDay), "Pay per Day");
         var target = HolderLook.FactionOf(contract.TargetId)?.Label ?? contract.TargetName;
         Fact(0f, FactLine, LocationWidth, contract.Map, "Location");
         Fact(LocationWidth, FactLine, contest == null ? TargetWidth : 3f * FactStep - LocationWidth, target, "Target");
@@ -142,12 +159,41 @@ internal sealed class OfferRow
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
         rect.anchoredPosition = new Vector2(-FactsLeft, -detailsTop);
         rect.sizeDelta = DetailsSize;
+        if (Status == null)
+            return;
+
+        Action = NativeWidgets.Button(_facts, "", onAction);
+        rect = (RectTransform)Action.transform;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.right;
+        rect.pivot = new Vector2(0.5f, 0f);
+        rect.offsetMin = new Vector2(FactsLeft, ActionGap);
+        rect.offsetMax = new Vector2(-FactsLeft, ActionGap + ActionHeight);
+    }
+
+    /// <summary>Shows <paramref name="offer" />, the same contract on another day, and its <paramref name="status" /> in the texts the row has.</summary>
+    public void Update(BoardOffer offer, string? status, CalendarDate today)
+    {
+        Offer = offer;
+        if (status != Status)
+        {
+            Status = status;
+            _texts[1].text = Terms(offer.Contract, status);
+        }
+
+        _texts[3].text = Formats.Days(offer.Days);
+        if (_facts == null)
+            return;
+        _travel!.text = offer.TravelDays.ToString();
+        _done!.text = Formats.Day(offer.DoneOn(today));
+        _perDay!.text = Formats.Amount(offer.PayPerDay);
     }
 
     /// <summary>Closes the row and takes its mark away.</summary>
     public void Close()
     {
         Details = null;
+        Action = null;
         if (_facts == null)
             return;
 
@@ -164,11 +210,12 @@ internal sealed class OfferRow
     /// <summary>What the row and its open part cover.</summary>
     public RectTransform Rect => _root;
 
-    private static string Terms(Contract contract)
+    private static string Terms(Contract contract, string? status)
     {
         var difficulty = DifficultyChip(contract);
         var employer = HolderLook.FactionOf(contract.EmployerId)?.Label ?? contract.EmployerName;
-        var type = contract.Type == null ? "" : $"  <alpha=#A8>{ContractTemplate.TypeName(contract.Type)}<alpha=#FF>";
+        var type = status != null ? $"   {TextChips.Mark($"<color=#FFFFFF>{status}</color>")}"
+            : contract.Type == null ? "": $"  <alpha=#A8>{ContractTemplate.TypeName(contract.Type)}<alpha=#FF>";
         var twist = contract.Twist?.Label is { } condition ? $"   {TextChips.Mark($"<color=#FFFFFF>{condition}</color>")}" : "";
         var hostility = Hostilities.Label(contract.Hostility) is { } word ? $"   {TextChips.Mark(HubRows.Toned(word, Hostilities.Tone(contract.Hostility)))}" : "";
         return $" {difficulty}  {employer}{type}{twist}{hostility}";
@@ -190,7 +237,7 @@ internal sealed class OfferRow
     }
 
     // A value over its caption with a rule at its left, its top-left corner from that of the open part's first one.
-    private void Fact(float x, float y, float width, string value, string caption)
+    private TMP_Text Fact(float x, float y, float width, string value, string caption)
     {
         HolderLook.Place(NativeWidgets.Fill(_facts!, "MercHavoc.Rule", NativeWidgets.RuleColor), new Vector2(FactsLeft + x, 10f + y), new Vector2(1.5f, 42f));
         var figure = Text(_facts!, value, FactSize, Color.white, new Vector2(FactsLeft + x + 10f, 5f + y), width - 14f, TextAlignmentOptions.Left);
@@ -199,6 +246,7 @@ internal sealed class OfferRow
         figure.fontSizeMin = SmallestFactSize;
         figure.fontSizeMax = FactSize;
         Text(_facts!, caption, CaptionSize, NativeWidgets.MutedColor, new Vector2(FactsLeft + x + 10f, 29f + y), width - 14f, TextAlignmentOptions.Left);
+        return figure;
     }
 
     private static TMP_Text Text(Transform parent, string value, float size, Color colour, Vector2 at, float width, TextAlignmentOptions alignment)

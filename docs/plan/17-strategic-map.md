@@ -111,8 +111,10 @@ Fills are 60% opaque, stripes 70%, 11 units wide with a gap of 3. The colours be
 - **A new outfit starts in the Canyons.** Ten of the 14 templates from difficulty 1 are played there, and a start in the Outskirts or at Militia HQ is worth the same *[sim]*.
 - **A contract's days are its work alone**: each template's `days` is one lower than with the way there in it, at least 1 (1 to 5, 2.5 on average). The board's row shows the total ("6 days"); opened, it shows travel, work, the day it is done and the pay per day.
 - **Order of things:** Details, Accept, the trip, the squad selection, the mission, the work days. The squad is chosen on arrival, so a unit that is ready by then can go, and **repairs run on the way**. That is what makes distance a choice: with a worn squad a far job costs nothing extra, with a fresh one it costs days.
-- **The trip** (`Journey` in Core): days pass one at a time through `Company.Advance`; the walker moves along the way in about half a second a day. It stops for an encounter, and for a repair or refit that is done while a unit still waits for the berth. "Go On" continues. Before accepting, an upkeep on the way that the funds don't cover is asked about as Wait asks (`Company.BankruptingUpkeep`).
-- **On arrival** the contract waits as long as the outfit wants to; Wait passes days there as anywhere. Deploy opens the squad selection. Giving up, on the way or there, is a failed contract, and the walker stays where it is.
+- **The trip** (`Journey` in Core) begins as the contract is accepted, and the outfit's calendar tells how far it has got: every day after the first is a day on the way, whatever let it pass, so Wait on the Timeline travels as well. The sector the outfit is in is the last one it reached (`Whereabouts`), and its market is the one open.
+- **On the map** days pass one at a time (`OutfitContracts.TravelDay`), and the walker (`WalkerMark`) moves along the way in half a second a day. It stops where `Journey.StopAfter` says: on arrival, for a repair or refit that is done while another unit has damage and isn't in work, and when the outfit is bankrupt. It halts while the map is covered and when the tab is left. "Go On" continues. Before accepting and before going on, an upkeep on the way that the funds don't cover is asked about as Wait asks (`Company.BankruptingUpkeep`).
+- **On arrival** the contract waits as long as the outfit wants to; Wait passes days there as anywhere. Deploy opens the squad selection. Giving up (`ContractBook.GiveUp`), on the way or there, is a failed contract whose work days don't pass, and the walker stays in the sector it is in.
+- **The accepted contract** stands first in the list in any order, with "Under Way" or "Arrived" in place of its type, and stays pinned. The board's other offers stay as posted until it is over, and none of them can be accepted.
 - **After the contract** the walker stays at the sector it was fought in, and the next board is drawn from there.
 - **Pay doesn't change with distance** by itself (below, Simulated). A contested sector pays more, and that is the reason to go somewhere.
 
@@ -293,13 +295,15 @@ A bonus objective is to bring at least half of the allies through. Their loss fa
 ## Save
 | Document | Holds |
 |---|---|
-| `World.json` (new) | what is the outfit's (without the document it stands in the Canyons): the sector it stands in, the trip (contract, way, days left), flags with their days, encounters met with their days, the one waiting for a choice |
+| `World.json` (new) | what is the outfit's (without the document it stands in the Canyons): the sector it stands in or set out from, the trip (contract, its map, the day it began), flags with their days, encounters met with their days, the one waiting for a choice |
 | `War.json` (new) | what is the world's: seed, week, holders, contests and fronts, rest times, news, and the id of the last contract counted |
 | `Contracts.json` | as today, the day the board was posted, and `Launched` on the accepted contract |
 
 - **The war stands apart:** `War` knows no outfit; its name is only in the text of the news. The war is given the day and what a contract moved (`War.Push(today, move, contractId)`), so its state could come from elsewhere (a shared war) without a change to the outfit's documents.
 - **An accepted contract is abandoned only when it was launched.** `Launched` is saved before the mission's scene loads; `Reconcile` settles a launched contract without a mission as today and leaves an accepted one alone.
 - **Order of writing:** the contract's settlement first, as today, then the war with the contract's id, then the outfit. A settled contract keeps what it moved and its day (`ContractRecord.Front`), so after a crash in between the war counts what it lacks, once (`ContractBook.CountIn`).
+- **The contracts decide on the trip** (`Whereabouts.Following`): after every change of theirs, and whenever they are used, a contract accepted without a trip is set out for, and the trip to a settled one ends in the sector the outfit was in on the day of the settlement. So a crash between `Contracts.json` and `World.json` repairs itself, and a day on the road writes only what any day does.
+- **A `World.json` that can't be used** is copied to `World.json.unusable` before the outfit starts from the Canyons; one that can't be opened is left alone.
 - **A lost war is fought again:** without `War.json`, or with one whose content can't be used, the war starts on the founding day and counts the settled contracts on their days, which gives the same war and news. Only what the debug commands changed is gone.
 - **A `War.json` that can't be opened is left alone** and tried again the next time the war is needed. There is no war until then, and a contract settled meanwhile moves no front.
 - **Broken content:** without a readable `world.json` there are no contracts, as without `contracts.json`; without encounters or news there are none.

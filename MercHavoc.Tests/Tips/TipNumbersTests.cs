@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FluentAssertions;
+using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Debriefs;
 using MercHavoc.Core.Tips;
 using MercHavoc.Core.Units;
@@ -16,8 +17,9 @@ public class TipNumbersTests
             new SalvageRules(3, new Dictionary<string, int>(), 0.25, [], 1),
             new LootTables(new Dictionary<string, IReadOnlyList<LootEntry>>()));
 
-        TipNumbers.Of(new RefitRates(2, 150), debrief).Should().BeEquivalentTo(new Dictionary<string, string?>
+        TipNumbers.Of(new RefitRates(2, 150), debrief, new BoardRules([new BoardRing(4)], 7)).Should().BeEquivalentTo(new Dictionary<string, string?>
         {
+            ["renewDays"] = "7 days",
             ["refitDays"] = "2 days",
             ["piecesPerChassis"] = "3",
             ["sectionItemLoss"] = "40%",
@@ -27,5 +29,5 @@ public class TipNumbersTests
     }
 
     [Test]
-    public void Of_LeavesOutRulesThatCouldNotBeLoaded() => TipNumbers.Of(null, null).Should().BeEmpty();
+    public void Of_LeavesOutRulesThatCouldNotBeLoaded() => TipNumbers.Of(null, null, null).Should().BeEmpty();
 }

@@ -16,12 +16,14 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 /// <summary>
 ///     The strategic map's sectors with the contract board on them: the fills under the outlines (<see cref="SectorFills" />),
 ///     a label a sector (<see cref="SectorLabel" />), the key (<see cref="SectorKey" />), a pin for each offer
-///     (<see cref="OfferPin" />) and the offers at the right (<see cref="OfferList" />). A click on a pin or a row selects its
+///     (<see cref="OfferPin" />), the outfit's walker (<see cref="WalkerMark" />), which moves along the way on a trip, and the
+///     offers at the right (<see cref="OfferList" />). A click on a pin or a row selects its
 ///     offer: its row opens, the other pins dim, the way there shows with its days, and the crosshair, which rests where the
 ///     outfit stands, moves to it; another click on it takes that back. All but the fills is on an object
 ///     in the place of the game's region notes, which it hides, covering the crosshair's rect
 ///     (<see cref="SelectedLocationLineRenderers" />), whose bottom-left corner is the origin of map locations. Brought up to
-///     date each time the map is shown; selecting changes only what looks different.
+///     date each time the map is shown and after days passed; selecting, and a day with the same board, change only what looks
+///     different.
 /// </summary>
 [Feature(ContractBoardMap.FeatureName)]
 internal sealed class ContractMapView : MonoBehaviour
@@ -29,6 +31,8 @@ internal sealed class ContractMapView : MonoBehaviour
     private const float DayMarkHeight = 25.5f;
     private const float DayMarkFont = 16f;
     private const float DayMarkPadding = 7.5f;
+
+    private const float SecondsPerDay = 0.5f;
 
     // What the boxes on the map keep from its edges and the list.
     private const double EdgeMargin = 10;
@@ -46,7 +50,13 @@ internal sealed class ContractMapView : MonoBehaviour
     private OfferList? _list;
     private GameObject? _key;
     private SectorFills? _fills;
+    private WalkerMark? _walker;
+    private WayLine _behind = null!;
+    private IReadOnlyDictionary<string, SectorState>? _states;
     private bool _dirty;
+    private bool _daysPassed;
+    private bool _travelling;
+    private float _partOfDay;
 
     /// <summary>The map's crosshair, whose rect the view covers.</summary>
     public SelectedLocationLineRenderers Crosshair { get; private set; } = null!;
@@ -108,8 +118,10 @@ internal sealed class ContractMapView : MonoBehaviour
         {
             var contract = opened.Offer.Contract;
             var state = OutfitWorld.World.SectorOf(contract.Map, contract.Layout) is { } sector ? OutfitWorld.States[sector.Id] : null;
-            opened.Open(ActiveOutfit.Company!.Date, state, OutfitWar.WinOf(contract), () => ContractBoardMap.ShowDetails(contract.Id));
+            opened.Open(ActiveOutfit.Company!.Date, state, OutfitWar.WinOf(contract), () => ContractBoardMap.ShowDetails(contract.Id), ContractBoardMap.GoOn);
         }
+
+        ShowAction();
 
         _list.Link();
         if (opened != null)
@@ -131,31 +143,139 @@ internal sealed class ContractMapView : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    ///     Selects the accepted contract and lets the walker go on to it, day by day, until something stops the trip
+    ///     (<see cref="OutfitContracts.TravelDay" />). It halts while the map is covered, and where it is when the map is left.
+    /// </summary>
+    public void Travel()
+    {
+        SelectedId = OutfitWorld.Journey?.ContractId;
+        _dirty = _travelling = true;
+        _partOfDay = 0f;
+    }
+
+    /// <summary>Ends the walker's move and shows the map anew.</summary>
+    public void Halt()
+    {
+        _dirty = true;
+        _travelling = false;
+        _partOfDay = 0f;
+    }
+
+    private bool Covered => ContractBoardMap.WindowOpen || MenuTabs.Blocked || (_escapeMenu != null && _escapeMenu.PanelOpen);
+
     private void Toggle(string contractId) => Select(contractId == SelectedId ? null : contractId);
 
-    private void OnEnable() => _dirty = true;
+    private void OnEnable()
+    {
+        _dirty = true;
+        ActiveOutfit.DaysPassed += OnDaysPassed;
+    }
+
+    private void OnDisable()
+    {
+        ActiveOutfit.DaysPassed -= OnDaysPassed;
+        _travelling = false;
+        _partOfDay = 0f;
+    }
+
+    private void OnDaysPassed() => _daysPassed = true;
 
     private void Update()
     {
-        if (_list != null && !_dirty && !ContractBoardMap.WindowOpen && !MenuTabs.Blocked && (_escapeMenu == null || !_escapeMenu.PanelOpen))
+        if (_list != null && !_dirty && !Covered)
+        {
             NavigationKeys.Drive(_list.Root, _list.Focus);
+            if (_travelling)
+                Walk();
+        }
+
         _list?.Follow();
     }
 
     private void LateUpdate()
     {
-        if (!_dirty)
+        if (!_dirty && !_daysPassed)
             return;
 
-        _dirty = false;
+        var anew = _dirty;
+        _dirty = _daysPassed = false;
         try
         {
-            Rebuild();
+            if (anew || !Refresh())
+                Rebuild();
         }
         catch (Exception e)
         {
             ContractBoardMap.Logger.Error("Failed to show the contract board on the strategic map", e);
         }
+    }
+
+    // Moves the walker on; the day passes as it gets to the day's end.
+    private void Walk()
+    {
+        _partOfDay += Time.unscaledDeltaTime / SecondsPerDay;
+        if (_partOfDay < 1f)
+        {
+            ShowTrip();
+            return;
+        }
+
+        _partOfDay = 0f;
+        var stop = TravelStop.None;
+        var refusal = MenuAction.Run(() => stop = OutfitContracts.TravelDay(), ContractBoardMap.Logger);
+        _travelling = refusal == null && stop == TravelStop.None;
+        ShowTrip();
+        ShowAction();
+        if (refusal != null)
+            _list!.Notice = refusal;
+        else if (stop == TravelStop.JobDone)
+            _list!.Tell(JobsDone());
+    }
+
+    // The units whose jobs were done today and how many wait for a repair.
+    private static string JobsDone()
+    {
+        var company = ActiveOutfit.Company!;
+        return $"{string.Join(", ", OutfitContracts.DoneOnTheWay.Select(job => company.Unit(job.UnitId)))} Ready, {company.AwaitingRepair.Count()} Damaged";
+    }
+
+    // Brings what is listed up to today, changing only what differs; false when the board is another one.
+    private bool Refresh()
+    {
+        if (_list == null)
+            return false;
+        var shown = Listed();
+        if (shown.Count != _list.Rows.Count || shown.Any(c => _list.Rows.All(r => r.Offer.Contract.Id != c.Id)))
+            return false;
+
+        ShowStates(OutfitWorld.World);
+        var today = ActiveOutfit.Company!.Date;
+        foreach (var row in _list.Rows)
+            row.Update(new BoardOffer(row.Offer.Contract, OutfitWorld.DaysTo(row.Offer.Contract)), StatusOf(row.Offer.Contract), today);
+        _list.ShowNews();
+        ShowTrip();
+        ShowAction();
+        return true;
+    }
+
+    // The accepted contract and the offers.
+    private static IReadOnlyList<Contract> Listed()
+    {
+        var board = OutfitContracts.Board();
+        return OutfitContracts.Book().Accepted is { } accepted ? [accepted, .. board] : board;
+    }
+
+    private static string? StatusOf(Contract contract) =>
+        OutfitContracts.Book().Accepted?.Id != contract.Id ? null : OutfitWorld.DaysTo(contract) == 0 ? "Arrived" : "Under Way";
+
+    // The button that goes on with the accepted contract: to its place, or into its mission.
+    private void ShowAction()
+    {
+        if (_list?.Rows.FirstOrDefault(r => r.Action != null) is not { Action: { } action } row)
+            return;
+        NativeWidgets.SetLabel(action, row.Offer.TravelDays == 0 ? "Deploy" : "Go On");
+        action.interactable = !_travelling;
     }
 
     private void Rebuild()
@@ -166,19 +286,12 @@ internal sealed class ContractMapView : MonoBehaviour
 
         if (_list == null)
             Lay(world);
-        var states = OutfitWorld.States;
-        _fills?.Show(states);
-        foreach (var sector in world.Sectors)
-            _labels[sector.Id].Show(states[sector.Id]);
-        if (_key != null)
-            Destroy(_key);
-        _key = SectorKey.Create(transform, world, states);
-
+        ShowStates(world);
         IReadOnlyList<Contract> board = [];
         string? refusal = null;
         try
         {
-            board = OutfitContracts.Board();
+            board = Listed();
         }
         catch (InvalidOperationException e)
         {
@@ -186,22 +299,60 @@ internal sealed class ContractMapView : MonoBehaviour
             ContractBoardMap.Logger.Warn($"The strategic map shows no contracts: {e.Message}");
         }
 
+        _walker!.Name = ActiveOutfit.Name ?? "";
+        ShowTrip();
         ShowPins(world, board);
-        _list!.Fill(board.Select(c => new BoardOffer(c, OutfitWorld.DaysTo(c.Map, c.Layout) ?? 0)).ToList(), Toggle);
-        Select(SelectedId);
+        _list!.Fill(board.Select(c => new BoardOffer(c, OutfitWorld.DaysTo(c))).ToList(), StatusOf, Toggle);
+        Select(SelectedId ?? OutfitWorld.Journey?.ContractId);
         _list.Notice = refusal ?? Notices.Take() ?? "";
+    }
+
+    // The fills, the labels and the key, where a sector's state isn't what shows already.
+    private void ShowStates(World world)
+    {
+        var states = OutfitWorld.States;
+        if (_states != null && world.Sectors.All(s => Equals(states[s.Id], _states[s.Id])))
+            return;
+
+        _states = states;
+        _fills?.Show(states);
+        foreach (var sector in world.Sectors)
+            _labels[sector.Id].Show(states[sector.Id]);
+        if (_key != null)
+            Destroy(_key);
+        _key = SectorKey.Create(transform, world, states);
+    }
+
+    // The walker where the outfit is, and on a trip the way behind and ahead of it. The one ahead is drawn from its end, so
+    // its dashes stay in place.
+    private void ShowTrip()
+    {
+        if (OutfitWorld.Journey is not { } journey)
+        {
+            _behind.Show([]);
+            _walker!.Place(OutfitWorld.Sector.Stand);
+            return;
+        }
+
+        var days = journey.Travelled(ActiveOutfit.Company!.Date) + (double)_partOfDay;
+        var (behind, ahead) = journey.Way.Split(days);
+        _behind.Show(behind);
+        _way.Show(ahead.Reverse().ToList());
+        _walker!.Place(journey.Way.At(days));
     }
 
     // What stays for as long as the menu is open, from the lowest to the highest.
     private void Lay(World world)
     {
         _fills = Fill(world);
-        _way = WayLine.Create(transform);
+        _behind = WayLine.Create(transform, NativeWidgets.MutedColor);
+        _way = WayLine.Create(transform, NativeWidgets.SelectedColor);
         _pinLayer = Layer("MercHavoc.Pins");
         var labels = Layer("MercHavoc.Labels");
         foreach (var sector in world.Sectors)
             _labels[sector.Id] = new SectorLabel(_template, labels, sector);
         _dayLayer = Layer("MercHavoc.Days");
+        _walker = new WalkerMark(Layer("MercHavoc.Outfit"));
         _list = new OfferList((RectTransform)transform);
     }
 
@@ -215,31 +366,44 @@ internal sealed class ContractMapView : MonoBehaviour
                 _pins.Add(new OfferPin(_template, _pinLayer, contract, place.At, () => Toggle(contract.Id)));
         }
 
-        var boxes = ContractMap.Pins(_pins.Select(p => p.At).ToList(), _pins.Select(p => (double)p.Width).ToList(), OfferPin.Height, LabelAreas(), Bounds());
+        var boxes = ContractMap.Pins(_pins.Select(p => p.At).ToList(), _pins.Select(p => (double)p.Width).ToList(), OfferPin.Height,
+            LabelAreas().Append(_walker!.Box).ToList(), Bounds());
         for (var i = 0; i < _pins.Count; i++)
             _pins[i].Place(boxes[i]);
     }
 
     // The way to a pin's place with a mark where each day ends, and the crosshair there; without one, the crosshair where
-    // the outfit stands.
+    // the outfit stands. On a trip the way shown is the trip's, whatever pin is selected.
     private void ShowWay(OfferPin? pin)
     {
         NativeWidgets.Discard(_dayLayer);
         var world = OutfitWorld.World;
         var from = OutfitWorld.Sector;
-        var target = pin?.At ?? from.Stand;
+        var target = pin?.At ?? OutfitWorld.Journey?.Site.At ?? from.Stand;
         Crosshair.UpdateLineLocation((float)target.X, (float)target.Y);
-        if (pin == null || world.SectorOf(pin.Contract.Map, pin.Contract.Layout) is not { } to)
+        Way way;
+        var set = ActiveOutfit.Company!.Date;
+        if (OutfitWorld.Journey is { } journey)
+        {
+            (way, set) = (journey.Way, journey.Departed);
+            ShowTrip();
+        }
+        else if (pin != null && world.SectorOf(pin.Contract.Map, pin.Contract.Layout) is { } to)
+        {
+            way = world.Way(from, to, pin.At);
+            _way.Show(way.Points);
+        }
+        else
         {
             _way.Show([]);
             return;
         }
 
-        var way = world.Way(from, to, pin.At);
-        _way.Show(way.Points);
-        var taken = LabelAreas().Append(pin.Box).ToList();
+        var taken = LabelAreas().Append(_walker!.Box).ToList();
+        if (pin != null)
+            taken.Add(pin.Box);
         for (var i = 0; i < way.Marks.Count; i++)
-            taken.Add(DayMark(way.Marks[i], ActiveOutfit.Company!.Date.AddDays(i + 1), i == way.Marks.Count - 1, taken));
+            taken.Add(DayMark(way.Marks[i], set.AddDays(i + 1), i == way.Marks.Count - 1, taken));
     }
 
     private MapArea DayMark(MapPoint at, CalendarDate day, bool end, IReadOnlyList<MapArea> taken)

@@ -59,10 +59,33 @@ public sealed class Way
         return Sectors[reached];
     }
 
+    /// <summary>
+    ///     The line behind and the line ahead after <paramref name="days" />, a part of a day included; both have the point
+    ///     <see cref="At" /> it.
+    /// </summary>
+    public (IReadOnlyList<MapPoint> Behind, IReadOnlyList<MapPoint> Ahead) Split(double days)
+    {
+        var at = At(days);
+        var behind = 0.0;
+        foreach (var stretch in _stretches)
+        {
+            var share = stretch.Days == 0 ? (days > 0 ? 1 : 0) : Math.Min(1, Math.Max(0, days / stretch.Days));
+            behind += share * Length(stretch.Points);
+            days -= stretch.Days;
+        }
+
+        var passed = 1;
+        for (var length = Points[0].DistanceTo(Points[1]); passed < Points.Count - 1 && length <= behind; passed++)
+            length += Points[passed].DistanceTo(Points[passed + 1]);
+        return (Points.Take(passed).Append(at).ToList(), Points.Skip(passed).Prepend(at).ToList());
+    }
+
+    private static double Length(IReadOnlyList<MapPoint> line) => Enumerable.Range(1, line.Count - 1).Sum(i => line[i - 1].DistanceTo(line[i]));
+
     // The point at a share of a line's length.
     private static MapPoint Along(IReadOnlyList<MapPoint> line, double share)
     {
-        var left = share * Enumerable.Range(1, line.Count - 1).Sum(i => line[i - 1].DistanceTo(line[i]));
+        var left = share * Length(line);
         for (var i = 1; i < line.Count; i++)
         {
             var length = line[i - 1].DistanceTo(line[i]);

@@ -82,6 +82,10 @@ internal static class OutfitWorld
     /// </summary>
     public static int? DaysTo(string map, string? layout) => World.SectorOf(map, layout) is { } sector ? World.Days(Sector, sector) : null;
 
+    /// <summary>The days to the place of <paramref name="contract" />: those left of the trip for the accepted one.</summary>
+    public static int DaysTo(Contract contract) =>
+        Journey is { } journey && journey.ContractId == contract.Id ? journey.DaysLeft(Company.Date) : DaysTo(contract.Map, contract.Layout) ?? 0;
+
     /// <summary>Puts the outfit in <paramref name="sector" /> and saves it. No days pass. For testing; refused on a trip.</summary>
     public static void MoveTo(Sector sector)
     {
