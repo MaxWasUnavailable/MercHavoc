@@ -30,7 +30,7 @@
       { "text": "Shoots what is nearest" },
       { "text": "Finishes its target" },
       { "text": "Fights at its weapons' best range" },
-      { "text": "Goes for the enemy's weak side" }
+      { "text": "Aims at the enemy's weak spot" }
     ]
   },
   "baseCrew": { "name": "Base Crew", "gunnery": 1, "piloting": 1, "tactics": 1 },
