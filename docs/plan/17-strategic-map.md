@@ -318,7 +318,20 @@ With the shipped content and an idle player's unit *[game]*, the allies don't re
 
 With a squad that fights *[game]*, both against HIVE Industrial: the attack at difficulty 5 (a Conqueror HBT, a Lancer and a Badger, with pilots) had the gate after about 55 seconds and was won after 129, with the allies in the yard and none lost. The defence at 4 (three Badgers) held with one of the three stacks lost. The squad met the enemy outside the yard, so the allies at its far end fired two shots.
 
-**Maps:** the two front line maps are made for it. Dune Compound (Open Dunes), Forest Factory (Foundry Belt), PMO OS-4 (Outskirts), Canyon Checkpoint (Canyons), Barbican and Zwinger (Fortress Pass), Grid Gates (Southern District), Frozen Wastes (its sector) and Holloway (Far Shore) carry one as they are. So every sector that can be contested has one, as made and turned.
+**Four more**, with the same recipes and share of allies:
+
+| Map | Contract | Kind | Difficulty | Place |
+|---|---|---|---|---|
+| Zwinger | Between the Walls | attack | 4-8 | The gate in the wall facing the drop, then the open corner of the yard beside it. On `FP_Haven`, whose three starts are within 45 of the assembly |
+| Holloway | Up the Lane | attack | 3-8 | Up the lane to the yard's gate, then the middle of the yard |
+| Grid Gates | Daily Bread | defence | 4-8 | Three stacks in a square about 180 inside the gates, the allies on the street between them. In the gate itself the stacks would block the way |
+| Frozen Wastes | Winter Coats | defence | 3-8 | One pile of 1,800 health in the walled camp, off the way between its two gates, the allies at one of them |
+
+- An attack needs a mission whose starts lie together, as its assembly is one point. A defence doesn't: the squad lands beside the site.
+- With several stacks the first stands on the site and the others 20 from it, to the right and above it if there is room. That doesn't turn with the map, so a site needs room to its left and below as well.
+- HIVE Industrial is no target on Zwinger and Grid Gates, whose own faction is HIVE Haven. There a front against HIVE is one against Haven.
+
+**Maps:** the two front line maps are made for it. Dune Compound (Open Dunes), Forest Factory (Foundry Belt), PMO OS-4 (Outskirts), Canyon Checkpoint (Canyons), Zwinger (Fortress Pass), Grid Gates (Southern District), Frozen Wastes (its sector) and Holloway (Far Shore) carry one as they are. So every sector that can be contested has one, as made and turned.
 
 ## Save
 | Document | Holds |

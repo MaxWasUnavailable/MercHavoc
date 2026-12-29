@@ -35,6 +35,73 @@
         "{employer.short} unloaded a week's worth of shells in the yard at {map} last night, and {target.short} saw the trucks. A few vehicles are standing guard at the far end. Help them, and keep the shells from being blown up.",
         "The garrison at {map} was promised relief on Monday and again on Wednesday. {target.short} will be there first. The troops can cover one end of the yard but not both, and all their shells are stacked in the middle of it."
       ]
+    },
+    {
+      "id": "between-the-walls", "name": "Between the Walls", "mission": "FP_Haven", "map": "Zwinger", "type": "frontline", "recipe": "front-attack",
+      "native": "hive-haven", "employers": ["militia", "uee", "coalition"], "targets": ["hive-haven", "militia", "uee", "coalition"],
+      "points": [ { "name": "assembly", "x": 84, "y": 204 }, { "name": "gate", "x": 304, "y": 203 }, { "name": "yard", "x": 318, "y": 265 } ],
+      "allies": { "share": 0.35, "count": [3, 4], "way": ["assembly", "gate", "yard"] },
+      "objectives": [
+        { "id": "gate", "kind": "reach", "label": "Take the Gate", "required": true, "place": "point:gate", "seconds": 5, "clear": true },
+        { "id": "allies", "kind": "allies", "label": "Keep Half the Allies", "required": false },
+        { "id": "yard", "kind": "reach", "label": "Hold the Yard", "required": true, "place": "point:yard", "seconds": 60, "clear": true,
+          "stage": 2, "notice": "The gate's open. Take the yard." }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 6000,
+      "briefing": [
+        "{employer.short} {employer:has|have} a few vehicles waiting outside the {map}, and {target.short} {target:has|have} the gate covered. None of the crews wants to be first through it. Go in with them, take the gate and hold the yard behind it.",
+        "The last attack on the {map} got through the gate and was thrown out of the yard an hour later. {employer.short} {employer:is|are} trying again, this time with you along. Take the gate, and stay in the yard until {target.short} {target:stops|stop} coming."
+      ]
+    },
+    {
+      "id": "up-the-lane", "name": "Up the Lane", "mission": "OS_MilitiaOutpost", "layout": "holloway", "type": "frontline", "recipe": "front-attack",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition"],
+      "points": [ { "name": "assembly", "x": 64, "y": 94 }, { "name": "gate", "x": 238, "y": 224 }, { "name": "yard", "x": 296, "y": 230 } ],
+      "allies": { "share": 0.35, "count": [3, 4], "way": ["assembly", "gate", "yard"] },
+      "objectives": [
+        { "id": "gate", "kind": "reach", "label": "Take the Gate", "required": true, "place": "point:gate", "seconds": 5, "clear": true },
+        { "id": "allies", "kind": "allies", "label": "Keep Half the Allies", "required": false },
+        { "id": "yard", "kind": "reach", "label": "Hold the Yard", "required": true, "place": "point:yard", "seconds": 60, "clear": true,
+          "stage": 2, "notice": "The gate's open. Take the yard." }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5500,
+      "briefing": [
+        "{target.short} {target:has|have} the yard at {map}, and the lane up to it has high banks and no room to turn round. {employer.short} {employer:has|have} vehicles ready to drive up it, but not alone. Take the gate with them, then hold the yard.",
+        "The vehicles that were meant to take {map} have been standing at the bottom of the lane since yesterday. {employer.short} {employer:says|say} they were waiting for you. Go up with them, take the gate and clear the yard."
+      ]
+    },
+    {
+      "id": "daily-bread", "name": "Daily Bread", "mission": "MC_CityGates", "map": "Grid Gates", "type": "frontline", "recipe": "front-defence",
+      "native": "hive-haven", "employers": ["militia", "uee", "coalition"], "targets": ["hive-haven", "militia", "uee", "coalition"],
+      "site": { "x": 380, "y": 108 },
+      "points": [ { "name": "street", "x": 370, "y": 124 } ],
+      "allies": { "share": 0.35, "count": [3, 4], "way": ["street"] },
+      "objectives": [
+        { "id": "flour", "kind": "protect", "label": "Protect the Flour", "required": true, "sites": 3, "health": 900, "lose": 2, "until": 240, "place": "site" },
+        { "id": "allies", "kind": "allies", "label": "Keep Half the Allies", "required": false }
+      ],
+      "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 5500,
+      "briefing": [
+        "Half the city gets its bread from the flour stacked in a square behind the {map}, and {target.short} {target:is|are} on the way to burn it. {employer.short} could only spare a few vehicles to guard it. Help them keep it in one piece.",
+        "The bakers should have fetched their flour from the {map} this morning, but {target.short} {target:has|have} closed the road. It's still stacked in the square, with a few vehicles beside it and nobody to watch the streets. Protect it until the trucks get through."
+      ]
+    },
+    {
+      "id": "winter-coats", "name": "Winter Coats", "mission": "FW_FrozenFire", "map": "Frozen Wastes", "type": "frontline", "recipe": "front-defence",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "militia", "uee", "coalition"],
+      // In the walled camp, off the way between its two gates, which more crates would block. The generator at (210, 323) is 22 away.
+      "site": { "x": 188, "y": 326 },
+      "points": [ { "name": "far-gate", "x": 213, "y": 307 } ],
+      "allies": { "share": 0.35, "count": [3, 4], "way": ["far-gate"] },
+      "objectives": [
+        { "id": "coats", "kind": "protect", "label": "Protect the Coats", "required": true, "sites": 1, "health": 1800, "lose": "any", "until": 240, "place": "site" },
+        { "id": "allies", "kind": "allies", "label": "Keep Half the Allies", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 3, "basePay": 5000,
+      "briefing": [
+        "The winter coats have finally arrived at {map}, and {target.short} would like to see them burn. The vehicles that brought them are staying to help {employer.short} guard them. Protect the coats. Nobody up there has a spare.",
+        "{employer.short} {employer:has|have} a whole garrison's winter coats in one pile at {map}, and {target.short} {target:is|are} close enough to smell the mothballs. The camp has two gates. A few vehicles are guarding one of them, which leaves the other to you."
+      ]
     }
   ]
 }

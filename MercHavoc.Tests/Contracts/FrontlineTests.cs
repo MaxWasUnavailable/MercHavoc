@@ -181,6 +181,25 @@ public class FrontlineTests
         pushes.Select(c => c.EmployerId).Distinct().Should().BeEquivalentTo(new[] { holder, attacker }.Where(side => side != "hive"));
     }
 
+    [TestCase("between-the-walls", "fortress-pass")]
+    [TestCase("daily-bread", "southern-district")]
+    [TestCase("winter-coats", "frozen-wastes")]
+    [TestCase("up-the-lane", "far-shore")]
+    public void ShippedContent_PostsTheSectorsFrontlineContractForEitherSide(string template, string sector)
+    {
+        var generator = ContractGeneratorTests.Shipped().Generator;
+
+        foreach (var (holder, attacker) in new[] { ("militia", "hive"), ("hive", "coalition"), ("uee", "coalition"), ("coalition", "militia") })
+        {
+            var offers = Enumerable.Range(0, 30)
+                .SelectMany(seed => generator.GenerateBoard(seed, Rules, ContractGeneratorTests.ShippedReputation(40, 0), _ => 1, t => t.Id == template ? Fought(holder, attacker, sector) : Quiet))
+                .Where(c => c.Type == ContractTemplate.FrontlineType).ToList();
+
+            offers.Should().NotBeEmpty($"{holder} and {attacker} fight there").And.OnlyContain(c => c.TemplateId == template && c.Allies!.Variants.Count >= 3 && c.Force != null);
+            offers.Select(c => c.EmployerId).Distinct().Should().BeEquivalentTo(new[] { holder, attacker }.Where(side => side != "hive"));
+        }
+    }
+
     [Test]
     public void Generate_SpendsTheRecipesBudgetFactor()
     {

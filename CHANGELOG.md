@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The market depends on the sector the outfit is in: its offers, whose faction gear is sold, and prices in contested sectors.
 - Encounters come up on the road and while days pass, with a choice of what the outfit does.
 - Contracts with Allied Support while two sides fight over the Open Dunes: attack Dune Compound with the employer's troops, or help them hold it. Keeping half of them alive pays a bonus.
+- Contracts with Allied Support in four more contested sectors: Between the Walls (Fortress Pass), Daily Bread (Southern District), Winter Coats (Frozen Wastes) and Up the Lane (Far Shore).
 
 ### Changed
 - The tac map is larger, and your weapons don't fire while the pointer is on it.
