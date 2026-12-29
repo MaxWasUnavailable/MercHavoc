@@ -23,7 +23,7 @@ On `main`, through `tools/game.ps1` (it deploys the build, DevTools included, in
    ```
 2. `just game-start release`.
 3. From the title screen's New Game, found an outfit, buy a unit on the Hub's Market and fit it in the Unit Bay.
-4. Accept a contract on the Strategic Map and run it to the after-action report; confirm the report.
+4. Accept a contract on the Strategic Map, travel to it, choose the squad and run it to the after-action report; confirm the report.
 5. Return to the title screen through the escape menu's Exit to Title in the game menu and continue the outfit with the title screen's Continue: the date, Scrip, units and fits are as they were.
 6. `just game-stop release`; `Compare-Object $before (Get-Save1Hashes)` prints nothing.
 7. In `<game>\BepInEx\LogOutput.log`: no errors from a MercHavoc source, and each `Self-check on game build ...` line (Allies, Damage, ModMenu, Fixes, the game mode, DevTools) ends in `0 missing`.
@@ -59,7 +59,7 @@ BepInEx/plugins/MaxWasUnavailable.MercHavoc.Damage/    (with Damage.Core and the
 BepInEx/plugins/MaxWasUnavailable.MercHavoc.ModMenu/
 BepInEx/plugins/MaxWasUnavailable.MercHavoc.Fixes/
 BepInEx/plugins/MaxWasUnavailable.MercHavoc/           (with Core and the game mode's content files)
-BepInEx/plugins/MaxWasUnavailable.MercHavoc/<folder>/   (its content folders: traits, item-variants, variants, factions, contracts, comms, maps)
+BepInEx/plugins/MaxWasUnavailable.MercHavoc/<folder>/   (its content folders: traits, item-variants, variants, factions, contracts, comms, maps, base, pilots, encounters)
 ```
 
 Each folder also holds `README.md`, `CHANGELOG.md` and `LICENSE`. DevTools is a developer plugin and is not packaged; the player plugins need nothing from it (Steam stats are guarded by the game mode itself).
