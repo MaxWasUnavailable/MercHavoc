@@ -846,7 +846,7 @@ public sealed class AiVehicle : MonoBehaviour
         }
 
         var passers = Passers();
-        var arrived = _keepsPace ? PaceArrived : _footwork is { HasPlace: true } ? PlaceReached.Far : Arrived;
+        var arrived = _keepsPace ? PaceArrived : goal is { } bound && _footwork?.Keeps(bound) == true ? PlaceReached.Far : Arrived;
         _held = goal != null && !_leavesFire && (goal.Value - position).magnitude >= arrived && IsHeld(_keepsPace ? SquadPlace!.Value : TakesPosition ? _navigator.Snap(HoldPosition) : goal.Value, position, passers);
         if (goal == null || (goal.Value - position).magnitude < arrived || _held)
         {

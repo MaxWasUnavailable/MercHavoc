@@ -1,5 +1,4 @@
 using System;
-using MercHavoc.Common.Driving;
 using MercHavoc.Common.Piloting;
 using UnityEngine;
 
@@ -13,19 +12,18 @@ namespace MercHavoc.Allies;
 /// </summary>
 internal sealed class Footwork(AiVehicle vehicle)
 {
-    // How far its place may move before the vehicle takes it anew.
-    private const float Moved = 1f;
-
     private readonly Sidestep _sidestep = new(vehicle.Index);
     private readonly UnderFire _fire = new();
-    private Vector2? _given;
-    private Vector2? _place;
-
-    /// <summary>True while the vehicle keeps to a place, on which hits that push it off don't have it drive back as if on its way there.</summary>
-    public bool HasPlace => _place != null;
+    private readonly KeptPlace _place = new();
 
     /// <summary>What the vehicle does.</summary>
     public PilotingLevel Level { get; set; }
+
+    /// <summary>
+    ///     True while the vehicle keeps to <paramref name="given" />, on which hits that push it off don't have it drive back as if
+    ///     on its way there.
+    /// </summary>
+    public bool Keeps(Vector2 given) => _place.Keeps(AiSquads.Numeric(given));
 
     /// <summary>Takes note of a hit on the vehicle.</summary>
     public void Hit() => _fire.Hit(Time.time);
@@ -48,13 +46,7 @@ internal sealed class Footwork(AiVehicle vehicle)
             return null;
         }
 
-        if (_place is not { } place || given.HasValue != _given.HasValue || given is { } now && (now - _given!.Value).magnitude > Moved)
-        {
-            _given = given;
-            _place = place = given is { } to && (to - position).magnitude <= PlaceReached.Far ? to : position;
-        }
-
-        var centre = AiSquads.Numeric(place);
+        var centre = _place.For(at, given is { } place ? AiSquads.Numeric(place) : null);
         _sidestep.Rolls = Level >= PilotingLevel.TurnsGoodSide && !vehicle.HasArms;
         if (Level >= PilotingLevel.Dodges && Dodge.From(shots, at, centre, vehicle.Reach, Open) is { } dodge)
             return AiSquads.Unity(dodge);
@@ -66,7 +58,7 @@ internal sealed class Footwork(AiVehicle vehicle)
     /// <summary>Forgets the vehicle's place, once it drives on or its fight is over.</summary>
     public void Leave()
     {
-        _place = null;
+        _place.Leave();
         _sidestep.Reset();
     }
 }
