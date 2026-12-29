@@ -93,8 +93,9 @@ internal sealed class MapBuilder(MapLayout layout, ShellPieces shell, MissionHan
             Stand(PieceImports.Find(gun.Name)!, gun);
         UnitWrecks.CoverBulbs(layout.Wrecks.Select(w => UnitWrecks.Build(w, _root)).ToList(), pieces);
 
-        // The game rebuilds destructible tilemaps' composites only after damage.
-        foreach (var composite in _root.GetComponentsInChildren<CompositeCollider2D>())
+        // The game rebuilds destructible tilemaps' composites only after damage. What was moved has them already.
+        var moved = new HashSet<Transform>(_moved.Values.Select(m => m.transform));
+        foreach (var composite in _root.Cast<Transform>().Where(t => !moved.Contains(t)).SelectMany(t => t.GetComponentsInChildren<CompositeCollider2D>()))
             composite.GenerateGeometry();
     }
 
