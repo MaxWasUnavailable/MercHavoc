@@ -91,7 +91,7 @@ public class HiringTests
     {
         var company = Outfit();
         var candidate = company.Pilots.Hiring.Candidates[0];
-        var fee = new[] { 1000, 3000, 8000, 16000 }[candidate.Skills.Points - 1];
+        var fee = new[] { 1000, 2500, 5000, 9000 }[candidate.Skills.Points - 1];
 
         var outcome = company.Hire(0, Book.Rules);
 

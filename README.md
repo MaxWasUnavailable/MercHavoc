@@ -13,9 +13,10 @@ Run a company of mech pilots: take contracts, keep your units patched up between
 - Permadeath for totaled units, and salvage whose chassis pieces you assemble into new units.
 - Named chassis variants and weapon variants with traits, jams and heat.
 - Factions with their own units, fighting ranges and grudges.
-- AI squadmates with orders, and comms from your base and your employers.
+- AI squadmates with orders, and pilots to hire who get better with every completed contract and can be killed.
+- Comms from your base and your employers.
 
-Planned: regional markets, world events, pilots and a campaign layer.
+Planned: regional markets, world events and a campaign layer.
 
 ## Compatibility
 MechHavoc build `2b4ae374d3814488a43855089391f1f5` (Unity 6000.0.59), BepInEx 5.4.23.6.

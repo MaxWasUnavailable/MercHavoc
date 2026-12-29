@@ -383,9 +383,25 @@ The driver's part is `AiVehicle.Habit`, a `DrivingHabit` (Common, `Tactics/`) th
 - **Wage:** `perPilotPoint` (400) of `monthlyUpkeep` in `economy.json` times the points (`UpkeepRates.WageOf`), charged with the upkeep and shown in its breakdown ("+ 2 pilots 2,800").
 - **After a contract** (`Debriefs/PilotFates`, part of `Debriefing.Resolve` and, for the end screen, `Debriefing.PreviewPilots`): each pilot who flew gets a `PilotFate`, kept with the debrief. The pilot of a unit that came back returned. The pilot of a destroyed one, recovered as a wreck or lost, is killed by `PilotRules.KilledChance`, 20% in a completed contract and 40% in any other, times what the habit does, or else bailed out unhurt. The roll is seeded from the contract and the pilot. The contract counts for all of them; the killed earn no skill point and move to the lost with the day and the unit, which ends their wage, before the contract's days pass. Who flew is in the `SquadmateOutcome`; a contract whose mission left nothing known, as when the game was closed during it, changes no pilot.
 - **Hiring** (`HiringList.Restock`): once the market has had a restock, `candidates` (3) and what the base's `marketOffers` add in `pilots` are drawn from `StockDraw.Random` with the founding seed, the restock's number and a sequence of their own. Points come from the `pointWeights` row of the contract ceiling, or the nearest one, and are spread over the skills at random. No candidate shares a family name with another, with a pilot or with one of the dead while names are left. `OutfitMarket.Stocked` draws the list together with the market's stock. `Company.Hire` charges the fee (1,000, 3,000, 8,000, 16,000 for 1 to 4 points) as a `Hiring` entry in the ledger; it is refused without the funds. `Company.Dismiss` is free.
-- **Founding pilots:** a scenario's `pilots` lists their skills, 1 where left out, so `{ "gunnery": 3 }` is 3/1/1. Name, face and habit are drawn from the founding seed (`Company.Found`).
+- **Founding pilots:** a scenario's `pilots` lists their skills, 1 where left out, so `{ "gunnery": 3 }` is 3/1/1. Name, face and habit are drawn from the founding seed (`Company.Found`). Both shipped scenarios have one at 3/1/1, whose level of Gunnery is the nearest to how a vehicle without a pilot shoots. New Game shows their skills, Outfit Founded also their name and face. An outfit isn't founded with a scenario that has pilots while the pilot files can't be loaded.
 - **Seats:** a `Squad` has the pilot of each squadmate by unit id, one pilot in one unit; units and pilots that left the outfit are dropped when it is read. While a squad is chosen, `SquadSlots` has a seat per squadmate: squadmates that swap slots keep their pilots, a pilot whose unit is replaced or swaps with the main unit takes the new one, and a unit put into an empty seat brings the pilot it last had if they are free, and remembers them while they sit elsewhere. A pilot taken out is no longer the unit's.
 - **In the field:** `Squad.CrewOf` says who flies a squadmate, a `Crew` of the pilot or the base crew with name, skills and habit. `SquadDeployment` gives the spawned vehicle what the crew's skills do in one place (`Man`: the Gunnery, made by `PilotDriving.Gunnery`, the Piloting and the Tactics) and keeps the crew for the mission (`SquadDeployment.CrewOf(unitId)`).
+
+### The first two months
+*(Simulated with Core's rules and the shipped content: 3,000 outfits a row, the assumptions of [16](16-base.md), The first two months. Skill points are spent at once, a dead pilot is replaced by the best candidate the funds cover with the next upkeep and 1,500 kept back. Loss is the chance that a contract destroys the squadmate. Each cell: Scraping By / Sight Unseen.)*
+
+| Case | Loss | Funds after the first upkeep | Bankrupt within two months | Can pay the second berth by day 60 |
+|---|---|---|---|---|
+| No pilots, own upkeep 8,000 | 0 | 15,200 / 13,200 | 14.2 / 15.1% | 33.3 / 27.2% |
+| Founding pilot, own upkeep 6,500 | 0 | 15,300 / 13,300 | 13.9 / 14.9% | 33.2 / 27.2% |
+| No pilots, own upkeep 8,000 | 10% | 15,100 / 13,400 | 12.5 / 13.5% | 33.9 / 29.6% |
+| Founding pilot, own upkeep 6,500 | 10% | 15,200 / 13,400 | 12.1 / 13.0% | 34.0 / 29.4% |
+| No pilots, own upkeep 8,000 | 20% | 14,900 / 13,300 | 12.3 / 12.6% | 35.5 / 31.4% |
+| Founding pilot, own upkeep 6,500 | 20% | 14,900 / 13,400 | 11.9 / 12.2% | 35.5 / 31.1% |
+
+- **Own upkeep** is 1,500 below that of an outfit without pilots: the founding wage of 1,200, and 300 for the first skill point, which comes after three completed contracts. At 6,800, 1.0 to 1.4 points fewer outfits can pay the second berth.
+- **Fees** are 1,000, 2,500, 5,000 and 9,000 for 1 to 4 points: about 1,400 for each completed contract of experience a candidate has over one with 1 point, who has 4 after six. Half the outfits have 13,000 to spare on day 30 and 8,400 on day 60, so a dead founding pilot can be replaced by one as good.
+- **Experience:** with a unit destroyed in 10% of contracts and 80% of them completed, 70% of founding pilots live to have 6 points, after 14 contracts, and 28% to have all 10, after 51. At 20% these are 48% and 8%.
 
 ### Pilots page and commands
 The Hub's Pilots page ([11](11-ui.md), Hub tab) hires, dismisses, renames and improves pilots through `OutfitPilots`, which saves the company after each.

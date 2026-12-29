@@ -1,4 +1,4 @@
-// The rules of pilots, who fly the squadmates. Placeholder values, to be tuned in playtesting.
+// The rules of pilots, who fly the squadmates.
 // "skills": gunnery, piloting and tactics, each with four levels. A level's "text" is what the player reads of it. A level of
 // gunnery also has "wander", the degrees its aim is off by at most; "reaction", the seconds before the first shot at a new
 // target; and "lead", how much of the lead on a moving target it takes with shots that fly, 0 to 1.
@@ -38,7 +38,7 @@
   "killed": { "completed": 0.2, "failed": 0.4 },
   "hire": {
     "candidates": 3,
-    "fees": [1000, 3000, 8000, 16000],
+    "fees": [1000, 2500, 5000, 9000],
     "pointWeights": {
       "2": [50, 40, 10, 0],
       "4": [30, 40, 25, 5],
