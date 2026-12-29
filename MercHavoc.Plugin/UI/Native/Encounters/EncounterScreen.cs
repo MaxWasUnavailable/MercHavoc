@@ -31,7 +31,8 @@ namespace MercHavoc.Plugin.UI.Native.Encounters;
 ///     </para>
 ///     <para>
 ///         If it can't open or be built, the encounter is dropped without a choice and no more come up until the game is
-///         restarted, as nothing else can be done while one waits.
+///         restarted, as nothing else can be done while one waits. If that can't be written, it goes on waiting and is tried
+///         again when the menu next loads.
 ///     </para>
 /// </remarks>
 [Feature(FeatureName)]
@@ -52,6 +53,9 @@ internal sealed class EncounterScreen : ModalScreen
     private static ILogger _logger = null!;
     private static EncounterScreen? _open;
     private static bool _arrived;
+
+    // One that was dropped but still waits, as that couldn't be written.
+    private static WaitingEncounter? _dropped;
 
     private EncounterView _encounter = null!;
     private AnsweredEncounter? _answered;
@@ -76,7 +80,7 @@ internal sealed class EncounterScreen : ModalScreen
         }
 
         OutfitEncounters.RollsInPlay = true;
-        MenuTabs.Installed += () => _arrived = true;
+        MenuTabs.Installed += () => (_arrived, _dropped) = (true, null);
         var host = new GameObject("MercHavoc.EncounterWatch") { hideFlags = HideFlags.HideAndDontSave };
         DontDestroyOnLoad(host);
         host.AddComponent<Watch>();
@@ -86,13 +90,13 @@ internal sealed class EncounterScreen : ModalScreen
     {
         if (_open != null || !MenuTabs.IsInstalled)
             return;
-        if (OutfitEncounters.Waiting == null)
+        if (OutfitEncounters.Waiting is not { } waits)
         {
             _arrived = false;
             return;
         }
 
-        if (AnyOpen || (Bay.IsAvailable && BuilderPanel.IsOpen()))
+        if (waits == _dropped || AnyOpen || (Bay.IsAvailable && BuilderPanel.IsOpen()))
             return;
 
         try
@@ -103,7 +107,7 @@ internal sealed class EncounterScreen : ModalScreen
                 MenuTabs.Select(waiting ? MenuTab.Hub : MenuTab.Map, waiting ? TimelinePage.Name : null);
             var onMap = MenuTabs.Shown == MenuTab.Map;
             _open = Open<EncounterScreen>("MercHavoc.Encounter", onMap ? OnMapMin : OnTimelineMin, onMap ? OnMapMax : OnTimelineMax, _logger,
-                screen => screen._encounter = encounter, underMenu: EscapeMenuOf(MenuTabs.Canvas!));
+                screen => screen._encounter = encounter, underMenu: EscapeMenus.Of(MenuTabs.Canvas!));
             UiAnimation.FadeIn(_open);
         }
         catch (Exception e)
@@ -117,13 +121,6 @@ internal sealed class EncounterScreen : ModalScreen
         }
     }
 
-    // The one Escape opens; the canvas holds a second, unused one.
-    private static UiEscapeMenuManager? EscapeMenuOf(Canvas canvas)
-    {
-        var navigation = canvas.GetComponentInChildren<PanelNavigation>();
-        return navigation == null || navigation._escapeMenuManager == null ? null : navigation._escapeMenuManager;
-    }
-
     private static void Drop(string reason, Exception e)
     {
         _logger.Error($"The encounter {reason}; it is dropped, and no more come up until the game is restarted", e);
@@ -135,6 +132,7 @@ internal sealed class EncounterScreen : ModalScreen
     {
         OutfitEncounters.RollsInPlay = false;
         OutfitEncounters.Keep(null);
+        _dropped = OutfitEncounters.Waiting;
     }
 
     protected override void Build(PageContext context)
@@ -178,9 +176,10 @@ internal sealed class EncounterScreen : ModalScreen
         ContractBoardMap.Halt();
     }
 
+    // A number key and Submit can both pick in one frame, before the page shows the outcome; the first one counts.
     private void Pick(int index)
     {
-        if (IsSettled)
+        if (IsSettled && _answered == null)
             Run(() => _answered = OutfitEncounters.Answer(index));
     }
 

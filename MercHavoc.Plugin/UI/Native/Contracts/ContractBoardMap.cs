@@ -26,6 +26,7 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 [RequiresMember(typeof(MissionPanelHandler), nameof(MissionPanelHandler._content))]
 [RequiresMember(typeof(MissionInformationPanel), nameof(MissionInformationPanel._gridRenderer))]
 [RequiresMember(typeof(SelectedLocationLineRenderers), nameof(SelectedLocationLineRenderers.UpdateLineLocation))]
+[RequiresMember(typeof(PanelNavigation), nameof(PanelNavigation._escapeMenuManager))]
 internal static class ContractBoardMap
 {
     internal const string FeatureName = "Contract board map";

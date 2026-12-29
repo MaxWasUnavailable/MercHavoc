@@ -71,7 +71,7 @@ internal sealed class ContractWindow : MonoBehaviour
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var window = rect.gameObject.AddComponent<ContractWindow>();
             window._grid = grid;
-            window._escapeMenu = FindAnyObjectByType<UiEscapeMenuManager>(FindObjectsInactive.Include);
+            window._escapeMenu = EscapeMenus.Of(window);
             window.Build();
             return window;
         }

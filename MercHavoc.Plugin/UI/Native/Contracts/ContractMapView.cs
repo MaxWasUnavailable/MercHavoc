@@ -100,7 +100,7 @@ internal sealed class ContractMapView : MonoBehaviour
         var view = gameObject.AddComponent<ContractMapView>();
         view._template = note;
         view.Crosshair = crosshair;
-        view._escapeMenu = FindAnyObjectByType<UiEscapeMenuManager>(FindObjectsInactive.Include);
+        view._escapeMenu = EscapeMenus.Of(view);
         gameObject.SetActive(true);
         return view;
     }
