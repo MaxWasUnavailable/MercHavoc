@@ -310,6 +310,21 @@
         "The mine at {map} keeps enough blasting charges to bring down a hillside, and {target.short} {target:has|have} started loading them into trucks. {employer.short} {employer:wants|want} them blown up. They're stored in the pit, at the works and in the walled magazine.",
         "{employer.short} lost a bridge last month to blasting charges from {map}, and {target.short} {target:has|have} plenty more there. Blow up most of them. Two of the five stores are on the top bench, so you may not have to go all the way down."
       ]
+    },
+    {
+      "id": "fuel-ashore", "name": "Fuel Ashore", "mission": "CA_TownTurmoil", "layout": "slipway", "type": "installations", "recipe": "picketed",
+      "native": "hive-industrial", "employers": ["militia", "uee", "haulers"], "targets": ["hive-industrial", "hive-haven", "coalition"],
+      "points": [ { "name": "slip", "x": 122, "y": 82 }, { "name": "fish-hall", "x": 396, "y": 130 }, { "name": "pier", "x": 500, "y": 46 } ],
+      "objectives": [
+        { "id": "slip-pump", "kind": "work", "label": "Stop the Slip Pump", "prompt": "Close the Valve", "required": true, "place": "point:slip", "seconds": 6 },
+        { "id": "hall-pump", "kind": "work", "label": "Stop the Hall Pump", "prompt": "Close the Valve", "required": true, "place": "point:fish-hall", "seconds": 6 },
+        { "id": "pier-pump", "kind": "work", "label": "Stop the Pier Pump", "prompt": "Close the Valve", "required": true, "place": "point:pier", "seconds": 6 }
+      ],
+      "difficulty": { "min": 2, "max": 8 }, "days": 3, "basePay": 5500,
+      "briefing": [
+        "{target.short} {target:is|are} pumping fuel ashore at {map}. One pump is at a slip in the old town, one is in the fish hall and one is out on the pier. {employer.short} {employer:wants|want} all three shut off.",
+        "Four barges came into {map} low in the water last week and left riding high. {target.short} {target:has|have} three pumps there, two of them across the bridge. If the bridge looks bad, the coast road goes round the inlet."
+      ]
     }
   ]
 }

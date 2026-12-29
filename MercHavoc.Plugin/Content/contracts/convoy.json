@@ -113,6 +113,20 @@
         "{target.short} {target:is|are} running ammunition through {map} today in the same trucks the harbour uses. {employer.short} had three of them marked at the last weighbridge. Stop two of those before they're round the walls and out of the quarter.",
         "A night watchman in {map} counted the same trucks going round the walls four nights in a row. {employer.short} had three of them marked and {employer:knows|know} they carry ammunition for {target.short}. Stop at least two before they're gone."
       ]
+    },
+    {
+      "id": "cross-street", "name": "Cross Street", "mission": "CA_TownTurmoil", "layout": "slipway", "type": "convoy", "recipe": "convoy",
+      "native": "hive-industrial", "employers": ["militia", "uee", "haulers"], "targets": ["raiders", "coalition"],
+      "objectives": [
+        { "id": "trucks", "kind": "destroy", "label": "Stop Two Trucks", "tag": "marked", "need": 2, "reveal": { "fromDifficulty": 4, "within": 90 }, "required": true },
+        { "id": "all-trucks", "kind": "destroy", "label": "Stop All Marked Trucks", "tag": "marked", "reveal": { "fromDifficulty": 4, "within": 90 }, "required": false },
+        { "id": "escorts", "kind": "destroy", "label": "Destroy the Escorts", "tag": "escort", "required": false }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "{target.short} {target:is|are} driving three marked trucks of guns through {map} today. The trucks will take the bridge or the coast road, but both ways end in the cross street of the old town. Stop at least two of them.",
+        "Three trucks loaded with guns from the boats at {map} leave by the old town today, and a welder in the yard has marked them for {employer.short}. {target.short} {target:is|are} sending an escort along. Stop two of the three before they're out of town."
+      ]
     }
   ]
 }

@@ -239,6 +239,21 @@
         "The night shift at {map} came up for supper two weeks ago and found {target.short} at the canteen. {target.short} {target:has|have} had the pit ever since. Clear both benches and then the floor, so that the shift can go back down.",
         "{employer.short} {employer:has|have} thirty miners waiting outside {map}, and {target.short} {target:is|are} on every level of the pit. Start on the top bench and work down. Where the rock has come down there's a short way to the next level."
       ]
+    },
+    {
+      "id": "street-by-street", "name": "Street by Street", "mission": "CA_TownTurmoil", "layout": "slipway", "type": "strike", "recipe": "hunters",
+      "native": "hive-industrial", "employers": ["militia", "uee", "coalition"], "targets": ["hive-industrial", "hive-haven", "raiders"],
+      "points": [ { "name": "slip", "x": 192, "y": 82 }, { "name": "square", "x": 142, "y": 157 }, { "name": "upper-town", "x": 158, "y": 300 } ],
+      "objectives": [
+        { "id": "slip", "kind": "reach", "label": "Clear the Slip", "required": true, "place": "point:slip", "radius": 30, "seconds": 10, "clear": true },
+        { "id": "square", "kind": "reach", "label": "Clear the Square", "required": true, "place": "point:square", "radius": 30, "seconds": 10, "clear": true },
+        { "id": "upper-town", "kind": "reach", "label": "Clear the Upper Town", "required": true, "place": "point:upper-town", "radius": 30, "seconds": 10, "clear": true }
+      ],
+      "difficulty": { "min": 1, "max": 4 }, "days": 1, "basePay": 3000,
+      "briefing": [
+        "Forty people from the old town of {map} have been sleeping in a school since {target.short} moved into their streets. Clear the slip by the inlet, the little square and the upper town, and they can go home.",
+        "{target.short} {target:has|have} kept every boat in {map} tied up for six weeks, with units on the slip, on the square and at the top of the old town. {employer.short} {employer:wants|want} all three places cleared."
+      ]
     }
   ]
 }

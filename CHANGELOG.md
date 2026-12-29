@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A new map in the Foundry Belt, Sawpit, with six contracts: Second Trench, Track Charges, Wrong Train, Track Gang, Yard Freight and Scrap Run.
 - A new map in the Grand Harbour, Ropewalk, with seven contracts: Inner Square, Left Luggage, Boat to Catch, Dead Air, Late Barge, Round the Walls and Market Day.
 - A new map in the Copper Flats, Overburden, with four contracts: Bench by Bench, Blasting Powder, Long Way Up and Pit Boss.
+- A new map on the Far Shore, Slipway, with four contracts: Street by Street, Fuel Ashore, Cross Street and Both Banks.
 - The outfit's walker travels to its contracts on the Strategic Map. Repairs, refits and upkeep go on during the trip, and the squad is chosen on arrival.
 - An accepted contract can be given up on the way or on arrival. It counts as failed.
 - The market depends on the sector the outfit is in: its offers, whose faction gear is sold, and prices in contested sectors.

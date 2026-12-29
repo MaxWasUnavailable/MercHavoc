@@ -206,6 +206,19 @@
         "The cargo on the quay at {map} should have left this morning, but the barge is late and {target.short} {target:has|have} heard about it. It's stacked in three places along the water, too far apart to stand beside all of it.",
         "{employer.short} {employer:has|have} seven dockers and three stacks of cargo on the quay at {map}, and {target.short} {target:is|are} on the way. Keep the cargo in one piece until the barge gets in."
       ]
+    },
+    {
+      "id": "both-banks", "name": "Both Banks", "mission": "CA_TownTurmoil", "layout": "slipway", "type": "defence",
+      "native": "hive-industrial", "employers": ["militia", "uee"], "targets": ["hive-industrial", "hive-haven", "coalition"],
+      "objectives": [
+        { "id": "steel", "kind": "protect", "label": "Hold the Steel", "required": true, "sites": 2, "health": 1000, "lose": "all", "until": 240,
+          "place": "sector:Sector_Bridge", "turrets": { "min": 2, "max": 5 } }
+      ],
+      "difficulty": { "min": 3, "max": 8 }, "days": 2, "basePay": 5000,
+      "briefing": [
+        "{employer.short} {employer:has|have} steel for the bridge at {map} at last, one stack on each bank, and {target.short} {target:is|are} coming to blow it up. One stack is enough to mend the deck, so don't lose both.",
+        "A Tortoise cracked the bridge at {map} last month. {employer.short} {employer:has|have} put a stack of steel on each side to mend it, and {target.short} {target:is|are} on the way. One stack has to be left when it's over."
+      ]
     }
   ]
 }
