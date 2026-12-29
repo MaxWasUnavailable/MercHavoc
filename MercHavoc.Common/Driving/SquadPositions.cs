@@ -316,8 +316,9 @@ public sealed class SquadPositions
         return Vector2.Dot(Vector2.Normalize(facing), Vector2.Normalize(laid)) <= MathF.Cos(Turn * MathF.PI / 180f);
     }
 
-    // Fills _free with up to count spots of the arc, middle first; returns how many. One that isn't a better one moves along the
-    // arc to the nearest that is, as far as the shifts go, or stays without one.
+    // Fills _free with up to count spots of the arc, middle first; returns how many. One that can be used but isn't a better one
+    // moves along the arc to the nearest that is, as far as the shifts go, or stays without one. One that can't be used is left out
+    // rather than moved: beside a fire lane it would end up at the very edge of it.
     private int Free(SquadArc arc, int count, FireLane? lane, Func<Vector2, bool> usable, Func<Vector2, bool>? better)
     {
         var facing = arc.Facing == Vector2.Zero ? Vector2.UnitX : Vector2.Normalize(arc.Facing);
@@ -330,14 +331,17 @@ public sealed class SquadPositions
             var angle = steps * step;
             if (MathF.Abs(angle) > Sweep * MathF.PI / 180f)
                 break;
-            Vector2? spot = null;
-            for (var i = 0; i < (better == null ? 1 : Shifts.Length); i++)
+            var laid = At(angle);
+            if (!Serves(laid))
+                continue;
+            Vector2? spot = better == null ? laid : null;
+            for (var i = 0; better != null && i < Shifts.Length; i++)
             {
                 var point = At(angle + Shifts[i] / arc.Radius);
-                if (lane is { } l && l.Holds(point) || better != null && !Clear(point, found, apart) || !usable(point))
+                if (!Clear(point, found, apart) || !Serves(point))
                     continue;
                 spot ??= point;
-                if (better?.Invoke(point) != true)
+                if (!better(point))
                     continue;
                 spot = point;
                 break;
@@ -348,6 +352,8 @@ public sealed class SquadPositions
         }
 
         return found;
+
+        bool Serves(Vector2 point) => !(lane is { } l && l.Holds(point)) && usable(point);
 
         Vector2 At(float angle)
         {

@@ -122,6 +122,22 @@ public class SquadPositionsTests
     }
 
     [Test]
+    public void Lay_LeavesOutASpotThatCantBeUsed_RatherThanMoveIt()
+    {
+        var (plain, moving) = (new SquadPositions(), new SquadPositions());
+        var members = Members((1, Threat + West * 80f));
+
+        plain.Lay(Arc(Threat), members, null, OffTheMiddle);
+        moving.Lay(Arc(Threat), members, null, OffTheMiddle, Anywhere);
+
+        plain.TryGet(1, out var spot).Should().BeTrue();
+        moving.TryGet(1, out var same).Should().BeTrue();
+        same.Should().Be(spot);
+
+        static bool OffTheMiddle(Vector2 point) => MathF.Abs(point.Y - Threat.Y) > 1f;
+    }
+
+    [Test]
     public void Lay_LeavesASpotWithoutABetterOneNearItWhereItIs()
     {
         var positions = new SquadPositions();

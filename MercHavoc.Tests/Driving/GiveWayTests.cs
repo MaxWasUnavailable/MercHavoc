@@ -365,6 +365,21 @@ public class GiveWayTests
             _giveWay.Step(time, Vector2.Zero, Vector2.Zero, Truck, East, [new Passer(new Vector2(6f, 0f), velocity, Truck, 4f)], _ => true, presses: true);
     }
 
+    [Test]
+    public void Step_KeepsTheRoomOfTheNextOneStanding_AfterItPassedOne()
+    {
+        for (var time = 0f; time <= GiveWay.Standoff + 0.1f; time += 0.1f)
+            Press(time, 6f);
+        _giveWay.PassesClose.Should().BeTrue();
+
+        Press(2f, 40f);
+
+        Press(2.1f, 6f).Yield.Should().Be(Yield.Around);
+
+        GiveWayStep Press(float time, float ahead) =>
+            _giveWay.Step(time, Vector2.Zero, Vector2.Zero, Truck, East, [new Passer(new Vector2(ahead, 0f), Vector2.Zero, Truck, 4f)], _ => true, presses: true);
+    }
+
     // Drives a Mathilde for 20 seconds down a street 20 wide in which a truck with the player's margin stands 20 ahead.
     private (float At, float Closest) AlongTheStreet(bool presses)
     {
