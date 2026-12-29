@@ -1,5 +1,6 @@
 using System;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Factions;
 using MercHavoc.Core.Text;
 using MercHavoc.Plugin.UI.Native.Hub;
 using UnityEngine;
@@ -7,7 +8,10 @@ using UnityEngine.UI;
 
 namespace MercHavoc.Plugin.UI.Native.Contracts;
 
-/// <summary>An offer on the strategic map: its employer's emblem, difficulty and pay in a box, with a stem to a mark at the place it is played.</summary>
+/// <summary>
+///     An offer on the strategic map: its employer's emblem, difficulty and pay in a box, with a stem to a mark at the place it
+///     is played. One with allies has the target's emblem as well, and stripes of both sides along its top.
+/// </summary>
 internal sealed class OfferPin
 {
     /// <summary>The height of a pin's box.</summary>
@@ -15,6 +19,7 @@ internal sealed class OfferPin
 
     private const float Border = 2.25f;
     private const float ChipSide = Height - 2f * Border;
+    private const float BandHeight = 7.5f;
     private const float TextGap = 9f;
     private const float FontSize = 18f;
     private const float StemWidth = 2f;
@@ -52,11 +57,33 @@ internal sealed class OfferPin
         _box.Button.onClick.AddListener(() => onClick());
         // Reached from the list, which has a row for each pin.
         _box.Button.navigation = new Navigation { mode = Navigation.Mode.None };
-        HolderLook.Chip(_box.Content, HolderLook.FactionOf(contract.EmployerId), new Vector2(Border, Border), ChipSide);
+        var employer = HolderLook.FactionOf(contract.EmployerId);
+        HolderLook.Chip(_box.Content, employer, new Vector2(Border, Border), ChipSide);
+        var left = Border + ChipSide;
+        if (contract.Allies != null)
+        {
+            var target = HolderLook.FactionOf(contract.TargetId);
+            HolderLook.Chip(_box.Content, target, new Vector2(left, Border), ChipSide);
+            left += ChipSide;
+            Band(employer, target);
+        }
+
         var text = Mathf.Ceil(_box.Text.preferredWidth);
-        HolderLook.Place(_box.Text.rectTransform, new Vector2(Border + ChipSide + TextGap, 0f), new Vector2(text, Height));
-        Width = Border + ChipSide + TextGap + text + TextGap;
+        HolderLook.Place(_box.Text.rectTransform, new Vector2(left + TextGap, 0f), new Vector2(text, Height));
+        Width = left + TextGap + text + TextGap;
         Show(null);
+    }
+
+    // The stripes of both sides on the box's upper edge.
+    private void Band(Faction? employer, Faction? target)
+    {
+        var band = NativeWidgets.Fill(_box.Rect, "MercHavoc.Band", Color.white);
+        band.anchorMin = Vector2.up;
+        band.anchorMax = Vector2.one;
+        band.pivot = new Vector2(0.5f, 0f);
+        band.offsetMin = Vector2.zero;
+        band.offsetMax = new Vector2(0f, BandHeight);
+        HolderLook.Stripes(band, employer, target);
     }
 
     /// <summary>The contract it is for.</summary>

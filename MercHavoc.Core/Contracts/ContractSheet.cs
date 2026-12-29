@@ -99,6 +99,9 @@ public static class ContractSheet
             yield return new SheetRow("Squad", squadmates == 0 ? "Main unit only" : $"Up to {squadmates} squadmate{(squadmates == 1 ? "" : "s")}",
                 contract.DuelSize > squadLimit ? StatusTone.Alert : StatusTone.Normal);
         }
+
+        if (contract.Allies is { } allies)
+            yield return new SheetRow(ContractAllies.Label, allies.Size, StatusTone.Good);
     }
 
     private static IEnumerable<SheetRow> Completed(Contract contract, IReadOnlyList<ObjectiveLine> objectives, Reputation reputation,

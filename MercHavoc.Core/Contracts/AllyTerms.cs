@@ -22,6 +22,13 @@ public sealed record AllyTerms(double Share, IntRange Count, IReadOnlyList<strin
 /// <param name="Way">The names of the contract's points they take (<see cref="AllyTerms.Way" />).</param>
 public sealed record ContractAllies(IReadOnlyList<string> Variants, IReadOnlyList<string> Way)
 {
+    /// <summary>What a contract that has them is marked with for the player.</summary>
+    public const string Label = "Allied Support";
+
+    /// <summary>How many they are, for the player.</summary>
+    [JsonIgnore]
+    public string Size => $"{Variants.Count} vehicle{(Variants.Count == 1 ? "" : "s")}";
+
     /// <summary>How many lost vehicles leave fewer than half of them.</summary>
     [JsonIgnore]
     public int LossesBelowHalf => Variants.Count / 2 + 1;

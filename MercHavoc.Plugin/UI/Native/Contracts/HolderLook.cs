@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using MercHavoc.Core.Contracts;
 using MercHavoc.Core.Factions;
 using MercHavoc.Core.Worlds;
 using MercHavoc.Plugin.Contracts;
@@ -18,6 +19,11 @@ internal static class HolderLook
     private const float WonAlpha = 0.45f;
     private const float WonFrame = 2f;
 
+    // The stripes of a band, and how wide they are to the map's.
+    private const float BandLength = 700f;
+    private const float BandDepth = 20f;
+    private const float BandScale = 0.5f;
+
     // Behind the emblem of a faction that holds no sectors.
     private static readonly Color Neutral = new(0.345f, 0.345f, 0.36f);
 
@@ -32,19 +38,33 @@ internal static class HolderLook
     }
 
     /// <summary>Adds a square of <paramref name="side" /> units with <paramref name="holder" />'s emblem on its colour, its top-left corner at <paramref name="at" /> from the parent's.</summary>
-    public static void Chip(Transform parent, Holder holder, Vector2 at, float side) => Chip(parent, holder.Id, Colour(holder.Stripe), holder.Emblem, at, side);
+    public static void Chip(Transform parent, Holder holder, Vector2 at, float side) => Chip(parent, holder.Id, Colour(holder.Stripe), holder.Emblem, at, new Vector2(side, side));
 
     /// <summary>As <see cref="Chip(Transform, Holder, Vector2, float)" /> for <paramref name="faction" />, on grey when it holds no sectors, and without an emblem when it has none.</summary>
-    public static void Chip(Transform parent, Faction? faction, Vector2 at, float side) =>
-        Chip(parent, faction?.Id ?? "none", faction?.Stripe is { } stripe ? Colour(stripe) : Neutral, faction?.Emblem, at, side);
+    public static void Chip(Transform parent, Faction? faction, Vector2 at, float side) => Chip(parent, faction, at, new Vector2(side, side));
+
+    /// <summary>As <see cref="Chip(Transform, Faction, Vector2, float)" />, its colour filling <paramref name="size" />.</summary>
+    public static void Chip(Transform parent, Faction? faction, Vector2 at, Vector2 size) =>
+        Chip(parent, faction?.Id ?? "none", ColourOf(faction), faction?.Emblem, at, size);
+
+    /// <summary>Fills <paramref name="parent" /> with stripes in the colours of <paramref name="one" /> and <paramref name="other" />.</summary>
+    public static void Stripes(RectTransform parent, Faction? one, Faction? other)
+    {
+        parent.gameObject.AddComponent<RectMask2D>();
+        // Wider than any of its parents, which cut it off.
+        var area = new OutlinedArea([new MapPoint(0, 0), new MapPoint(BandLength, 0), new MapPoint(BandLength, BandDepth), new MapPoint(0, BandDepth)]);
+        AreaFill.Create(parent, "MercHavoc.Stripes", [area], BandScale).Show(ColourOf(one), ColourOf(other));
+    }
+
+    private static Color ColourOf(Faction? faction) => faction?.Stripe is { } stripe ? Colour(stripe) : Neutral;
 
     /// <summary>The faction with <paramref name="id" />, or null when the content has none.</summary>
     public static Faction? FactionOf(string id) => ContractRules.Content?.Factions.FirstOrDefault(f => f.Id == id);
 
-    private static void Chip(Transform parent, string id, Color colour, Emblem? picture, Vector2 at, float side)
+    private static void Chip(Transform parent, string id, Color colour, Emblem? picture, Vector2 at, Vector2 size)
     {
         var chip = NativeWidgets.Fill(parent, $"MercHavoc.Emblem {id}", colour);
-        Place(chip, at, new Vector2(side, side));
+        Place(chip, at, size);
         if (picture == null)
             return;
         var emblem = new GameObject("MercHavoc.Emblem", typeof(RectTransform)).AddComponent<RawImage>();
@@ -53,7 +73,7 @@ internal static class HolderLook
         emblem.raycastTarget = false;
         // Whole screen pixels for each of the emblem's, or they come out uneven.
         var scale = parent.GetComponentInParent<Canvas>(true).rootCanvas.scaleFactor;
-        var pixels = Mathf.Max(1f, Mathf.Floor(side * EmblemShare * scale / Emblem.Size));
+        var pixels = Mathf.Max(1f, Mathf.Floor(Mathf.Min(size.x, size.y) * EmblemShare * scale / Emblem.Size));
         emblem.rectTransform.sizeDelta = Vector2.one * (Emblem.Size * pixels / scale);
     }
 

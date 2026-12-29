@@ -14,7 +14,8 @@ namespace MercHavoc.Plugin.UI.Native.Contracts;
 /// <summary>
 ///     An offer in the list beside the strategic map: its employer's emblem, its name and pay over its difficulty, employer,
 ///     type, conditions and days in all. Opened, it has under it the days of travel and work, the day it is done, the pay
-///     per day, the location and the target, the front it would move, and Details.
+///     per day, the location and the target, the front it would move, and Details. One with allies has the target's emblem
+///     beside the employer's under stripes of both sides, and "Allied Support" in place of its type.
 /// </summary>
 internal sealed class OfferRow
 {
@@ -27,6 +28,7 @@ internal sealed class OfferRow
     private const float RowHeight = 67.5f;
     private const float Border = 2.25f;
     private const float ChipSide = RowHeight - 2f * Border;
+    private const float BandHeight = 9f;
     private const float TextLeft = 73f;
     private const float TextRight = 12f;
     private const float NameSize = 21f;
@@ -79,6 +81,15 @@ internal sealed class OfferRow
         _root = NativeWidgets.Column(parent, 0f);
         _root.name = $"MercHavoc.Offer {contract.Name}";
 
+        var employer = HolderLook.FactionOf(contract.EmployerId);
+        if (contract.Allies != null)
+        {
+            var band = NativeWidgets.Fill(_root, "MercHavoc.Band", Color.white);
+            var height = NativeWidgets.Layout(band);
+            height.minHeight = height.preferredHeight = BandHeight;
+            HolderLook.Stripes(band, employer, HolderLook.FactionOf(contract.TargetId));
+        }
+
         TMP_Text name = null!;
         Button = NativeWidgets.BareButton(_root, contract.Name, onClick, (button, text) =>
         {
@@ -87,7 +98,10 @@ internal sealed class OfferRow
             var layout = NativeWidgets.Layout(button);
             layout.minHeight = layout.preferredHeight = RowHeight;
         });
-        HolderLook.Chip(Button.transform, HolderLook.FactionOf(contract.EmployerId), new Vector2(Border, Border), ChipSide);
+        var chip = new Vector2(contract.Allies == null ? ChipSide : ChipSide / 2f, ChipSide);
+        HolderLook.Chip(Button.transform, employer, new Vector2(Border, Border), chip);
+        if (contract.Allies != null)
+            HolderLook.Chip(Button.transform, HolderLook.FactionOf(contract.TargetId), new Vector2(Border + chip.x, Border), chip);
         Band(name, NameSize, TextAlignmentOptions.Left, NameCentre, PayWidth);
         var line = Line(Terms(contract, status), LineSize, TextAlignmentOptions.Left, LineCentre, DaysWidth);
         line.enableAutoSizing = true;
@@ -142,6 +156,9 @@ internal sealed class OfferRow
         var target = HolderLook.FactionOf(contract.TargetId)?.Label ?? contract.TargetName;
         Fact(0f, FactLine, LocationWidth, contract.Map, "Location");
         Fact(LocationWidth, FactLine, contest == null ? TargetWidth : 3f * FactStep - LocationWidth, target, "Target");
+        // Without a front, Details stands there.
+        if (contest != null && contract.Allies is { } allies)
+            Fact(3f * FactStep, FactLine, FactStep, allies.Size, ContractAllies.Label);
 
         var detailsTop = 13f + FactLine;
         if (contest != null)
@@ -214,11 +231,13 @@ internal sealed class OfferRow
     {
         var difficulty = DifficultyChip(contract);
         var employer = HolderLook.FactionOf(contract.EmployerId)?.Label ?? contract.EmployerName;
+        // Beside the difficulty and in place of the type, away from the chips for the target's reinforcements.
+        var allies = contract.Allies == null ? "" : $"   {TextChips.Mark($"<color=#FFFFFF>{ContractAllies.Label}</color>")} ";
         var type = status != null ? $"   {TextChips.Mark($"<color=#FFFFFF>{status}</color>")}"
-            : contract.Type == null ? "": $"  <alpha=#A8>{ContractTemplate.TypeName(contract.Type)}<alpha=#FF>";
+            : contract.Type == null || contract.Allies != null ? "" :$"  <alpha=#A8>{ContractTemplate.TypeName(contract.Type)}<alpha=#FF>";
         var twist = contract.Twist?.Label is { } condition ? $"   {TextChips.Mark($"<color=#FFFFFF>{condition}</color>")}" : "";
         var hostility = Hostilities.Label(contract.Hostility) is { } word ? $"   {TextChips.Mark(HubRows.Toned(word, Hostilities.Tone(contract.Hostility)))}" : "";
-        return $" {difficulty}  {employer}{type}{twist}{hostility}";
+        return $" {difficulty}{allies}  {employer}{type}{twist}{hostility}";
     }
 
     /// <summary>The chip of a contract's difficulty, readable whatever the colour of the text around it.</summary>

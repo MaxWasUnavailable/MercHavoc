@@ -62,6 +62,16 @@ public class ContractSheetTests
     }
 
     [Test]
+    public void Of_ShowsTheAlliesBesideTheSquad()
+    {
+        var contract = AgainstRaiders() with { Allies = new ContractAllies(["a", "b", "b"], ["gate"]) };
+
+        var sheet = ContractSheet.Of(contract, [], Reputation(10), 4, []);
+
+        Rows(sheet, SheetSectionKind.Objectives).Should().ContainEquivalentOf(new SheetRow("Allied Support", "3 vehicles", StatusTone.Good));
+    }
+
+    [Test]
     public void Of_ShowsAChangeAsFarAsTheScoresGo()
     {
         var reputation = Reputation(1, ("militia", 8), ("raiders", -10));
