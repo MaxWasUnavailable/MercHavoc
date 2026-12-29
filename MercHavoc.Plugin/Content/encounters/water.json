@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "encounters": [
+    {
+      "id": "red-lamp", "title": "Red Lamp", "with": "holdouts",
+      "at": "travel", "weight": 3,
+      "when": { "sector": ["frozen-wastes", "white-shelf", "grand-harbour"] },
+      "text": [
+        "Out on the water a red lamp is going on and off. It's a fishing boat, and its engine gave up four days ago. The five people on board have had raw fish since then."
+      ],
+      "choices": [
+        { "text": "Tow them home", "outcomes": [
+          { "text": "Home is half a day in the wrong direction. The whole village is on the jetty, and there's fried fish.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "holdouts", "change": 5 }, { "kind": "flag", "set": "helped-holdouts" } ] } ] },
+        { "text": "Send a mechanic over", "outcomes": [
+          { "text": "The engine starts on the ninth try.", "effects": [ { "kind": "standing", "faction": "holdouts", "change": 3 } ] },
+          { "text": "The mechanic gives up after an hour and leaves them a sail made from a tarpaulin.", "effects": [ { "kind": "standing", "faction": "holdouts", "change": 1 } ] } ] },
+        { "text": "Take the engine and leave them oars", "outcomes": [
+          { "text": "A scrap dealer buys it for the copper. The last we see of the boat, two of them are rowing and three are arguing about the direction.",
+            "effects": [ { "kind": "scrip", "amount": 900 }, { "kind": "standing", "faction": "holdouts", "change": -5 } ] } ] }
+      ]
+    },
+    {
+      "id": "grounded-ferry", "title": "Low Tide", "with": "haulers",
+      "at": "travel", "weight": 3,
+      "when": { "sector": ["militia-hq", "copper-flats", "grand-harbour"] },
+      "text": [
+        "The hauler ferry is stuck on a sandbank with eighteen trucks on deck, and the tide is still going out. Its crew has been waving at the walker since it came into view."
+      ],
+      "choices": [
+        { "text": "Push it off the sandbank", "outcomes": [
+          { "weight": 2, "text": "It takes three tries and most of the paint on that side of the ferry.",
+            "effects": [ { "kind": "standing", "faction": "haulers", "change": 4 } ] },
+          { "text": "It comes off all at once, turns round and hits the walker at the height of the unit bay. The trucks are fine.",
+            "effects": [ { "kind": "standing", "faction": "haulers", "change": 4 }, { "kind": "damage", "hull": 0.2 } ] } ] },
+        { "text": "Carry the trucks off first", "outcomes": [
+          { "text": "The walker takes them ashore one by one. The ferry floats with the next tide, and then the trucks have to go back on.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "haulers", "change": 5 } ] } ] },
+        { "text": "Buy the heaviest load off them", "when": { "scrip": { "min": 1300 } }, "outcomes": [
+          { "text": "It's armour plate, and they let it go for less than it cost them. The ferry comes up a hand's width.",
+            "effects": [ { "kind": "scrip", "amount": -1300 }, { "kind": "stock", "item": "a826eed2-5e1d-452d-a52e-3665de482e53", "count": 1 }, { "kind": "standing", "faction": "haulers", "change": 1 } ] } ] }
+      ]
+    },
+    {
+      "id": "ice-poles", "title": "Poles in the Ice",
+      "at": "travel", "weight": 3,
+      "when": { "biome": "snow" },
+      "text": [
+        "Somebody has marked a way over the ice with poles. It goes round in a wide curve, and from up here there's nothing to see in the middle except snow."
+      ],
+      "choices": [
+        { "text": "Follow the poles", "outcomes": [
+          { "text": "It takes a day longer. Towards evening the mast of a ship is sticking out of the snow, well inside the curve.", "effects": [ { "kind": "days", "days": 1 } ] } ] },
+        { "text": "Go straight across", "outcomes": [
+          { "text": "The ice creaks the whole way and holds." },
+          { "text": "The front legs go through to the first joint. Getting them out shakes the unit bay badly enough to bend the racks.",
+            "effects": [ { "kind": "damage", "hull": 0.2 } ] } ] },
+        { "text": "Send somebody ahead with a drill", "outcomes": [
+          { "weight": 2, "text": "There's a metre of ice nearly everywhere, and the walker keeps to the holes." },
+          { "text": "The drill says it's thick enough, and for seven of the legs it is. The walker comes down hard on the side with the unit bay.",
+            "effects": [ { "kind": "damage", "hull": 0.2 } ] } ] }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "flags": {
+    "helped-holdouts": "The outfit helped people from a holdout settlement",
+    "helped-raiders": "It lifted a raider car so the wheel could be changed"
+  },
+  "encounters": [
+    {
+      "id": "marked-bridge", "title": "Sixty Tonnes",
+      "at": "travel", "weight": 3,
+      "when": { "sector": ["canyons", "foundry-belt", "far-shore"] },
+      "text": [
+        "The sign on the bridge says sixty tonnes, and the walker is a good deal over that. A farmer on this side says ore trucks have been crossing it for years. The ford is half a day upstream."
+      ],
+      "choices": [
+        { "text": "Cross it one leg at a time", "outcomes": [
+          { "weight": 2, "text": "The deck sags under every step and comes back up behind the walker." },
+          { "text": "The last span breaks with the rear legs still on it, and the racks in the unit bay slide to the back wall. The farmer wants to know who's going to fix the bridge.",
+            "effects": [ { "kind": "damage", "hull": 0.2 }, { "kind": "standing", "faction": "holdouts", "change": -2 } ] } ] },
+        { "text": "Go round by the ford", "outcomes": [
+          { "text": "It's half a day up and half a day back down, and the water comes over the second joint.", "effects": [ { "kind": "days", "days": 1 } ] } ] },
+        { "text": "Buy timber and brace it first", "when": { "scrip": { "min": 900 } }, "outcomes": [
+          { "text": "The sawmill has beams the right length. Two carts from the village are waiting to cross before our tools are packed.",
+            "effects": [ { "kind": "scrip", "amount": -900 }, { "kind": "standing", "faction": "holdouts", "change": 2 } ] } ] }
+      ]
+    },
+    {
+      "id": "dry-well", "title": "Dry Well", "with": "holdouts",
+      "at": "travel", "weight": 3,
+      "when": { "sector": ["open-dunes", "fortress-pass"] },
+      "text": [
+        "Some forty people and their goats are sitting round a well that ran dry this morning. The walker has full tanks, for the crew and for cooling the engines.",
+        { "when": { "contested": "yes" }, "text": "Some forty people and their goats are sitting round a well that ran dry this morning. The road to the next one goes through the shelling in {sector}. The walker has full tanks, for the crew and for cooling the engines." }
+      ],
+      "choices": [
+        { "text": "Fill everything they can carry", "outcomes": [
+          { "text": "People keep finding more things that hold water. With the tanks that low the engines overheat by noon, and the walker has to stand until it's cool again.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "holdouts", "change": 4 }, { "kind": "flag", "set": "helped-holdouts" } ] } ] },
+        { "text": "Sell it by the canister", "outcomes": [
+          { "text": "They pay in small coins. The goats get theirs last.",
+            "effects": [ { "kind": "scrip", "amount": 1200 }, { "kind": "standing", "faction": "holdouts", "change": -7 } ] } ] },
+        { "text": "Tell them where the next well is", "outcomes": [
+          { "text": "They know where it is. It's three days on foot, and they'll start once it's dark." } ] }
+      ]
+    },
+    {
+      "id": "settlement-supper", "title": "Supper", "with": "holdouts",
+      "at": ["travel", "arrival"], "weight": 6,
+      "when": { "flags": "helped-holdouts", "biome": ["forest", "desert", "city"] },
+      "text": [
+        "The next settlement has heard that the walker helped some of its people. There are tables out in the yard, and a boy on a bicycle has come to tell us that supper is at six."
+      ],
+      "choices": [
+        { "text": "Stay for supper", "outcomes": [
+          { "text": "The last pot is empty at two in the morning. The smith has been in the unit bay with a hammer since the soup and won't take money for it.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "holdouts", "change": 3 }, { "kind": "repair", "hull": 0.1 }, { "kind": "flag", "clear": "helped-holdouts" } ] } ] },
+        { "text": "Ask if they have anything to sell", "when": { "scrip": { "min": 1500 } }, "outcomes": [
+          { "text": "There's a rocket pod under the hay in the barn. It fell off a truck last autumn, and they'd like the space back.",
+            "effects": [ { "kind": "scrip", "amount": -1500 }, { "kind": "stock", "item": "b9094303-44af-4fbf-a6c3-c46a0513f643", "count": 1 }, { "kind": "flag", "clear": "helped-holdouts" } ] } ] },
+        { "text": "Send thanks and keep going", "outcomes": [
+          { "text": "The boy catches up again an hour later with a pot tied to the handlebars.", "effects": [ { "kind": "flag", "clear": "helped-holdouts" } ] } ] }
+      ]
+    },
+    {
+      "id": "raider-jack", "title": "Flat Tyre", "with": "raiders",
+      "at": "travel", "weight": 3,
+      "when": { "sector": ["canyons", "foundry-belt", "open-dunes", "fortress-pass"], "holder": ["militia", "coalition", "uee"] },
+      "text": [
+        "A raider car is standing on the road on three wheels. The five raiders round it have a spare but no jack, and they've put their guns on the bonnet where we can see them."
+      ],
+      "choices": [
+        { "text": "Lift the car for them", "outcomes": [
+          { "text": "The crane has it up in a minute. A hauler convoy comes past while it's hanging there, and the drivers take a good look at both of us.",
+            "effects": [ { "kind": "standing", "faction": "raiders", "change": 4 }, { "kind": "standing", "faction": "haulers", "change": -2 }, { "kind": "flag", "set": "helped-raiders" } ] } ] },
+        { "text": "Hold them here for a patrol", "outcomes": [
+          { "text": "The patrol takes all day to come. There's a bounty on four of the raiders, and the fifth has gone by then.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "scrip", "amount": 1500 }, { "kind": "standing", "faction": "raiders", "change": -3 }, { "kind": "standing", "faction": "haulers", "change": 1 } ] } ] },
+        { "text": "Take the guns and go", "outcomes": [
+          { "text": "Most of them are held together with wire. One machine gun is in good order.",
+            "effects": [ { "kind": "stock", "item": "b6583316-5def-4a66-820a-3666f0d4ed30", "count": 1 }, { "kind": "standing", "faction": "raiders", "change": -4 } ] } ] }
+      ]
+    },
+    {
+      "id": "raider-mines", "title": "Mines on the Road", "with": "raiders",
+      "at": "travel", "weight": 6,
+      "when": { "flags": "helped-raiders", "sector": ["canyons", "foundry-belt", "open-dunes", "fortress-pass"] },
+      "text": [
+        "A raider is standing on the roof of a car, waving a shirt at us. The road is mined from here to the next bend. They offer to lead us round, because our crane once lifted a car for them."
+      ],
+      "choices": [
+        { "text": "Follow them round", "outcomes": [
+          { "text": "It's an old quarry track, and it comes out behind the mines. Some hauler trucks have been stuck there since morning, and they see who we arrive with.",
+            "effects": [ { "kind": "standing", "faction": "raiders", "change": 2 }, { "kind": "standing", "faction": "haulers", "change": -2 }, { "kind": "flag", "clear": "helped-raiders" } ] } ] },
+        { "text": "Dig the mines up", "outcomes": [
+          { "text": "There are fourteen of them. The hauler trucks waiting on the other side drive through first, and one leaves us a sack of oranges.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "haulers", "change": 4 }, { "kind": "flag", "clear": "helped-raiders" } ] } ] },
+        { "text": "Walk over them", "outcomes": [
+          { "weight": 2, "text": "They were laid for trucks, and the walker's feet are thicker than that. The hauler trucks behind us drive round the holes.",
+            "effects": [ { "kind": "standing", "faction": "haulers", "change": 2 }, { "kind": "flag", "clear": "helped-raiders" } ] },
+          { "text": "Most of them were laid for trucks. One wasn't, and it goes off right under the unit bay.",
+            "effects": [ { "kind": "damage", "hull": 0.2 }, { "kind": "standing", "faction": "haulers", "change": 2 }, { "kind": "flag", "clear": "helped-raiders" } ] } ] }
+      ]
+    },
+    {
+      "id": "hauler-barrier", "title": "Name on the Barrier", "with": "haulers",
+      "at": ["travel", "arrival"], "weight": 6,
+      "when": { "flags": "robbed-haulers", "biome": ["forest", "desert", "city"] },
+      "text": [
+        "A barrier comes down in front of the walker at a hauler yard. The name on our hull is painted across it in red letters, with the load we took off their trucks listed underneath."
+      ],
+      "choices": [
+        { "text": "Pay for the load", "when": { "scrip": { "min": 1500 } }, "outcomes": [
+          { "text": "They count the money on top of an oil drum. By the time the barrier is up, somebody has gone to look for a brush and white paint.",
+            "effects": [ { "kind": "scrip", "amount": -1500 }, { "kind": "standing", "faction": "haulers", "change": 6 }, { "kind": "flag", "clear": "robbed-haulers" } ] } ] },
+        { "text": "Carry freight for them for a day", "outcomes": [
+          { "text": "It's gravel, eight loads of it. In the evening the dispatcher asks what else the walker does.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "haulers", "change": 3 }, { "kind": "offer", "employer": "haulers" }, { "kind": "flag", "clear": "robbed-haulers" } ] } ] },
+        { "text": "Step over the barrier", "outcomes": [
+          { "text": "It's only a metre high. The drivers throw gravel at the back legs until the walker is too far away.",
+            "effects": [ { "kind": "standing", "faction": "haulers", "change": -3 }, { "kind": "flag", "clear": "robbed-haulers" } ] } ] }
+      ]
+    },
+    {
+      "id": "tram-wires", "title": "Tram Wires", "with": "uee",
+      "at": ["travel", "arrival"], "weight": 6,
+      "when": { "sector": "southern-district", "holder": "uee" },
+      "text": [
+        "The tram wires over the avenue hang a little lower than the top of the walker. They're live, and the UEE officer at the corner would like them to stay up. There's a tram due in four minutes."
+      ],
+      "choices": [
+        { "text": "Go under with the legs bent", "outcomes": [
+          { "weight": 2, "text": "It goes at the speed of a tired dog, with two trams behind it by the end." },
+          { "text": "A wire catches on the roof halfway along. The lights go out in three streets, and something in the unit bay is on fire.",
+            "effects": [ { "kind": "damage", "hull": 0.15 }, { "kind": "standing", "faction": "uee", "change": -1 } ] } ] },
+        { "text": "Take the wires down and put them back", "outcomes": [
+          { "text": "Down goes quickly. Getting them back up takes the crew until the next morning, with half the street giving advice.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "uee", "change": 3 } ] } ] },
+        { "text": "Walk straight through", "outcomes": [
+          { "text": "The walker pulls four hundred metres of wire along behind it. The officer is still running after it at the bridge.",
+            "effects": [ { "kind": "standing", "faction": "uee", "change": -4 } ] } ] }
+      ]
+    },
+    {
+      "id": "fresh-road", "title": "Fresh Road", "with": "hive-industrial",
+      "at": ["travel", "arrival"], "weight": 5,
+      "when": { "sector": ["canyons", "foundry-belt", "far-shore", "open-dunes", "fortress-pass", "southern-district"], "holder": "hive" },
+      "text": [
+        "HIVE machines are laying a road through {sector}, and they've done two kilometres since yesterday. None of them looks up at the walker. The only way on is over the part that's still wet."
+      ],
+      "choices": [
+        { "text": "Wait until it's hard", "outcomes": [
+          { "text": "They work their way round the walker. At dusk one of them comes back and puts a warning lamp next to each foot.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "hive-industrial", "change": 3 } ] } ] },
+        { "text": "Walk across it", "outcomes": [
+          { "weight": 2, "text": "They measure the footprints and start again from the beginning.",
+            "effects": [ { "kind": "standing", "faction": "hive-industrial", "change": -1 } ] },
+          { "text": "They measure the footprints and then follow them. The door of the unit bay is off by the time the crew gets there.",
+            "effects": [ { "kind": "damage", "hull": 0.15 }, { "kind": "standing", "faction": "hive-industrial", "change": -1 } ] } ] },
+        { "text": "Break them up for scrap", "outcomes": [
+          { "text": "They fight with shovels and hot tar, and a good deal of the tar ends up in the unit bay. The scrap sells by the truckload.",
+            "effects": [ { "kind": "scrip", "amount": 1500 }, { "kind": "damage", "hull": 0.15 }, { "kind": "standing", "faction": "hive-industrial", "change": -4 } ] } ] }
+      ]
+    },
+    {
+      "id": "frozen-crawler", "title": "Crawler in the Ice",
+      "at": ["travel", "arrival"], "weight": 3,
+      "when": { "biome": "snow" },
+      "text": [
+        "A HIVE crawler has frozen into the ice up to its deck. Its lights are still on. The cargo hatch is above the ice, on the side facing us."
+      ],
+      "choices": [
+        { "text": "Cut the hatch open", "outcomes": [
+          { "weight": 3, "text": "The hold is full of machine guns in blocks of ice. One of them survives the thawing.",
+            "effects": [ { "kind": "stock", "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552", "count": 1 } ] },
+          { "weight": 2, "text": "The guards in the hold were only cold. They get as far as the unit bay.",
+            "effects": [ { "kind": "damage", "hull": 0.2 } ] } ] },
+        { "text": "Radio the nearest settlement", "outcomes": [
+          { "text": "They come with saws and sledges and ask if the walker could hold the crawler up while they work underneath. They've got all of it by the next day, lamps included.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "holdouts", "change": 5 }, { "kind": "flag", "set": "helped-holdouts" } ] } ] },
+        { "text": "Leave it alone", "outcomes": [ { "text": "The lights are still there when it gets dark, a long way back." } ] }
+      ]
+    }
+  ]
+}

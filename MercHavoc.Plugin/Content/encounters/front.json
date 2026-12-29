@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "encounters": [
+    {
+      "id": "six-guns", "title": "Six Guns", "with": "militia",
+      "at": ["travel", "arrival", "waiting"], "weight": 3,
+      "when": { "holder": "militia", "contested": "yes" },
+      "text": [
+        "Six militia guns have sunk to the axles next to the road. The crews have been digging since yesterday, and they think the other side will be here in an hour.",
+        { "when": { "employer": "militia" }, "text": "Six militia guns have sunk to the axles next to the road. The crews heard that the Militia had hired a walker and think we've been sent to get them out. The other side will be here in an hour." }
+      ],
+      "choices": [
+        { "text": "Pull the guns out", "outcomes": [
+          { "text": "The first one is firing again before the second is on the road. The sixth comes out the next morning.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "militia", "change": 3 }, { "kind": "front", "for": "holder" } ] } ] },
+        { "text": "Take the crews and leave the guns", "outcomes": [
+          { "text": "There's room for all of them in the unit bay. By evening they're being shelled with their own guns.",
+            "effects": [ { "kind": "standing", "faction": "militia", "change": 1 }, { "kind": "front", "for": "attacker" } ] } ] },
+        { "text": "Unbolt a machine gun and leave", "outcomes": [
+          { "text": "It comes off the gun truck with four bolts. The crews go on digging.",
+            "effects": [ { "kind": "stock", "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552", "count": 1 }, { "kind": "standing", "faction": "militia", "change": -5 } ] } ] }
+      ]
+    },
+    {
+      "id": "shells", "title": "Shells",
+      "at": ["travel", "arrival", "waiting"], "weight": 3,
+      "when": { "holder": ["militia", "coalition", "uee"], "contested": "yes" },
+      "text": [
+        "Shells are coming down round the walker, a bit closer each time. Both sides fighting over {sector} say on the radio that it isn't them."
+      ],
+      "choices": [
+        { "text": "Get out of range", "outcomes": [
+          { "weight": 3, "text": "The last one lands where the walker stood two minutes earlier." },
+          { "text": "One comes through the roof of the unit bay on the way.", "effects": [ { "kind": "damage", "hull": 0.3 } ] } ] },
+        { "text": "Dig in until it stops", "outcomes": [
+          { "text": "It goes on all night. In the morning the walker is up to its belly in loose earth and has to be dug out.", "effects": [ { "kind": "days", "days": 1 } ] } ] },
+        { "text": "Go after the guns", "outcomes": [
+          { "text": "They're the attackers' guns, behind a farm. One more shell goes into the side of the unit bay before the crews run, and they leave a machine gun behind.",
+            "effects": [ { "kind": "damage", "hull": 0.15 }, { "kind": "stock", "item": "1efc4bb9-aad0-4d04-b08c-d25e46d5f552", "count": 1 }, { "kind": "front", "for": "holder" } ] } ] }
+      ]
+    },
+    {
+      "id": "militia-company", "title": "Militia Company", "with": "militia",
+      "at": ["travel", "arrival", "waiting"], "weight": 6,
+      "when": { "flags": "played-enemy", "holder": "militia", "contested": "yes" },
+      "text": [
+        "The militia company dug in along the road once had this walker as the enemy in an exercise. Today they're waiting for a real attack, and they've kept a gap in the line that's about as wide as we are."
+      ],
+      "choices": [
+        { "text": "Stand in the gap", "outcomes": [
+          { "text": "The attack comes in the afternoon and is over by dark. The walker has a hole in the unit bay, and the line is where it was.",
+            "effects": [ { "kind": "damage", "hull": 0.15 }, { "kind": "front", "for": "holder" }, { "kind": "standing", "faction": "militia", "change": 4 }, { "kind": "flag", "clear": "played-enemy" } ] } ] },
+        { "text": "Buy them a truckload of shells", "when": { "scrip": { "min": 700 } }, "outcomes": [
+          { "text": "The truck gets there before the attack does. They had been down to seven shells a gun.",
+            "effects": [ { "kind": "scrip", "amount": -700 }, { "kind": "standing", "faction": "militia", "change": 3 }, { "kind": "flag", "clear": "played-enemy" } ] } ] },
+        { "text": "Wish them luck and move on", "outcomes": [
+          { "text": "The attack goes through the gap. The company is two villages further back by evening.",
+            "effects": [ { "kind": "front", "for": "attacker" }, { "kind": "flag", "clear": "played-enemy" } ] } ] }
+      ]
+    }
+  ]
+}

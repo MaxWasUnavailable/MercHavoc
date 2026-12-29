@@ -68,5 +68,7 @@ The rules for briefings in `../contracts/_format.md` count here as well, and the
 - A choice says what the outfit does, in at most 40 letters. It never says what it gets, though its wording may hint at a risk.
 - A text has at most 45 words. An outcome is one or two sentences that say what happened; the list below it has the numbers.
 - What an outcome says is true whatever the outfit has: a damaged unit may not be there, so the text speaks of the walker.
-- Over all its choices and outcomes an encounter is worth about nothing, and at most about 2,000 Scrip or two days either way.
+- Over all its choices and outcomes an encounter is worth about nothing, and at most about 2,000 Scrip or two days either way. `EncounterBalanceTests` works it out: a day is 1,000 Scrip, a full hull 9,000, a point of standing 200, an offer 500, a segment of a front 300, and an item what the market pays for it (one it doesn't list needs its price there).
+- No choice is the best one for every outfit: one short of Scrip, one with damaged units, one in a hurry and one that looks after its standing don't all pick the same.
+- On a leg over water the outfit is still in the sector it left. An encounter on a road names the sectors it can be in: all but Militia HQ, the Outskirts, the Frozen Wastes, the White Shelf, Copper Flats and the Grand Harbour have only legs over land or the bridge.
 - It is an event on the road and not a story. A follow-up reads a flag and works for somebody who forgot the first one.
