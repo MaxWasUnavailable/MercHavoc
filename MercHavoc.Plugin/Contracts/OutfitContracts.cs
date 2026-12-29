@@ -183,9 +183,9 @@ internal static class OutfitContracts
     ///     Replaces the board's contract at <paramref name="index" /> with one generated from the template
     ///     <paramref name="templateId" />, of any difficulty of its range, with the pay and stakes of the outfit's reputation
     ///     and, where it fits, the twist <paramref name="twistId" /> (null for none), whatever the outfit's squad limit, for
-    ///     testing; returns it.
+    ///     testing; returns it. The same <paramref name="seedGiven" /> gives the same contract to outfits alike; without one it is drawn.
     /// </summary>
-    public static Contract Repost(int index, string templateId, string? twistId = null)
+    public static Contract Repost(int index, string templateId, string? twistId = null, long? seedGiven = null)
     {
         var board = Board();
         if (index < 0 || index >= board.Count)
@@ -200,7 +200,7 @@ internal static class OutfitContracts
             : ContractRules.Twists?.Twist(twistId) ?? throw new InvalidOperationException($"There is no twist '{twistId}'.");
 
         var book = Book();
-        var seed = DateTime.UtcNow.Ticks;
+        var seed = seedGiven ?? DateTime.UtcNow.Ticks;
         ContractGenerator generator;
         try
         {
