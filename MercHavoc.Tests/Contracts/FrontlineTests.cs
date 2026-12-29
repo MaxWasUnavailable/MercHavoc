@@ -2,9 +2,11 @@ using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Contracts;
+using MercHavoc.Core.Forces;
 using MercHavoc.Core.Reputations;
 using MercHavoc.Core.Worlds;
 using MercHavoc.Tests.Worlds;
+using Newtonsoft.Json.Linq;
 
 namespace MercHavoc.Tests.Contracts;
 
@@ -104,6 +106,73 @@ public class FrontlineTests
     }
 
     [Test]
+    public void GenerateBoard_PostsOneFrontlineContractPerSector_ForTheNearestUpToTheRulesOffers()
+    {
+        var push = JArray.Parse(Templates)[0];
+        var all = new JArray(JArray.Parse(Templates)[1]);
+        var places = new Dictionary<string, (string Sector, int Days)>
+        {
+            ["far"] = ("open-dunes", 4), ["near-a"] = ("canyons", 1), ["near-b"] = ("canyons", 1), ["middle"] = ("outskirts", 3), ["strike"] = ("canyons", 1)
+        };
+        foreach (var id in places.Keys.Where(id => id != "strike"))
+        {
+            var copy = push.DeepClone();
+            copy["id"] = id;
+            all.Add(copy);
+        }
+
+        var content = ContractFixtures.OnShippedMaps(all.ToString()).Content!;
+        var generator = new ContractGenerator(content, content.Templates, null, ContractGeneratorTests.Shipped().Recipes);
+        var rules = new BoardRules([new BoardRing(3, 1), new BoardRing(2, 3), new BoardRing(2)], 7) { Frontline = new BoardFrontline(2, 5) };
+
+        foreach (var seed in Enumerable.Range(0, 20))
+        {
+            var board = generator.GenerateBoard(seed, rules, ContractGeneratorTests.ShippedReputation(100, 0), t => places[t.Id].Days,
+                t => Fought("militia", "coalition", places[t.Id].Sector));
+
+            board.Where(c => c.Type == ContractTemplate.FrontlineType).Select(c => places[c.TemplateId].Sector).Should().BeEquivalentTo("canyons", "outskirts");
+        }
+    }
+
+    [Test]
+    public void GenerateBoard_PostsNoFrontlineContractInTheEasySlot()
+    {
+        var rules = Rules with { Rings = [new BoardRing(1, 1), new BoardRing(2)] };
+        var content = Content();
+        var generator = new ContractGenerator(content, content.Templates, null, ContractGeneratorTests.Shipped().Recipes);
+
+        var board = generator.GenerateBoard(1, rules, ContractGeneratorTests.ShippedReputation(100, 0), _ => 1, _ => Fought("militia", "coalition"));
+
+        board.Should().OnlyContain(c => c.TemplateId == "strike");
+    }
+
+    [Test]
+    public void GenerateBoard_PaysAFrontlineContractTheFrontlineFactor()
+    {
+        var reputation = ContractGeneratorTests.ShippedReputation(100, 0);
+        var content = Content();
+
+        var push = Boards(Fought("militia", "coalition"), 5).SelectMany(b => b).First(c => c.Type == ContractTemplate.FrontlineType);
+
+        var bonus = content.Pay.BonusPerObjective * content.Faction(push.EmployerId)!.Employment!.PayMultiplier *
+                    reputation.BandWith(push.EmployerId).Pay * content.Pay.FrontlineFactor;
+        push.BonusPerObjective.Should().BeCloseTo((int)bonus, (uint)content.Pay.RoundTo / 2);
+    }
+
+    [Test]
+    public void Generate_SpendsTheRecipesBudgetFactor()
+    {
+        var shipped = ContractGeneratorTests.Shipped();
+        var generator = new ForceGenerator(shipped.Recipes);
+        var recipe = shipped.Recipes.Recipe("marks")!;
+        var militia = shipped.Contracts.Faction("militia")!;
+        double Threat(double factor) => Enumerable.Range(0, 50)
+            .Average(seed => generator.Generate(recipe with { BudgetFactor = factor }, militia, 5, new SeededRandom(seed))!.Origin!.StartThreat);
+
+        Threat(1.3).Should().BeGreaterThan(Threat(1) * 1.15);
+    }
+
+    [Test]
     public void FarthestIn_IsThePointOfTheStage()
     {
         var allies = new ContractAllies(["a", "b"], ["assembly", "gate", "yard"]);
@@ -112,8 +181,8 @@ public class FrontlineTests
         (allies with { Way = ["yard"] }).FarthestIn(1).Should().Be(0);
     }
 
-    private static SectorState Fought(string holder, string attacker) =>
-        new(Shipped.Sector("open-dunes")!, Shipped.Holder(holder)!, new SectorContest(Shipped.Holder(attacker)!, 5));
+    private static SectorState Fought(string holder, string attacker, string sector = "open-dunes") =>
+        new(Shipped.Sector(sector)!,Shipped.Holder(holder)!, new SectorContest(Shipped.Holder(attacker)!, 5));
 
     private static ContractContent Content() => ContractFixtures.OnShippedMaps(Templates).Content!;
 
