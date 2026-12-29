@@ -282,7 +282,7 @@ internal static class SquadDeployment
             UnitId = unitId;
             Ally = ally;
             Crew = crew;
-            Outcome = new SquadmateOutcome(unitId, false, 1, 1);
+            Outcome = new SquadmateOutcome(unitId, false, 1, 1, crew?.Pilot?.Id);
             Record();
         }
 
@@ -301,7 +301,7 @@ internal static class SquadDeployment
             if (Final || Ally == null)
                 return;
             var status = Ally.Status;
-            Outcome = new SquadmateOutcome(UnitId, status.Destroyed, status.HealthFraction, status.ArmorFraction);
+            Outcome = Outcome with { Destroyed = status.Destroyed, Health = status.HealthFraction, Armor = status.ArmorFraction };
         }
 
         public void Finish()

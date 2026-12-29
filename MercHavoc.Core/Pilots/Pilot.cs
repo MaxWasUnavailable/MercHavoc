@@ -121,22 +121,30 @@ public sealed class Pilot
     }
 
     /// <summary>
-    ///     Counts a contract the pilot flew. A completed one is a step to the next skill point, which takes
-    ///     <see cref="PilotRules.ContractsFor" /> of the pilot's points and the skill points not spent; there is none beyond
-    ///     what the skills can still be raised by.
+    ///     True if a contract flown now would earn a skill point (<see cref="RecordContract" />). A completed one is a step to
+    ///     the next, which takes <see cref="PilotRules.ContractsFor" /> of the pilot's points and the skill points not spent;
+    ///     there is none beyond what the skills can still be raised by.
     /// </summary>
-    /// <returns>True if it earned a skill point.</returns>
+    internal bool EarnsSkillPoint(bool completed, PilotRules rules) =>
+        completed && Skills.Points + SkillPoints is var points and < PilotSkills.MaxPoints && Progress + 1 >= rules.ContractsFor(points);
+
+    /// <summary>Counts a contract the pilot flew, with the skill point it earns (<see cref="EarnsSkillPoint" />).</summary>
+    /// <returns>True if it earned one.</returns>
     internal bool RecordContract(bool completed, PilotRules rules)
     {
+        var earned = EarnsSkillPoint(completed, rules);
         Contracts++;
-        var points = Skills.Points + SkillPoints;
-        if (!completed || points >= PilotSkills.MaxPoints)
-            return false;
-        if (++Progress < rules.ContractsFor(points))
-            return false;
-        Progress = 0;
-        SkillPoints++;
-        return true;
+        if (earned)
+        {
+            Progress = 0;
+            SkillPoints++;
+        }
+        else if (completed && Skills.Points + SkillPoints < PilotSkills.MaxPoints)
+        {
+            Progress++;
+        }
+
+        return earned;
     }
 
     /// <inheritdoc />

@@ -93,6 +93,11 @@ public class FormatsTests
     [TestCase("#1 Rust Bucket", 2, "...")]
     public void Cut_KeepsTheStartThatFits(string text, int length, string cut) => Formats.Cut(text, part => part.Length <= length).Should().Be(cut);
 
+    [TestCase(11, "#12 Rust...")]
+    [TestCase(4, "#12")]
+    [TestCase(0, "#12")]
+    public void Cut_NeverCutsWhatIsKept(int length, string cut) => Formats.Cut("#12 Rust Bucket", part => part.Length <= length, "#12").Should().Be(cut);
+
     private static readonly Variant Scrapheap =new("badger-s1", "Badger S-1", "Scrapheap", "chassis", UnitLoadout.Empty, [VariantAvailability.Market]);
 
     private static UnitInstance Unit(string name) => new(3, name, "chassis", 1, UnitLoadout.Empty, variant: Scrapheap.Id);

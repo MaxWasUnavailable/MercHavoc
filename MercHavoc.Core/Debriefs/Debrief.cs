@@ -47,8 +47,8 @@ public enum UnitFateKind
 public sealed record UnitFate(int UnitId, string Name, UnitFateKind Fate, IReadOnlyList<string> ItemsLost, IReadOnlyList<string> ItemsKept);
 
 /// <summary>
-///     The debrief of a settled contract: its pay, what became of the units that deployed, the enemies destroyed, the
-///     contract's reward, and the salvage offered. The debrief stays open until the player claims their salvage picks.
+///     The debrief of a settled contract: its pay, what became of the units that deployed and their pilots, the enemies
+///     destroyed, the contract's reward, and the salvage offered. The debrief stays open until the player claims their salvage picks.
 /// </summary>
 /// <param name="ContractId">The contract's id.</param>
 /// <param name="ContractName">The contract's name.</param>
@@ -84,4 +84,8 @@ public sealed record Debrief(
     bool Closed,
     int Bonus = 0,
     int NotorietyChange = 0,
-    OppositionChange? Opposition = null);
+    OppositionChange? Opposition = null)
+{
+    /// <summary>The pilots who flew the squadmates, in squad order.</summary>
+    public IReadOnlyList<PilotFate> Pilots { get; init; } = [];
+}

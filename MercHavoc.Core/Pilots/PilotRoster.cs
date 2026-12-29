@@ -53,6 +53,9 @@ public sealed class PilotRoster
     /// <summary>The pilot with id <paramref name="pilotId" />, or null if the outfit has no such pilot.</summary>
     public Pilot? Find(int pilotId) => _pilots.FirstOrDefault(pilot => pilot.Id == pilotId);
 
+    /// <summary>The pilot with id <paramref name="pilotId" />, among the lost too, or null if there is no such pilot.</summary>
+    public Pilot? FindAny(int pilotId) => Find(pilotId) ?? _lost.FirstOrDefault(dead => dead.Pilot.Id == pilotId)?.Pilot;
+
     /// <summary>The pilot with id <paramref name="pilotId" />.</summary>
     /// <exception cref="ArgumentException">The outfit has no such pilot.</exception>
     public Pilot Get(int pilotId) => Find(pilotId) ?? throw new ArgumentException($"The outfit has no pilot #{pilotId}", nameof(pilotId));

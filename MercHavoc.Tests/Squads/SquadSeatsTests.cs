@@ -121,7 +121,12 @@ public class SquadSeatsTests
         slots.Empty(1);
         slots.Seat(Ann, 2);
         slots.Fill(2);
-        Seats(slots).Should().Equal(null, null, Ann, null);
+        Seats(slots).Should().Equal([null, null, Ann, null], "their pilot sits elsewhere");
+
+        slots.Empty(2);
+        slots.Empty(1);
+        slots.Fill(2);
+        slots.PilotAt(1)!.Id.Should().Be(Ann, "the unit still remembers them");
     }
 
     [Test]

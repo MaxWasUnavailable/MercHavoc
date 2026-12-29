@@ -262,7 +262,7 @@ public sealed class SquadSlots
     }
 
     // Matches the seat of a slot to the unit that is in it now: without a unit nobody has it, and an empty one goes to the
-    // pilot the unit last had.
+    // pilot the unit last had, whom it keeps remembering while they sit elsewhere.
     private void SettleSeat(int slot)
     {
         if (slot == 0)
@@ -270,7 +270,7 @@ public sealed class SquadSlots
         if (_slots[slot] is not { } unit)
             _seats[slot] = null;
         else if (PilotAt(slot) == null)
-            SetSeat(slot, _lastPilots.TryGetValue(unit, out var pilot) && SeatOf(pilot) == null && _company.Pilots.Find(pilot) != null ? pilot : null);
+            _seats[slot] = _lastPilots.TryGetValue(unit, out var pilot) && SeatOf(pilot) == null && _company.Pilots.Find(pilot) != null ? pilot : null;
         else
             _lastPilots[unit] = _seats[slot]!.Value;
     }
