@@ -102,7 +102,7 @@ public class EncounterBalanceTests
     {
         var encounters = Shipped().ToList();
 
-        encounters.Count.Should().BeInRange(20, 25);
+        encounters.Count.Should().BeInRange(20, 30);
         encounters.Count(e => e.Text.Select(t => t.When).Concat(e.Choices.Select(c => c.When)).Append(e.When).Any(w => w.Flags.Count > 0))
             .Should().BeGreaterThanOrEqualTo(8);
         encounters.Where(e => e.When.Flags.Count > 0)
@@ -137,7 +137,7 @@ public class EncounterBalanceTests
     {
         var onTheRoad = Shipped().Where(e => e.At.Contains(EncounterMoment.Travel)).ToLookup(e => e.When.Values.TryGetValue("water", out var water) ? water.Single() : "both", e => e.Id);
 
-        onTheRoad["yes"].Should().BeEquivalentTo("red-lamp", "grounded-ferry", "ice-poles");
+        onTheRoad["yes"].Should().BeEquivalentTo("red-lamp", "grounded-ferry", "sea-cable", "fog-horn", "ice-poles");
         onTheRoad["both"].Should().BeEquivalentTo("frozen-crawler", "warm-crate", "three-drones");
     }
 }

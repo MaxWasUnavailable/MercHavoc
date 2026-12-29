@@ -42,6 +42,48 @@
       ]
     },
     {
+      "id": "sea-cable", "title": "Sea Cable", "with": "uee",
+      "at": "travel", "weight": 3,
+      "when": { "biome": ["forest", "desert", "city"], "water": "yes" },
+      "text": [
+        "One of the front feet has come up with a cable round it, as thick as an arm. It runs off along the sea bed in both directions. A tag on it says that it belongs to the UEE and that it's live."
+      ],
+      "choices": [
+        { "text": "Unwind it from the foot", "outcomes": [
+          { "text": "It goes round eleven times, and somebody has to dive for each of them. The UEE boat that comes to look for the fault finds the cable lying straight again.",
+            "effects": [ { "kind": "days", "days": 1 }, { "kind": "standing", "faction": "uee", "change": 3 } ] } ] },
+        { "text": "Saw through it", "outcomes": [
+          { "weight": 3, "text": "It takes ten minutes. A row of lights on the horizon goes out, and after a while a shorter one comes on.",
+            "effects": [ { "kind": "standing", "faction": "uee", "change": -1 } ] },
+          { "text": "There's more current in it than the saw can take. It goes up the leg and sets fire to a rack in the unit bay.",
+            "effects": [ { "kind": "standing", "faction": "uee", "change": -1 }, { "kind": "damage", "hull": 0.1 } ] } ] },
+        { "text": "Haul it in and sell the copper", "outcomes": [
+          { "text": "The winch pulls in two kilometres before it starts to smoke, and there's good copper in it. By evening there are UEE boats out looking for the ends.",
+            "effects": [ { "kind": "scrip", "amount": 1000 }, { "kind": "standing", "faction": "uee", "change": -8 } ] } ] }
+      ]
+    },
+    {
+      "id": "fog-horn", "title": "Second Horn",
+      "at": "travel", "weight": 3,
+      "when": { "water": "yes" },
+      "text": [
+        "Fog came down around noon, and from the deck we can't see the walker's feet. Every time we sound the horn, another one answers from somewhere ahead."
+      ],
+      "choices": [
+        { "text": "Stop until the fog lifts", "outcomes": [
+          { "text": "It lifts the next morning. The only thing ahead is a buoy with a horn on it, a hundred metres off.", "effects": [ { "kind": "days", "days": 1 } ] } ] },
+        { "text": "Keep going and keep sounding", "outcomes": [
+          { "weight": 4, "text": "The other horn goes by on the left, quite close, and then it's behind us. Nobody has seen what it was on." },
+          { "text": "It's on a barge full of gravel, which runs into one of the back legs. The jolt brings a crane down in the unit bay.",
+            "effects": [ { "kind": "damage", "hull": 0.1 } ] } ] },
+        { "text": "Go and see what it is", "outcomes": [
+          { "text": "It's a raider barge that has been going round in circles since the fog came. They give us a machine gun for showing them the way to the coast.",
+            "effects": [ { "kind": "stock", "item": "b6583316-5def-4a66-820a-3666f0d4ed30", "count": 1 }, { "kind": "standing", "faction": "raiders", "change": 1 } ] },
+          { "text": "The horn is on a rock, to warn ships off it. The walker gets to the rock first, with the side the unit bay is on.",
+            "effects": [ { "kind": "damage", "hull": 0.2 } ] } ] }
+      ]
+    },
+    {
       "id": "ice-poles", "title": "Poles in the Ice",
       "at": "travel", "weight": 3,
       "when": { "biome": "snow", "water": "yes" },
