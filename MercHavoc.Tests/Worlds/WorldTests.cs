@@ -48,6 +48,23 @@ public class WorldTests
         way.Marks.Should().HaveCount(2).And.EndWith(new MapPoint(200, 50));
     }
 
+    // From (200, 0) to (300, 100), with the water between x = 220 and x = 300.
+    [Test]
+    public void Way_OverWater_IsHalfwayFromShoreToShoreAfterItsDayAtSea_WhereverItEnds()
+    {
+        var world = WorldFixtures.Parse(WorldFixtures.Json.Replace("\"way\": [[300, 0]]", "\"way\": [[220, 0], [300, 0]]")).World!;
+        var (pass, wastes) = (world.Sector("fortress-pass")!, world.Sector("frozen-wastes")!);
+        var atSea = new MapPoint(260, 0);
+
+        var way = world.Way(pass, wastes);
+
+        way.Marks.Should().Equal(atSea, new MapPoint(300, 100));
+        way.At(0.5).Should().Be(new MapPoint(230, 0));
+        way.Split(1).Behind.Should().Equal(new MapPoint(200, 0), new MapPoint(220, 0), atSea);
+        world.Way(wastes, pass).Marks[0].Should().Be(atSea);
+        world.Way(wastes, pass, world.PlaceOf("Crossing", null)!.At).Marks[0].Should().Be(atSea);
+    }
+
     [Test]
     public void Way_LeavesItsLineWhereThePlaceIsNearest()
     {

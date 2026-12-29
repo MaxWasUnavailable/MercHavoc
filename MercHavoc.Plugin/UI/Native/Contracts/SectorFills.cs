@@ -93,8 +93,8 @@ internal sealed class SectorFills
         }
     }
 
-    // The points of the map's outlines, from the bottom-left corner of the crosshair's rect.
-    private static List<IReadOnlyList<MapPoint>> Outlines(RectTransform frame) =>
+    /// <summary>The points of the map's outlines, from the bottom-left corner of <paramref name="frame" />, the crosshair's rect.</summary>
+    public static List<IReadOnlyList<MapPoint>> Outlines(RectTransform frame) =>
         OutlineGroups.Select(name => frame.parent.Find(name)).Where(group => group != null)
             .SelectMany(group => group.GetComponentsInChildren<UILineRenderer>())
             .Where(line => line.Points != null)

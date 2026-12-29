@@ -33,8 +33,9 @@ public sealed class Way
     public IReadOnlyList<MapPoint> Marks { get; }
 
     /// <summary>
-    ///     Where it has got to after <paramref name="days" />, a part of a day included: each leg is travelled evenly. At its
-    ///     start before the first day, at its end after the last. A way within a sector takes no days, so it is at its end.
+    ///     Where it has got to after <paramref name="days" />, a part of a day included. The days of a leg over land are equally
+    ///     long, those over water end evenly between the two shores. At its start before the first day, at its end after the
+    ///     last. A way within a sector takes no days, so it is at its end.
     /// </summary>
     public MapPoint At(double days)
     {
@@ -45,7 +46,7 @@ public sealed class Way
         foreach (var stretch in _stretches)
         {
             if (days < stretch.Days)
-                return Along(stretch.Points, days / stretch.Days);
+                return Along(stretch.Points, stretch.Travelled(days));
             days -= stretch.Days;
         }
 
@@ -87,8 +88,7 @@ public sealed class Way
         var behind = 0.0;
         foreach (var stretch in _stretches)
         {
-            var share = stretch.Days == 0 ? 1 : Math.Min(1, Math.Max(0, days / stretch.Days));
-            behind += share * Length(stretch.Points);
+            behind += stretch.Travelled(days);
             days -= stretch.Days;
         }
 
@@ -100,10 +100,9 @@ public sealed class Way
 
     private static double Length(IReadOnlyList<MapPoint> line) => Enumerable.Range(1, line.Count - 1).Sum(i => line[i - 1].DistanceTo(line[i]));
 
-    // The point at a share of a line's length.
-    private static MapPoint Along(IReadOnlyList<MapPoint> line, double share)
+    // The point a length from a line's start.
+    private static MapPoint Along(IReadOnlyList<MapPoint> line, double left)
     {
-        var left = share * Length(line);
         for (var i = 1; i < line.Count; i++)
         {
             var length = line[i - 1].DistanceTo(line[i]);
@@ -115,12 +114,49 @@ public sealed class Way
         return line[line.Count - 1];
     }
 
-    /// <summary>A part of a way travelled evenly.</summary>
+    /// <summary>A part of a way: a leg, or the way within a sector.</summary>
     /// <param name="Points">Its line, both ends included.</param>
     /// <param name="Days">The days it takes.</param>
-    /// <param name="Water">True when it leads over water.</param>
-    internal sealed record Stretch(IReadOnlyList<MapPoint> Points, int Days, bool Water = false)
+    /// <param name="Shores">For one over water, how far from its start the water begins and ends; null over land.</param>
+    internal sealed record Stretch(IReadOnlyList<MapPoint> Points, int Days, (double Near, double Far)? Shores = null)
     {
+        /// <summary>True when it leads over water.</summary>
+        public bool Water => Shores != null;
+
+        /// <summary>
+        ///     A stretch over water along <paramref name="points" />, whose second and last but one are the shores; its ends are
+        ///     the shores when it has no others.
+        /// </summary>
+        public static Stretch OverWater(IReadOnlyList<MapPoint> points, int days)
+        {
+            var length = Length(points);
+            return new Stretch(points, days, points.Count < 3
+                ? (0, length)
+                : (points[0].DistanceTo(points[1]), length - points[points.Count - 2].DistanceTo(points[points.Count - 1])));
+        }
+
+        /// <summary>The length of it travelled after <paramref name="days" />, a part of a day included: none before the first, all of it after the last.</summary>
+        public double Travelled(double days)
+        {
+            if (days >= Days)
+                return Length(Points);
+            if (days <= 0)
+                return 0;
+            var day = (int)days;
+            var from = DayEnd(day);
+            return from + (days - day) * (DayEnd(day + 1) - from);
+        }
+
+        // How far from its start a day ends. One that leaves its line for a place can be shorter than the way to the far shore.
+        private double DayEnd(int day)
+        {
+            var length = Length(Points);
+            if (day == 0 || day == Days)
+                return day == 0 ? 0 : length;
+            var share = (double)day / Days;
+            return Shores is { } shores ? Math.Min(length, shores.Near + share * (shores.Far - shores.Near)) : share * length;
+        }
+
         /// <summary>The stretch to <paramref name="place" /> in place of its end: it leaves its line at the point nearest to it.</summary>
         public Stretch LeavingFor(MapPoint place)
         {

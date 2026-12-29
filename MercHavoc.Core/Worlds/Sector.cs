@@ -79,7 +79,10 @@ public sealed record Sector(
 /// <param name="From">The sector it starts in.</param>
 /// <param name="To">The sector it ends in.</param>
 /// <param name="Days">The days it takes.</param>
-/// <param name="Points">Its points between the two stands (<see cref="Sector.Stand" />), from the first to the second.</param>
+/// <param name="Points">
+///     Its points between the two stands (<see cref="Sector.Stand" />), from the first to the second; over water the first and
+///     the last are the shores.
+/// </param>
 public sealed record WorldLeg(Sector From, Sector To, int Days, IReadOnlyList<MapPoint> Points)
 {
     /// <summary>True when it leads over water, from shore to shore; a bridge is land.</summary>

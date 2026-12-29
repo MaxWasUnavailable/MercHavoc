@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using BepInEx;
 using MercHavoc.Common.Commands;
+using Newtonsoft.Json;
+using UnityEngine;
 
 namespace MercHavoc.Plugin.UI.Native.Contracts;
 
@@ -13,9 +17,11 @@ internal sealed class ContractMapCommand : ICommand
 {
     public string Name => "merc-map";
 
-    public string Usage => "[pin <n> | none]";
+    public string Usage => "[pin <n> | none | outlines]";
 
-    public string Description => "Lists the pins on the strategic map and the offers beside it as sorted, selects the offer of pin n, or selects none.";
+    public string Description =>
+        "Lists the pins on the strategic map and the offers beside it as sorted, selects the offer of pin n, or selects none. " +
+        "'outlines' writes the map's size and the points of its coasts and borders to dumps/map-outlines.json.";
 
     public string Execute(IReadOnlyList<string> args)
     {
@@ -32,6 +38,8 @@ internal sealed class ContractMapCommand : ICommand
                 case "none":
                     ContractBoardMap.Select(null);
                     return "Selected none";
+                case "outlines":
+                    return DumpOutlines();
                 default:
                     throw new CommandException($"Usage: {Name} {Usage}");
             }
@@ -49,6 +57,20 @@ internal sealed class ContractMapCommand : ICommand
         var offers = ContractBoardMap.Offers.Select(o =>
             $"{o.Contract.Name}, D{o.Contract.Difficulty}, {o.Contract.Pay}, {o.TravelDays}+{o.Contract.Days} days{(o.Contract.Id == ContractBoardMap.SelectedId ? " (selected)" : "")}");
         return $"Pins:\n{string.Join("\n", pins)}\nOffers:\n{string.Join("\n", offers)}";
+    }
+
+    private static string DumpOutlines()
+    {
+        var crosshair = ContractBoardMap.Crosshair;
+        if (crosshair == null)
+            throw new CommandException("There is no strategic map here.");
+        var frame = (RectTransform)crosshair.transform;
+        var lines = SectorFills.Outlines(frame);
+        var directory = Path.Combine(Paths.ConfigPath, "MercHavoc", "dumps");
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "map-outlines.json");
+        File.WriteAllText(path, JsonConvert.SerializeObject(new { size = new[] { frame.rect.width, frame.rect.height }, lines }));
+        return $"Wrote {lines.Count} outline(s) to {path}";
     }
 
     private static OfferPin Pin(IReadOnlyList<string> args) =>

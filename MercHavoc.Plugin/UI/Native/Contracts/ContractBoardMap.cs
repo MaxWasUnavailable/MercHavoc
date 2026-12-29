@@ -60,6 +60,9 @@ internal static class ContractBoardMap
     /// <summary>The offers of the list shown, as sorted, or none.</summary>
     public static IEnumerable<BoardOffer> Offers => _view != null ? _view.Offers : [];
 
+    /// <summary>The map's crosshair, whose rect the map covers, or null when the menu shows no strategic map.</summary>
+    public static SelectedLocationLineRenderers? Crosshair => _view != null ? _view.Crosshair : null;
+
     /// <summary>The id of the contract selected on the map, or null.</summary>
     public static string? SelectedId => _view != null ? _view.SelectedId : null;
 

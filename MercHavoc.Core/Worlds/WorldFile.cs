@@ -18,7 +18,7 @@ namespace MercHavoc.Core.Worlds;
 ///     <c>contest</c> (<c>by</c> whom, and the <c>front</c>), a point in each of its <c>areas</c>, its <c>label</c> and
 ///     <c>stand</c>, and <c>places</c>, each a <c>map</c> or a <c>layout</c> and where it lies (<c>at</c>); its
 ///     <c>market</c> (<see cref="SectorMarket" />) can have <c>slots</c> by kind and <c>weights</c> by listing. A leg has the two
-///     sectors it is <c>between</c>, its <c>days</c>, its <c>way</c> and <c>water</c> (true for one over water). Points are
+///     sectors it is <c>between</c>, its <c>days</c>, its <c>way</c> and <c>water</c> (true for one over water, whose <c>way</c> goes from shore to shore). Points are
 ///     <c>[x, y]</c>. Comments are allowed and unknown fields are errors.
 /// </summary>
 public sealed class WorldFile

@@ -100,7 +100,7 @@ public sealed class World
             legs.Reverse();
         }
 
-        var stretches = legs.Select((leg, i) => new Way.Stretch([sectors[i].Stand, .. leg.PointsFrom(sectors[i]), sectors[i + 1].Stand], leg.Days, leg.Water)).ToList();
+        var stretches = legs.Select((leg, i) => StretchOf(leg, sectors[i])).ToList();
         if (stretches.Count == 0)
             stretches.Add(new Way.Stretch([from.Stand, end ?? to.Stand], 0));
         else if (end is { } place)
@@ -113,6 +113,12 @@ public sealed class World
     {
         var reached = sectors.Count == 0 ? null : Shortest(sectors[0], legs);
         return sectors.Where(s => !reached!.ContainsKey(s.Id));
+    }
+
+    private static Way.Stretch StretchOf(WorldLeg leg, Sector from)
+    {
+        MapPoint[] line = [from.Stand, .. leg.PointsFrom(from), leg.Other(from).Stand];
+        return leg.Water ? Worlds.Way.Stretch.OverWater(line, leg.Days) : new Way.Stretch(line, leg.Days);
     }
 
     private static SectorPlace? PlaceIn(Sector sector, string map, string? layout) =>
