@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using HarmonyLib;
 using MercHavoc.Common.Commands;
 using ManagerData;
 using MercHavoc.Common.Orders;
@@ -39,6 +40,7 @@ internal sealed class FightBench : MonoBehaviour
     private const float FoeSpacing = 8f;
     private const float StartDelay = 1.5f;
     private const float PlayerContact = 5f;
+    private const int ZoomSteps = 10;
 
     private static FightBench? _instance;
 
@@ -122,6 +124,7 @@ internal sealed class FightBench : MonoBehaviour
         _player.position = at;
         _player.linearVelocity = Vector2.zero;
         _playerMover = _player.transform.root.GetComponentInChildren<P_MoveController>();
+        ZoomOut();
         var across = Vector2.Perpendicular((foesAt - at).normalized);
         for (var i = 0; i < foes; i++)
             _foes.Add(SpawnFoe(foeChassis, foesAt + across * FoeSpacing * (i - (foes - 1) / 2f), foeDamage ?? FoeDamage));
@@ -137,6 +140,15 @@ internal sealed class FightBench : MonoBehaviour
             member.Health.ToggleInvulnerable(foeDamage == null);
             _members.Add(new Member(member));
         }
+    }
+
+    // Raises the player's zoom input until the screen shows as much as it can, as a player's does who aims at foes ahead: a
+    // squad knows what is on it (SquadEyes), and the camera follows the game's pointer rather than the pinned aim.
+    private static void ZoomOut()
+    {
+        var zoom = (PlayerInputController.ZoomAction?)AccessTools.Field(typeof(PlayerInputController), nameof(PlayerInputController.OnZoom)).GetValue(null);
+        for (var step = 0; step < ZoomSteps; step++)
+            zoom?.Invoke(Vector2.down);
     }
 
     private static AiVehicle SpawnWard(string chassis, Vector2 at)

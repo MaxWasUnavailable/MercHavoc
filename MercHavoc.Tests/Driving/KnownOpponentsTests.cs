@@ -35,8 +35,10 @@ public class KnownOpponentsTests
     public void AnOpponentOutOfSight_StaysKnownWhereItWasLastSeen()
     {
         Observe(0f, true, ("tank", Gate));
+        _known.Sees("tank").Should().BeTrue();
         Observe(60f, false);
 
+        _known.Sees("tank").Should().BeFalse();
         _known.Nearest(Vector2.Zero, 150f).Should().Be("tank");
         _known.At("tank").Should().Be(Gate);
     }

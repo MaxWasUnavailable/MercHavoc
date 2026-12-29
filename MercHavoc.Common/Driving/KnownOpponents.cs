@@ -43,6 +43,9 @@ public sealed class KnownOpponents<T>(Func<T, bool> fights) where T : class
             _known.Remove(opponent);
     }
 
+    /// <summary>True while the squad has <paramref name="opponent" /> in sight, as of when it last looked.</summary>
+    public bool Sees(T opponent) => _seen.Contains(opponent);
+
     /// <summary>Where <paramref name="opponent" /> was last seen; null for one the squad doesn't know of.</summary>
     public Vector2? At(T opponent) => _known.TryGetValue(opponent, out var last) && fights(opponent) ? last.At : null;
 

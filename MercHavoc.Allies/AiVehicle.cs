@@ -415,8 +415,11 @@ public sealed class AiVehicle : MonoBehaviour
     /// <summary>The opponent the vehicle closes on or fires at; null for none.</summary>
     internal Collider2D? EngageTarget => _target;
 
-    /// <summary>Where <see cref="EngageTarget" /> is, or was last seen when only a squad member's squad knows of it.</summary>
+    /// <summary>Where <see cref="EngageTarget" /> is, or was last seen when it <see cref="IsTargetOutOfSight" />.</summary>
     internal Vector2 TargetAt => _targetSeenAt ?? (Vector2)_target!.bounds.center;
+
+    /// <summary>True for a squad member's target that nobody in its squad has in sight.</summary>
+    internal bool IsTargetOutOfSight => _targetSeenAt != null;
 
     /// <summary>How often the leader, as a goal, has jumped by more than <see cref="GoalJump" /> while the vehicle followed it.</summary>
     internal int GoalMoves { get; private set; }
@@ -755,8 +758,8 @@ public sealed class AiVehicle : MonoBehaviour
             return;
         }
 
-        if (squad?.Known(position, radius, Mark) is var (opponent, at))
-            (_target, _targetSeenAt) = (opponent, at);
+        if (squad != null)
+            (_target, _targetSeenAt) = squad.Known(position, radius, Mark);
         // A vehicle that sees no one starts afresh on the next firing line.
         _line.Reset();
     }
@@ -1466,7 +1469,7 @@ public sealed class AiVehicle : MonoBehaviour
     {
         var status = Status;
         var leader = Leader == null ? "none" : $"{((Vector2)Leader.position - Position).magnitude:0.#} (at {Leader.position.x:0.#},{Leader.position.y:0.#})";
-        var target = _target == null ? "none" : $"{_target.name}{(_targetVisible ? " (visible)" : _targetSeenAt != null ? " (last seen)" : "")} at {(TargetAt - Position).magnitude:0.#}";
+        var target = _target == null ? "none" : $"{_target.name}{(_targetVisible ? " (visible)" : IsTargetOutOfSight ?" (last seen)" : "")} at {(TargetAt - Position).magnitude:0.#}";
         var weapons = string.Join(", ", _weapons.Select(w =>
             $"mount {w.Handler.WeaponId % WeaponIdOffset}{(w.IsActive ? "" : " (out)")}: {w.Shots} (reach {w.Stats.Reach:0.#}, damage {w.Stats.Damage:0.#}/s)"));
         return $"[{Index}] {name} ({Side} side): {State}{(Stance is { } stance ? $", {stance} ({Footing})" : "")}, active {gameObject.activeSelf}, pos {Position.x:0.#},{Position.y:0.#}, " +

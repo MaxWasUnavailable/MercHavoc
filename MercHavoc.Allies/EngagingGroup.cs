@@ -56,7 +56,7 @@ internal sealed class EngagingGroup
     /// <summary>Where the members stand.</summary>
     public SquadPositions Positions { get; } = new();
 
-    /// <summary>Where the opponent the members stand round is, or was last seen while none of them has it in sight; null while none engages.</summary>
+    /// <summary>Where the opponent the members stand round is, or was last seen while their squad doesn't have it in sight; null while none engages.</summary>
     public Vector2? Threat => _members.Count == 0 ? null : Mark != null ? Mark.At : _opponent == null ? null : _inSight ? (Vector2)_opponent.bounds.center : _opponentAt;
 
     /// <summary>The members' widest reach.</summary>
@@ -96,7 +96,7 @@ internal sealed class EngagingGroup
                 if (_inSight || member.EngageTarget != _opponent || !Takes(member))
                     continue;
                 _opponentAt = member.TargetAt;
-                _inSight = member.IsEngaged;
+                _inSight = !member.IsTargetOutOfSight;
             }
         }
 

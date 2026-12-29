@@ -1,0 +1,9 @@
+# Engage against foes in sight and foes nobody has seen: three Badgers beside the standing player against four that hold a
+# point and deal 0.15 of their damage. In sight on the open field of Crossing (42 ahead) and down one of its streets (45
+# ahead), then on Respite in the stances that change Engage; last 120 ahead on Crossing, off the player's screen, where the
+# squad is to stay with the player. Run it with -KeepScene, a few times over, and compare the "squad:" lines.
+M_Crossing | fight Badger 3 80 310 122 310 Badger 4 30 engage none 0.15 | 45
+M_Crossing | fight Badger 3 308 345 308 300 Badger 4 30 engage none 0.15 | 45
+M_Respite | fight Badger 3 260 301 302 301 Badger 4 30 engage defensive 0.15 | 45
+M_Respite | fight Badger 3 260 301 302 301 Badger 4 30 engage evasive 0.15 | 45
+M_Crossing | fight Badger 3 80 310 200 310 Badger 4 30 engage none 0.15 | 45

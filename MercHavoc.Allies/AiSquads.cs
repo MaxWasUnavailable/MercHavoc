@@ -168,13 +168,13 @@ internal sealed class AiSquad
 
     /// <summary>
     ///     The opponent the squad knows of (Common's <see cref="KnownOpponents{T}" />) that it last saw nearest to
-    ///     <paramref name="point" />, within <paramref name="radius" />, and where; the one of <paramref name="mark" /> before any
-    ///     other. Null for none.
+    ///     <paramref name="point" />, within <paramref name="radius" />, the one of <paramref name="mark" /> before any other, and
+    ///     where that was, null while the squad has it in sight. No opponent for none.
     /// </summary>
-    public (Collider2D Opponent, Vector2 At)? Known(Vector2 point, float radius, MarkedOpponent? mark)
+    public (Collider2D? Opponent, Vector2? SeenAt) Known(Vector2 point, float radius, MarkedOpponent? mark)
     {
         var opponent = _known.Nearest(AiSquads.Numeric(point), radius, mark == null ? null : mark.IsAt);
-        return opponent == null || _known.At(opponent) is not { } at ? null : (opponent, AiSquads.Unity(at));
+        return opponent == null || _known.Sees(opponent) || _known.At(opponent) is not { } at ? (opponent, null) : (opponent, AiSquads.Unity(at));
     }
 
     /// <summary>
