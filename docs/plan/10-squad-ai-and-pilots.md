@@ -245,7 +245,8 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 
 - **Finishing a target** (from level 2; `TargetKept`): it keeps to its target, and to the part of it that it fires on, while that is in sight within its detection radius. An opponent that has come within 20 and is less than half as far as the target is dealt with first. Its next target is the most worn of the opponents up to a quarter further off than the nearest.
 - **Best range** (from level 3; `BestRange`): the furthest distance, from 14 to 12 short of its detection radius, at which its weapons together deal 95% of the most they can, by their reach, their spread against a hull 2.5 to either side, and the falloff of hitscan rounds.
-- **Weak spot** (level 4): it aims at what brings the target down: an essential component of a HIVE unit's `CoreComponent`, or a vehicle's hull rather than an arm.- **What it leaves alone:** the target of a Focus Fire or Flank order and the places those give, every place of Follow, Hold, Take Position and Guard, and where the Defensive and Evasive stances stand (`Footing.Line`, `Footing.StandOff`). On Aggressive it goes no further off than without tactics. A place is only used when the vehicle reaches it, sees the target from it and keeps its room from its squad's vehicles, and never in or across the player's fire lane.
+- **Weak spot** (level 4): it aims at what brings the target down: an essential component of a HIVE unit's `CoreComponent`, or a vehicle's hull rather than an arm.
+- **What it leaves alone:** the target of a Focus Fire or Flank order and the places those give, every place of Follow, Hold, Take Position and Guard, and where the Defensive and Evasive stances stand (`Footing.Line`, `Footing.StandOff`). On Aggressive it goes no further off than without tactics. A place is only used when the vehicle reaches it, sees the target from it and keeps its room from its squad's vehicles, and never in or across the player's fire lane.
 
 `merc-tactics fight <variant>[,<variant>...] <foes> <count> <x> <y> <distance> <seconds> <passes> <level> ...` measures it, after `pathing bench clear`: a squad on Engage beside the player's unit, which doesn't fire, against foes that attack it, a variant or `hive:<unit group>`. The levels take turns.
 
@@ -259,7 +260,8 @@ A vehicle's weapons take its own aim for the pointer (`AiPointer`, no patch): a 
 | | 4 | 25.0 ±0.6 | 10.1 ±0.2 | 3.0 ±0 | 6675 ±0 | 881 ±13 | 1.7 ±0.2 | 0.1 ±0.1 | 43.0 |
 | 4 groups `Industrial_Defense_Auger`, 12 | 1 | 21.9 ±2.1 | 7.0 ±0.5 | 4 | 7161 ±151 | 345 ±67 | 0.3 ±0.1 | 7.0 ±1.0 | 39.2 |
 | | 2 | 20.7 ±1.3 | 6.0 ±0.3 | 4 | 7194 ±142 | 298 ±53 | 0.2 ±0.1 | 0.7 ±0.3 | 40.5 |
-| The same, 16 | 3 | 20.8 ±1.3 | 7.7 ±1.3 | 4 | 7259 ±148 | 343 ±47 | 0.1 ±0.1 | 0.2 ±0.1 | 41.8 || 3 groups `Haven_Defense_Warden`, 16 | 3 | 6.9 ±0.2 | 3.6 ±0.1 | 3 | 2332 ±74 | 94 ±12 | 0 | 0 | 47.7 |
+| The same, 16 | 3 | 20.8 ±1.3 | 7.7 ±1.3 | 4 | 7259 ±148 | 343 ±47 | 0.1 ±0.1 | 0.2 ±0.1 | 41.8 |
+| 3 groups `Haven_Defense_Warden`, 16 | 3 | 6.9 ±0.2 | 3.6 ±0.1 | 3 | 2332 ±74 | 94 ±12 | 0 | 0 | 47.7 |
 | | 4 | 6.1 ±0.1 | 3.4 ±0.1 | 3 | 2020 ±59 | 98 ±14 | 0 | 0 | 48.3 |
 
 - **Against tanks** levels 1 to 3 differ in kills: 1, 2 and 3 of 3. Level 4 fights as level 3 does.
