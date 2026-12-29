@@ -1469,7 +1469,7 @@ public sealed class AiVehicle : MonoBehaviour
     {
         var status = Status;
         var leader = Leader == null ? "none" : $"{((Vector2)Leader.position - Position).magnitude:0.#} (at {Leader.position.x:0.#},{Leader.position.y:0.#})";
-        var target = _target == null ? "none" : $"{_target.name}{(_targetVisible ? " (visible)" : IsTargetOutOfSight ?" (last seen)" : "")} at {(TargetAt - Position).magnitude:0.#}";
+        var target = _target == null ? "none" : $"{_target.name}{(_targetVisible ? " (visible)" : IsTargetOutOfSight ? " (last seen)" : "")} at {(TargetAt - Position).magnitude:0.#}";
         var weapons = string.Join(", ", _weapons.Select(w =>
             $"mount {w.Handler.WeaponId % WeaponIdOffset}{(w.IsActive ? "" : " (out)")}: {w.Shots} (reach {w.Stats.Reach:0.#}, damage {w.Stats.Damage:0.#}/s)"));
         return $"[{Index}] {name} ({Side} side): {State}{(Stance is { } stance ? $", {stance} ({Footing})" : "")}, active {gameObject.activeSelf}, pos {Position.x:0.#},{Position.y:0.#}, " +

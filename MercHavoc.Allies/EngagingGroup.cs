@@ -13,8 +13,8 @@ namespace MercHavoc.Allies;
 ///     (<see cref="SquadPositions" />) round the opponent nearest the leader that one of them has, facing the leader, where the
 ///     opponent, or the place it was last seen at, is in sight and out of the player's fire cone. They keep to one opponent among
 ///     several about as near (<see cref="FacedOpponent{T}" />), so that they don't change sides. The arc's radius is the members'
-///     mean engage distance, or the leader's distance from the opponent if that is nearer; members standing off keep the whole engage distance, out of the
-///     opponent's line of fire at the other vehicles of their side.
+///     mean engage distance, or the leader's distance from the opponent if that is nearer; members standing off keep the whole
+///     engage distance, out of the opponent's line of fire at the other vehicles of their side.
 ///     Members on one Focus Fire or Flank order (<see cref="MarkedOpponent" />) stand round its opponent instead, where it was last
 ///     seen. On Flank that is at their whole engage distance and across the line from it to the leader, on the side with places
 ///     for the most of them and of two alike the nearer. They keep to that side while it has a place for each.
@@ -56,8 +56,16 @@ internal sealed class EngagingGroup
     /// <summary>Where the members stand.</summary>
     public SquadPositions Positions { get; } = new();
 
-    /// <summary>Where the opponent the members stand round is, or was last seen while their squad doesn't have it in sight; null while none engages.</summary>
-    public Vector2? Threat => _members.Count == 0 ? null : Mark != null ? Mark.At : _opponent == null ? null : _inSight ? (Vector2)_opponent.bounds.center : _opponentAt;
+    /// <summary>
+    ///     Where the opponent the members stand round is, or was last seen while their squad doesn't have it in sight; null while
+    ///     none of them engages.
+    /// </summary>
+    public Vector2? Threat =>
+        _members.Count == 0 ? null
+        : Mark != null ? Mark.At
+        : _opponent == null ? null
+        : _inSight ? (Vector2)_opponent.bounds.center
+        : _opponentAt;
 
     /// <summary>The members' widest reach.</summary>
     public float Reach { get; private set; }

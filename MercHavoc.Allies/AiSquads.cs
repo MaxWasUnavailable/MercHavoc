@@ -174,7 +174,9 @@ internal sealed class AiSquad
     public (Collider2D? Opponent, Vector2? SeenAt) Known(Vector2 point, float radius, MarkedOpponent? mark)
     {
         var opponent = _known.Nearest(AiSquads.Numeric(point), radius, mark == null ? null : mark.IsAt);
-        return opponent == null || _known.Sees(opponent) || _known.At(opponent) is not { } at ? (opponent, null) : (opponent, AiSquads.Unity(at));
+        return opponent == null || _known.Sees(opponent) || _known.At(opponent) is not { } at
+            ? (opponent, null)
+            : (opponent, AiSquads.Unity(at));
     }
 
     /// <summary>
@@ -263,7 +265,8 @@ internal sealed class AiSquad
     }
 
     private static bool Fights(Collider2D opponent) =>
-        opponent != null && opponent.isActiveAndEnabled && opponent.gameObject.layer == UnitSide.Player.OpposingLayer() && !AiVehicles.IsUnnoticed(opponent.gameObject);
+        opponent != null && opponent.isActiveAndEnabled && opponent.gameObject.layer == UnitSide.Player.OpposingLayer() &&
+        !AiVehicles.IsUnnoticed(opponent.gameObject);
 
     // The opponent the formation faces, of those the members fire on (Common's FacedOpponent).
     private Collider2D? Faced()
@@ -338,8 +341,8 @@ internal sealed class AiSquad
 
     // Lays an arc for the engaging members of each footing, those on a Focus Fire or Flank order apart, each round an opponent
     // of its own (EngagingGroup.Threat) and clear of the arcs before it. The squad's threat is the nearest of those opponents,
-    // its arc's radius the widest, and its fire lane goes out past the furthest. A member without a place on the flank for a while
-    // (Common's Placeless) goes on as on Engage.
+    // its arc's radius the widest, and its fire lane goes out past the furthest. A member that attacks without a place on the
+    // flank for a while (Common's Placeless) goes on as on Engage.
     private void LayEngaging(float followDistance)
     {
         var leader = (Vector2)_leader.position;
@@ -375,16 +378,20 @@ internal sealed class AiSquad
         }
 
         foreach (var member in Active)
-            if (member.Mark is { IsFlanked: true } flank && Footings.Contains(member.Footing) && flank.Placeless.GivesUp(member.Index, Time.time, EngageSpot(member) != null))
+            if (member.GivenMark is { IsFlanked: true } flank &&
+                flank.Placeless.GivesUp(member.Index, Time.time, !Attacks(member) || EngageSpot(member) != null))
                 member.Command(AiOrder.Engage);
     }
+
+    // True for a member that is to have a place in the arc of its Focus Fire or Flank order.
+    private static bool Attacks(AiVehicle member) => member.Mark != null && Footings.Contains(member.Footing);
 
     // Keeps a group for the members of each footing on each Focus Fire or Flank order, after those of the members without one.
     private void GroupMarking()
     {
         _groups.RemoveAll(group => group.Mark != null && !Active.Any(group.Takes));
         foreach (var member in Active)
-            if (member.Mark != null && Footings.Contains(member.Footing) && !_groups.Any(group => group.Takes(member)))
+            if (Attacks(member) && !_groups.Any(group => group.Takes(member)))
                 _groups.Add(new EngagingGroup(member.Footing, member.Mark));
     }
 
