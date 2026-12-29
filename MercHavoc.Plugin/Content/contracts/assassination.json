@@ -228,7 +228,7 @@
       "difficulty": { "min": 4, "max": 8 }, "days": 3, "basePay": 5500,
       "briefing": [
         "Three of {employer.short}{employer:'s|'} trucks drove into {map} last week, and none came out the other side. {target} keeps a prototype in the yard there, and it takes trucks apart. Destroy it before the next ones are due.",
-        "A driver walked eleven miles back from {map} to say that something in the yard had pulled the truck to pieces. {employer.short} {employer:wants|want} the {target} prototype there destroyed."
+        "A driver walked eighteen kilometres back from {map} to say that something in the yard had pulled the truck to pieces. {employer.short} {employer:wants|want} the {target} prototype there destroyed."
       ]
     }
   ]
