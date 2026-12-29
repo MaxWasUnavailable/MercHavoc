@@ -12,7 +12,7 @@ public sealed class GoodSide
 
     // By how much of its structure an arm is better than the other, and the least the one in front has.
     private const double Better = 0.15;
-    private const double Least = 0.65;
+    private const double Least = 0.8;
 
     private int _turn;
 

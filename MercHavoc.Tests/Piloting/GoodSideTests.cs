@@ -8,7 +8,7 @@ public class GoodSideTests
     [TestCase(0.4, 1.0, 1)]
     [TestCase(1.0, 0.4, -1)]
     [TestCase(1.0, 0.9, 0)]
-    [TestCase(0.1, 0.45, 0)]
+    [TestCase(0.1, 0.75, 0)]
     [TestCase(0.0, 1.0, 0)]
     public void Turn_PutsTheBetterArmInFrontUnlessItIsWornOrTheOtherIsGone(double left, double right, int turn) =>
         new GoodSide().Turn(left, right).Should().Be(turn);
@@ -17,10 +17,10 @@ public class GoodSideTests
     public void Turn_ChangesOverOnceTheOtherArmIsClearlyBetter()
     {
         var side = new GoodSide();
-        side.Turn(0.8, 1.0).Should().Be(1);
+        side.Turn(0.83, 1.0).Should().Be(1);
 
-        side.Turn(0.8, 0.7).Should().Be(1);
-        side.Turn(0.8, 0.6).Should().Be(-1);
+        side.Turn(0.83, 0.81).Should().Be(1);
+        side.Turn(0.83, 0.6).Should().Be(-1);
     }
 
     [Test]
@@ -29,6 +29,6 @@ public class GoodSideTests
         var side = new GoodSide();
         side.Turn(0.4, 1.0).Should().Be(1);
 
-        side.Turn(0.4, 0.49).Should().Be(0);
+        side.Turn(0.4, 0.79).Should().Be(0);
     }
 }
