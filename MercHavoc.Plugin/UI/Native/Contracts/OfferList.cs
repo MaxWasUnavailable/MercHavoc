@@ -131,7 +131,8 @@ internal sealed class OfferList
         Notice = "";
         Arrange();
         ShowNews();
-        LayoutRebuilder.ForceRebuildLayoutImmediate(Root);
+        // Gives the rows their width; the list's root controls no layout, so rebuilding it would reach none of them.
+        Canvas.ForceUpdateCanvases();
         foreach (var row in _rows)
             row.Fit();
     }
