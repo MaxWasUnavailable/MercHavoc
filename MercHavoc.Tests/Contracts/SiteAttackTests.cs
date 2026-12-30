@@ -100,6 +100,18 @@ public class SiteAttackTests
     }
 
     [Test]
+    public void Pod_ComesDownOnAnotherSideThanTheAttackersBeforeIt()
+    {
+        var last = SiteDrop.OnRing(Site, 200, 0.9);
+
+        var turns = Enumerable.Range(0, 11).Select(i => SitePods.Turn([Site], last, i / 10f)).ToList();
+
+        turns.Should().OnlyContain(t => t > 0.149f && t < 0.651f);
+        turns.Distinct().Should().HaveCount(11);
+        SitePods.Turn([Site], null, 0.95f).Should().Be(0.95f);
+    }
+
+    [Test]
     public void Recipe_FieldsGunsAndPodsRoundTheSites()
     {
         var file = ForceRecipeFixtures.Parse(WithSiege("\"at\": \"aroundSites\", \"order\": \"shell\"", "\"at\": \"aroundSites\", \"entry\": \"pod\", \"order\": \"assault\""));

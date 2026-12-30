@@ -60,6 +60,16 @@ public class SpawnSitesTests
     }
 
     [Test]
+    public void Spread_LetsAssaultingSquadsEnterNearerThePlayer()
+    {
+        IReadOnlyList<SpawnSite> sides = [new(0, new Vector2(130, 0)), new(1, new Vector2(-400, 0))];
+        var load = new Dictionary<int, int> { [1] = 1 };
+
+        SpawnSites.Spread(sides, Player, load, _ => 0).Should().Be(1);
+        SpawnSites.Spread(sides, Player, load, _ => 0, playerDistance: SpawnSites.MinAssaultPlayerDistance).Should().Be(0);
+    }
+
+    [Test]
     public void Spread_KeepsClearOfTheGuardedSites()
     {
         IReadOnlyList<Vector2> guarded = [new(0, 450)];

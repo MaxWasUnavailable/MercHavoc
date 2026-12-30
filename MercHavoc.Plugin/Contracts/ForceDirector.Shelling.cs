@@ -24,7 +24,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///         (<see cref="ProtectTarget" />).
 ///     </para>
 ///     <para>
-///         A pod lands beyond the turrets (<see cref="SitePods" />), clear of the squad, the turrets, the batteries and the pods
+///         A pod lands beyond the turrets (<see cref="SitePods" />), at least a quarter of the circle round the sites from where
+///         the assaulting squad before it entered, clear of the squad, the turrets, the batteries and the pods
 ///         still landing, and joined to the sites; without such a spot, on a spawn point.
 ///     </para>
 /// </remarks>
@@ -84,17 +85,19 @@ internal sealed partial class ForceDirector
             }
         }
 
-        // Where a pod comes down round the sites, or null when no spot there is clear.
-        private Vector2? SpotAroundSites(PodStrike pods, float clearance)
+        // Where a pod comes down round the sites, on another side than the attackers that entered at last did, or null when no
+        // spot there is clear.
+        private Vector2? SpotAroundSites(PodStrike pods, float clearance, IReadOnlyList<Vector2> sites, Vector2? last)
         {
-            var sites = ProtectTarget.StandingSites().ToList();
             if (sites.Count == 0)
                 return null;
             var squad = AiVehicles.OnSide(UnitSide.Player).Where(v => !v.IsDestroyed).Select(v => v.Position).ToList();
             if (PlayerUnit.Position() is { } player)
                 squad.Add(player);
-            var spot = SitePods.Spot(sites.Select(ScenePlaces.ToVector).ToList(),
-                SiteTurretDrop.Positions().Concat(Batteries()).Select(ScenePlaces.ToVector).ToList(), squad.Select(ScenePlaces.ToVector).ToList(), Random.value,
+            var guarded = sites.Select(ScenePlaces.ToVector).ToList();
+            var spot = SitePods.Spot(guarded,
+                SiteTurretDrop.Positions().Concat(Batteries()).Select(ScenePlaces.ToVector).ToList(), squad.Select(ScenePlaces.ToVector).ToList(),
+                SitePods.Turn(guarded, last is { } entry ? ScenePlaces.ToVector(entry) : null, Random.value),
                 at => Refusal(ToUnity(at)));
             return spot is { } found ? ToUnity(found) : null;
 

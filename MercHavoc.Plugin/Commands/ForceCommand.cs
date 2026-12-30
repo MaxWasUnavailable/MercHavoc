@@ -11,6 +11,7 @@ using MercHavoc.Plugin.Contracts;
 using MercHavoc.Plugin.GameMode;
 using MercHavoc.Plugin.Scenarios;
 using Units.ComponentSystem;
+using UnityEngine;
 
 namespace MercHavoc.Plugin.Commands;
 
@@ -28,13 +29,13 @@ internal sealed class ForceCommand : ICommand
 
     public string Name => "force";
 
-    public string Usage => $"[status] | check | catalogue <faction> | contest | opening [watch] | spawn <squad> [count] [at] [order] [ground|pod] | kill [units] [tag] | escape | contact | {AttachUsage} | {ReinforceUsage} | detach <n>";
+    public string Usage => $"[status] | check | catalogue <faction> | contest | opening [watch] | ways [<x>,<y>...] | spawn <squad> [count] [at] [order] [ground|pod] | kill [units] [tag] | escape | contact | {AttachUsage} | {ReinforceUsage} | detach <n>";
 
     public string Description =>
         "Shows the running contract's force, checks the force content's and faction catalogues' unit groups against the loaded scene, lists a " +
         "faction's catalogue as boards are generated from it with each unit's threat, shows how " +
         "near the force's units are to each objective's place, measures how the next contract's fight opens (watch, before deploying) and " +
-        "reports the distances, sight lines and first shots, fields copies " +
+        "reports the distances, sight lines and first shots, tells by which ways assaulting squads come in to the protect sites, fields copies " +
         "of a squad through the force director, destroys the force's units (all, or a number, or those with a tag) through their essential " +
         "components or health, lets its convoy escape as if it reached its route's end, brings its columns into contact, gives a board contract a force or adds a " +
         "reinforcement to it (with a loaded outfit).";
@@ -61,6 +62,8 @@ internal sealed class ForceCommand : ICommand
                         return FightOpening.Report();
                     FightOpening.Watch();
                     return "Measuring the opening of the next contract's fight";
+                case "ways":
+                    return ForceDirector.Ways(args.Skip(1).Select(Place).ToList());
                 case "spawn":
                     return Spawn(args);
                 case "kill":
@@ -279,4 +282,13 @@ internal sealed class ForceCommand : ICommand
 
     private static int Number(string text) =>
         int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n >= 0 ? n : throw new CommandException($"'{text}' is not a count");
+
+    private static Vector2 Place(string text)
+    {
+        var parts = text.Split(',');
+        return parts.Length == 2 && float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x) &&
+               float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y)
+            ? new Vector2(x, y)
+            : throw new CommandException($"'{text}' is not a place; write it as x,y");
+    }
 }

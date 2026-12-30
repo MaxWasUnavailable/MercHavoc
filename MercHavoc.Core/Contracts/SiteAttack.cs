@@ -109,4 +109,18 @@ public static class SitePods
         Func<Vector2, string?> refuse) =>
         SiteFixtures.Spots(sites, 1, turn, Layout, fixtures, squad, PodLanding.MinPlayerDistance * 2, refuse).Spots
             .Select(s => (Vector2?)s).FirstOrDefault();
+
+    /// <summary>
+    ///     The direction from the centre of the <paramref name="sites" /> a pod comes down in, as a share (0 to 1) of the circle
+    ///     from the right, picked with <paramref name="random" /> (0 to 1): at least a quarter of the circle from
+    ///     <paramref name="last" />, where the attackers before it entered, or any without one.
+    /// </summary>
+    public static float Turn(IReadOnlyList<Vector2> sites, Vector2? last, float random)
+    {
+        if (last is not { } entry)
+            return random;
+        var from = entry - SiteDrop.Centre(sites);
+        var turn = Math.Atan2(from.Y, from.X) / (2 * Math.PI) + 0.25 + 0.5 * random;
+        return (float)(turn - Math.Floor(turn));
+    }
 }

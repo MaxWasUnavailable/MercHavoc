@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- On defences, pods land on another side than the attackers before them, and attackers no longer avoid the side you are on.
+
 ## [0.12.1] - 2026-12-30
 
 ### Changed

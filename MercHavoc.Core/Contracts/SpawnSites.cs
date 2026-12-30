@@ -25,6 +25,12 @@ public static class SpawnSites
     /// <summary>The game's minimum distance between a spawn point and the player's unit (<c>SectorSpawnPoint._minPlayerDistance</c>).</summary>
     public const float MinPlayerDistance = 175f;
 
+    /// <summary>
+    ///     The distance from the player's unit an assaulting group keeps where it enters over the sectors: out of its sight, but
+    ///     near enough that a unit defending one side doesn't keep attackers off the ways in behind it.
+    /// </summary>
+    public const float MinAssaultPlayerDistance = 110f;
+
     /// <summary>The minimum distance between a spawn point, or a place its group holds, and a guarded place.</summary>
     public const float MinSiteDistance = 175f;
 
@@ -37,12 +43,13 @@ public static class SpawnSites
 
     /// <summary>
     ///     The index of a site, picked with <paramref name="random" /> (a number from 0 below its argument), among those of
-    ///     the groups with the least <paramref name="load" /> (groups spawned so far per site group; none when missing).
+    ///     the groups with the least <paramref name="load" /> (groups spawned so far per site group; none when missing) that
+    ///     lie <paramref name="playerDistance" /> from the player's unit.
     /// </summary>
     public static int Spread(IReadOnlyList<SpawnSite> sites, Vector2 player, IReadOnlyDictionary<int, int> load, Func<int, int> random,
-        IReadOnlyCollection<Vector2>? guarded = null)
+        IReadOnlyCollection<Vector2>? guarded = null, float playerDistance = MinPlayerDistance)
     {
-        var away = Away(sites, player, guarded ?? []);
+        var away = Away(sites, player, guarded ?? [], playerDistance);
         if (away.Count == 0)
             return Farthest(sites, player);
 
@@ -54,9 +61,10 @@ public static class SpawnSites
 
     // The sites away from the player's unit that keep clear of the guarded places with their holds, else with their
     // positions, else the one of them farthest from the guarded places.
-    private static List<int> Away(IReadOnlyList<SpawnSite> sites, Vector2 player, IReadOnlyCollection<Vector2> guarded)
+    private static List<int> Away(IReadOnlyList<SpawnSite> sites, Vector2 player, IReadOnlyCollection<Vector2> guarded,
+        float playerDistance = MinPlayerDistance)
     {
-        var away = Enumerable.Range(0, sites.Count).Where(i => Vector2.Distance(sites[i].Position, player) >= MinPlayerDistance).ToList();
+        var away = Enumerable.Range(0, sites.Count).Where(i => Vector2.Distance(sites[i].Position, player) >= playerDistance).ToList();
         if (guarded.Count == 0 || away.Count == 0)
             return away;
 

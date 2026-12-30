@@ -24,6 +24,15 @@ internal sealed partial class ForceDirector
 
     private sealed partial class Field
     {
+        // Where the last assaulting copy entered, or its pod comes down.
+        private Vector2? _lastAssault;
+
+        private void NoteAssault(ForceCopy copy, Vector2 at)
+        {
+            if (copy.Spawn.Order == ForceOrder.Assault)
+                _lastAssault = at;
+        }
+
         private void Assault()
         {
             var copies = Roster.Alive.Where(c => c.Spawn.Order == ForceOrder.Assault).ToList();
