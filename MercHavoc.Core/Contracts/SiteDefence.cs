@@ -8,9 +8,10 @@ namespace MercHavoc.Core.Contracts;
 /// <summary>
 ///     The layout of a kind of site fixture: <see cref="Rings" /> rings round the sites, the first <see cref="First" />
 ///     beyond the site farthest from their centre and then <see cref="Step" /> apart, each with <see cref="Directions" />
-///     spots, and the least distance <see cref="Spacing" /> between two fixtures and between a fixture and a site.
+///     spots, and the least distance <see cref="Spacing" /> between two fixtures and between a fixture and a site. A fixture
+///     takes the innermost ring with a spot, or with <see cref="KeepsDirection" /> the spot nearest its direction on any ring.
 /// </summary>
-public sealed record FixtureRings(float First, float Step, int Rings, int Directions, float Spacing);
+public sealed record FixtureRings(float First, float Step, int Rings, int Directions, float Spacing, bool KeepsDirection = false);
 
 /// <summary>
 ///     The spots <see cref="SiteFixtures.Spots" /> found, and for the fixtures that found none, how many of the ring spots
@@ -63,7 +64,7 @@ public static class SiteFixtures
     /// <summary>
     ///     Up to <paramref name="count" /> fixture spots on <paramref name="rings" /> around <paramref name="sites" />, spread
     ///     round them starting <paramref name="turn" /> (0 to 1) of the circle from the right: each fixture takes the spot
-    ///     nearest its direction on the innermost ring that is the rings' spacing from the sites, the spots already
+    ///     nearest its direction on the innermost ring (on any with <see cref="FixtureRings.KeepsDirection" />) that is the rings' spacing from the sites, the spots already
     ///     <paramref name="taken" /> and the other fixtures, <paramref name="avoidRadius" /> from every place to
     ///     <paramref name="avoid" /> (or, where no spot is, <see cref="NearerAvoidShare" /> of it), and whose ground
     ///     <paramref name="refuse" /> gives no reason against. Fewer when the rings run out of such spots, with the reasons
@@ -103,8 +104,9 @@ public static class SiteFixtures
         {
             var direction = (turn + (double)fixture / count) * rings.Directions;
             var offsets = Enumerable.Range(0, rings.Directions).Select(step => (step + 1) / 2 * (step % 2 == 0 ? 1 : -1));
-            var candidates = Enumerable.Range(0, rings.Rings).SelectMany(ring => offsets.Select(offset =>
-                SiteDrop.OnRing(centre, reach + rings.First + ring * rings.Step, (direction + offset) / rings.Directions))).ToList();
+            var places = Enumerable.Range(0, rings.Rings).SelectMany(ring => offsets.Select((offset, turned) => (ring, offset, turned)));
+            var candidates = (rings.KeepsDirection ? places.OrderBy(p => p.turned) : places).Select(p =>
+                SiteDrop.OnRing(centre, reach + rings.First + p.ring * rings.Step, (direction + p.offset) / rings.Directions)).ToList();
             var reasons = new List<string>();
             if ((First(candidates, avoidRadius, reasons) ?? First(candidates, avoidRadius * NearerAvoidShare, reasons)) is { } found)
             {

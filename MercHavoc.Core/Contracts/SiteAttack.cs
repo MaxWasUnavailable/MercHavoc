@@ -98,7 +98,7 @@ public sealed class GunFire(double entered)
 public static class SitePods
 {
     /// <summary>Three rings 12 units apart from 58 beyond the sites, outside the turrets', 24 spots each; pods 20 from the sites and fixtures.</summary>
-    public static readonly FixtureRings Layout = new(58f, 12f, 3, 24, 20f);
+    public static readonly FixtureRings Layout = new(58f, 12f, 3, 24, 20f, KeepsDirection: true);
 
     /// <summary>
     ///     The spot on the <see cref="Layout" /> nearest <paramref name="turn" /> (0 to 1) of the circle from the right, clear

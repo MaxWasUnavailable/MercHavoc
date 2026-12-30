@@ -112,6 +112,14 @@ public class SiteAttackTests
     }
 
     [Test]
+    public void Pod_LandsFartherOutRatherThanOnAnotherSide()
+    {
+        var spot = SitePods.Spot([Site], [], [], 0, at => Vector2.Distance(at, Site) < 60 && at.X > Site.X ? "blocked" : null)!.Value;
+
+        Vector2.Distance(spot, SiteDrop.OnRing(Site, 70, 0)).Should().BeLessThan(0.1f);
+    }
+
+    [Test]
     public void Recipe_FieldsGunsAndPodsRoundTheSites()
     {
         var file = ForceRecipeFixtures.Parse(WithSiege("\"at\": \"aroundSites\", \"order\": \"shell\"", "\"at\": \"aroundSites\", \"entry\": \"pod\", \"order\": \"assault\""));
