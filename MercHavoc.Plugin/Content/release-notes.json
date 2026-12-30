@@ -4,6 +4,17 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.12.1",
+      "date": "unreleased",
+      "highlights": [
+        "Units no longer get stuck beside the crates you protect.",
+        "Squadmates answer orders under their pilot's callsign.",
+        "Mission notices stay out of the way while the order wheel is open.",
+        "Unit cards list reload speed, radar range and the like under Properties."
+      ],
+      "general": []
+    },
+    {
       "version": "0.12.0",
       "date": "2026-12-29",
       "highlights": [
