@@ -650,7 +650,7 @@ internal sealed partial class ForceDirector : MonoBehaviour
 
             Site? Spread(IReadOnlyList<Site> sites) =>
                 sites.Count == 0 ? null : sites[SpawnSites.Spread(Positions(sites, holding), playerPosition, _load, n => Random.Range(0, n), guarded,
-                    order == ForceOrder.Assault && ProtectTarget.ShelledSites().Any() ?SpawnSites.MinAssaultPlayerDistance : SpawnSites.MinPlayerDistance)];
+                    order == ForceOrder.Assault && ProtectTarget.ShelledSites().Any() ? SpawnSites.MinAssaultPlayerDistance : SpawnSites.MinPlayerDistance)];
 
             var all = sectorSites.Concat(waveSites).ToList();
             switch (at.Kind)
