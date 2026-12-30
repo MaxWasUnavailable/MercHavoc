@@ -13,7 +13,7 @@ namespace MercHavoc.Plugin.UI;
 ///     contract line and clear of the game's warning banners (<see cref="WarningBanners" />), on its dark panel, in the
 ///     menus' accent colour, each for a few seconds or held until it is withdrawn (<see cref="HudNoticeLines" />). They
 ///     show only while a contract's mission is played (<see cref="ContractRun.Playing" />) and are dropped once it is left
-///     and as the next contract's mission is launched.
+///     and as the next contract's mission is launched. They don't show while the order wheel is open, which they would cover.
 /// </summary>
 internal sealed class HudNotices : MonoBehaviour
 {
@@ -66,7 +66,7 @@ internal sealed class HudNotices : MonoBehaviour
     private void OnGUI()
     {
         var lines = Lines.Lines;
-        if (lines.Count == 0 || !ContractRun.Playing || ModalScreen.AnyOpen || HudCover.Active || Event.current.type != EventType.Repaint)
+        if (lines.Count == 0 || !ContractRun.Playing || ModalScreen.AnyOpen || HudCover.Active || OrderWheel.IsOpen || Event.current.type != EventType.Repaint)
             return;
 
         var (style, screenWidth) = MenuStyle.Begin();

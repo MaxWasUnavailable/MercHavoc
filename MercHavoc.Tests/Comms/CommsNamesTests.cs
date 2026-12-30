@@ -1,6 +1,8 @@
 using FluentAssertions;
 using MercHavoc.Core.Comms;
 using MercHavoc.Core.Debriefs;
+using MercHavoc.Core.Outfits;
+using MercHavoc.Core.Pilots;
 using MercHavoc.Core.Scenarios;
 using MercHavoc.Core.Units;
 using MercHavoc.Core.Variants;
@@ -43,6 +45,15 @@ public class CommsNamesTests
         var unit = Unit(Nicknamed.Name, Nicknamed.Id);
         unit.Rename("Rust Bucket");
         CommsNames.Unit(unit, Book).Should().Be("Rust Bucket");
+    }
+
+    [Test]
+    public void Speaker_IsThePilotsCallsignOrTheUnitForTheBaseCrew()
+    {
+        var unit = Unit("Old Faithful", Nicknamed.Id);
+        var pilot = new Pilot(1, new PilotProfile("Ines", "Okafor", 5, "gets-out", PilotSkills.Lowest), CalendarDate.First, "Dusty");
+        CommsNames.Speaker(unit, pilot, Book).Should().Be("Dusty");
+        CommsNames.Speaker(unit, null, Book).Should().Be("Old Faithful");
     }
 
     [Test]

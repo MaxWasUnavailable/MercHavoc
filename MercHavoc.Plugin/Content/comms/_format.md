@@ -96,7 +96,7 @@ urgency 0. Give what can't wait an urgency of 3, what is soon out of date 2, and
   is also after an abbreviation: "Sgt. {employer.short}" becomes "Sgt. The Militia"
 - `{unit}` the main unit, `{outfit}` the outfit. A unit is said by its variant's nickname, else its short designation ("Doorknocker",
   "Badger R-3"); a name the player gave it and the names of other units are said as they are.
-- Only under some events: `{objective}` objective-done, objective-failed; `{squadmate}` squadmate-lost (named as `{unit}`), also the one who answers under `order-` and `stance-`; `{escorted}` escorted-lost, escorted-home ("Mule R-1 #2"); `{section}`
+- Only under some events: `{objective}` objective-done, objective-failed; `{squadmate}` squadmate-lost (named as `{unit}`), also the one who answers under `order-` and `stance-` (the pilot's callsign, or the unit for the base crew); `{escorted}` escorted-lost, escorted-home ("Mule R-1 #2"); `{section}`
   section-lost ("left arm", capitalised as the short names are); `{kill}` first-kill (an enemy vehicle of a variant is named as a unit is)
 - `{target:is|are}`: singular or plural, by the name. Works for employer and target.
 - A line with a placeholder that has no value (`{bonus}` without bonus objectives) stays out of the draw.

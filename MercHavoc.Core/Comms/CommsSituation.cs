@@ -40,7 +40,7 @@ public sealed record CommsSituation(Contract Contract, ContractContent Contracts
     /// <summary>The label of the event's objective.</summary>
     public string? Objective { get; init; }
 
-    /// <summary>The name of the squadmate lost.</summary>
+    /// <summary>The unit name of the squadmate lost, or what the squadmate who answers an order speaks as (<see cref="CommsNames.Speaker" />).</summary>
     public string? Squadmate { get; init; }
 
     /// <summary>The name of the escorted unit lost or home.</summary>

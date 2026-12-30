@@ -217,7 +217,8 @@ internal sealed class MissionComms : MonoBehaviour
     {
         if (ActiveOutfit.Company is not { } company)
             return;
-        var name = CommsNames.Unit(company.Unit(by[UnityEngine.Random.Range(0, by.Count)].UnitId), UnitVariants.Parsed);
+        var unitId = by[UnityEngine.Random.Range(0, by.Count)].UnitId;
+        var name = CommsNames.Speaker(company.Unit(unitId), SquadDeployment.CrewOf(unitId)?.Pilot, UnitVariants.Parsed);
         Note(CommsEvent.AnswerTo(given), s => s with { Squadmate = name });
     }
 
