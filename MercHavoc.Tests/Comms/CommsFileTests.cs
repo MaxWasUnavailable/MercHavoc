@@ -2,6 +2,7 @@ using System.Linq;
 using FluentAssertions;
 using MercHavoc.Core.Comms;
 using MercHavoc.Core.Units;
+using MercHavoc.Tests.Contracts;
 using MercHavoc.Tests.Reputations;
 
 namespace MercHavoc.Tests.Comms;
@@ -173,5 +174,27 @@ public class CommsFileTests
 
         file.Errors.Should().BeEmpty();
         file.Content!.Lines.Should().NotBeEmpty();
+    }
+
+    [Test]
+    public void ShippedFiles_GiveEveryContractAChoiceOfLines()
+    {
+        var contracts = ContractFixtures.Shipped().Content!;
+        var content = CommsFixtures.Shipped(contracts).Content!;
+
+        foreach (var template in contracts.Templates)
+            foreach (var employer in template.Employers)
+            {
+                var contract = CommsFixtures.Contract with { TemplateId = template.Id, Type = template.Type, EmployerId = employer };
+                var situation = new CommsSituation(contract, contracts) { Unit = "Creaker", Outfit = "Dust Dogs" };
+                var because = $"of {template.Id} for {employer}";
+
+                var openers = content.Candidates(CommsEvent.Deployed, situation);
+                openers.Count(l => l.Line.When.ToString().Contains("type:")).Should().BeGreaterThanOrEqualTo(2, because);
+                openers.Count(l => l.Line.Messages[0].Speaker == CommsSettings.Client).Should().BeGreaterThanOrEqualTo(2, because);
+                content.Candidates(CommsEvent.Completed, situation).Count(l => l.Line.Messages[0].Speaker == CommsSettings.Client).Should().BePositive(because);
+                foreach (var @event in new[] { CommsEvent.Completed, CommsEvent.Failed, CommsEvent.TimeShort, CommsEvent.SiteLost, CommsEvent.ObjectiveDone })
+                    content.Candidates(@event, situation).Should().HaveCountGreaterThanOrEqualTo(2, because);
+            }
     }
 }

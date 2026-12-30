@@ -26,6 +26,8 @@ Every `*.md` file in this folder is read, in any layout; a file starting with `_
 - All lines that match are in the draw. Each key makes a line count once more, so specific lines come up more often.
 - A line is said at most once a mission, and lines not said yet come first. There is no limit on lines a mission.
 - At most 110 characters a message, 50 under `# failed` (the end screen follows), 40 under the `order-` and `stance-` events. No accents or curly quotes, no `<`.
+- A line is true of every contract that can show it: `type` limits one that only suits some of them. Each type has openers of
+  its own, and each employer has two or more for every type it offers.
 - The tone is that of the briefings ("Writing them" in `../contracts/_format.md`), the rule on "they" and "them" included. A line
   is said aloud in the middle of a fight, about what is happening right then. No joke is told twice in the folder.
 - The box types 20 characters a second and stops half a second at every `.` `,` `!` `:`. An ellipsis costs a second and a half.
