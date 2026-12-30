@@ -15,10 +15,11 @@ namespace MercHavoc.Core.Contracts;
 public readonly record struct SpawnSite(int Group, Vector2 Position, IReadOnlyList<Vector2>? Holds = null);
 
 /// <summary>
-///     Picking where a force's group spawns. Sites within <see cref="MinPlayerDistance" /> of the player's unit are used
-///     only when no other is left, and then the one farthest from it. Sites within <see cref="MinSiteDistance" /> of a
-///     guarded place (a protect objective's standing site), or whose holds are, are used only when no site away from the
-///     player's unit keeps clear: the holds are let go first, then the one farthest from the guarded places is used.
+///     Picking where a force's group spawns. Sites within <see cref="MinPlayerDistance" /> of the player's unit
+///     (<see cref="MinAssaultPlayerDistance" /> for a group assaulting a defence) are used only when no other is left, and
+///     then the one farthest from it. Sites within <see cref="MinSiteDistance" /> of a guarded place (a protect objective's
+///     standing site), or whose holds are, are used only when no site away from the player's unit keeps clear: the holds are
+///     let go first, then the one farthest from the guarded places is used.
 /// </summary>
 public static class SpawnSites
 {
@@ -26,10 +27,11 @@ public static class SpawnSites
     public const float MinPlayerDistance = 175f;
 
     /// <summary>
-    ///     The distance from the player's unit an assaulting group keeps where it enters over the sectors: out of its sight, but
-    ///     near enough that a unit defending one side doesn't keep attackers off the ways in behind it.
+    ///     The distance from the player's unit an assaulting group keeps where it enters over the sectors at a defence: beyond
+    ///     the corners of a 16:9 screen (133 units at the widest zoom, with the pointer in the corner), but near enough that a
+    ///     unit defending one side doesn't keep attackers off the ways in behind it.
     /// </summary>
-    public const float MinAssaultPlayerDistance = 110f;
+    public const float MinAssaultPlayerDistance = 135f;
 
     /// <summary>The minimum distance between a spawn point, or a place its group holds, and a guarded place.</summary>
     public const float MinSiteDistance = 175f;

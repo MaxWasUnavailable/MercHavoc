@@ -64,8 +64,8 @@ public static class SiteFixtures
     /// <summary>
     ///     Up to <paramref name="count" /> fixture spots on <paramref name="rings" /> around <paramref name="sites" />, spread
     ///     round them starting <paramref name="turn" /> (0 to 1) of the circle from the right: each fixture takes the spot
-    ///     nearest its direction on the innermost ring (on any with <see cref="FixtureRings.KeepsDirection" />) that is the rings' spacing from the sites, the spots already
-    ///     <paramref name="taken" /> and the other fixtures, <paramref name="avoidRadius" /> from every place to
+    ///     nearest its direction on the innermost ring (on any with <see cref="FixtureRings.KeepsDirection" />) that is the
+    ///     rings' spacing from the sites, the spots already <paramref name="taken" /> and the other fixtures, <paramref name="avoidRadius" /> from every place to
     ///     <paramref name="avoid" /> (or, where no spot is, <see cref="NearerAvoidShare" /> of it), and whose ground
     ///     <paramref name="refuse" /> gives no reason against. Fewer when the rings run out of such spots, with the reasons
     ///     their spots were refused.

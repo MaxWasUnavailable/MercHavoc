@@ -24,8 +24,8 @@ namespace MercHavoc.Plugin.Contracts;
 ///         (<see cref="ProtectTarget" />).
 ///     </para>
 ///     <para>
-///         A pod lands beyond the turrets (<see cref="SitePods" />), at least a quarter of the circle round the sites from where
-///         the assaulting squad before it entered, clear of the squad, the turrets, the batteries and the pods
+///         A pod lands beyond the turrets (<see cref="SitePods" />), nearest a direction at least a quarter of the circle round the
+///         sites from where the assaulting squad before it entered, clear of the squad, the turrets, the batteries and the pods
 ///         still landing, and joined to the sites; without such a spot, on a spawn point.
 ///     </para>
 /// </remarks>

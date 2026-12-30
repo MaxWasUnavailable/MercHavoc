@@ -62,7 +62,7 @@ public class SpawnSitesTests
     [Test]
     public void Spread_LetsAssaultingSquadsEnterNearerThePlayer()
     {
-        IReadOnlyList<SpawnSite> sides = [new(0, new Vector2(130, 0)), new(1, new Vector2(-400, 0))];
+        IReadOnlyList<SpawnSite> sides = [new(0, new Vector2(140, 0)), new(1, new Vector2(-400, 0))];
         var load = new Dictionary<int, int> { [1] = 1 };
 
         SpawnSites.Spread(sides, Player, load, _ => 0).Should().Be(1);
