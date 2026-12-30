@@ -5,7 +5,7 @@
   "releases": [
     {
       "version": "0.12.1",
-      "date": "unreleased",
+      "date": "2026-12-30",
       "highlights": [
         "Units no longer get stuck beside the crates you protect.",
         "Squadmates answer orders under their pilot's callsign.",

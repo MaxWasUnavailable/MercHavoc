@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-30
+
 ### Changed
 - Squadmates answer orders under their pilot's callsign.
 - Unit cards list reload speed, radar range and the like under Properties.
@@ -574,7 +576,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
 - Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
-[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.9.0...v0.10.0
