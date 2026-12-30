@@ -23,13 +23,13 @@ namespace MercHavoc.Plugin.UI.Native;
 
 /// <summary>
 ///     The rows of an item, a chassis, a chassis piece, a build or a unit, on its <see cref="HoverCard" /> and in the detail
-///     columns alike, in one order: what it is, Properties, an item's own parts (Damage), Special, Loadout, Traits. A part
+///     columns alike, in one order: what it is, Properties, an item's own parts (Damage) and Special, Loadout, Traits. A part
 ///     without rows is left out. What moves shows its numbers as fitted (<see cref="UnitStats" />). A detail column, which the
 ///     pointer can reach, also names a unit's variant and locked items and explains its traits under the pointer.
 /// </summary>
 internal static class StatCards
 {
-    // A chassis's special stats, in the game's order.
+    // A chassis's special stats, in the game's order; one that is 0 isn't shown.
     private static readonly (ModifierType Type, Func<ItemInformationPanel, ItemPropertyCardHandler> Row, Func<float, string> Text)[] Specials =
     [
         (ModifierType.IntegratedAPS, panel => panel.VehicleProperties._specialIntegratedAPSProperty, Plain),
@@ -173,11 +173,7 @@ internal static class StatCards
     private static void Fitted(Transform table, VehicleItemData chassis, VehicleItemData vehicle, UnitLoadout loadout, IReadOnlyList<Trait> traits, GameItems items)
     {
         if (UnitStats.Of(chassis, vehicle, loadout, traits, items) is { } stats)
-        {
             StatTable.Part(table, "Properties", Numbers(stats).ToList());
-            StatTable.Part(table, "Special", Specials.Where(special => stats.Modifier(special.Type) != 0f)
-                .Select(special => GameStatPanel.Stat(special.Row, special.Text(stats.Modifier(special.Type)))).ToList());
-        }
 
         StatTable.Part(table, "Loadout", Loadout(vehicle, loadout, items).ToList());
         Traits(table, traits);
@@ -192,6 +188,9 @@ internal static class StatCards
             yield return GameStatPanel.Stat(panel => panel.VehicleProperties._shieldProperty, stats.Shield.ToString("0.#", CultureInfo.InvariantCulture));
         yield return GameStatPanel.Stat(panel => panel.VehicleProperties._speedProperty, MercText.Speed(stats.Speed));
         yield return GameStatPanel.Stat(panel => panel.VehicleProperties._weightProperty, stats.Weight.ToString("0.##", CultureInfo.InvariantCulture));
+        foreach (var (type, row, text) in Specials)
+            if (stats.Modifier(type) != 0f)
+                yield return GameStatPanel.Stat(row, text(stats.Modifier(type)));
     }
 
     // The items counted by name, or how many mounts and slots there are for them.

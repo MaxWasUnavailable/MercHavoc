@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Squadmates answer orders under their pilot's callsign.
+- Unit cards list reload speed, radar range and the like under Properties.
 
 ### Fixed
 - Mission notices no longer cover the order wheel.
