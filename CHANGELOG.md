@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Radio lines fit the kind of contract, and there are about twice as many.
+
 ### Fixed
 - On defences, pods land on another side than the attackers before them, and attackers no longer avoid the side you are on.
 
@@ -15,7 +18,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Squadmates answer orders under their pilot's callsign.
 - Unit cards list reload speed, radar range and the like under Properties.
-- Radio lines fit the kind of contract, and there are about twice as many.
 
 ### Fixed
 - Mission notices no longer cover the order wheel.
