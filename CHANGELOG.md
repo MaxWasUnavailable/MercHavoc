@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Mission notices no longer cover the order wheel.
+- Units no longer get stuck beside the crates a defence protects: only the crate itself is in the way, and squadmates, allies and enemies drive round it.
 
 ## [0.12.0] - 2026-12-29
 

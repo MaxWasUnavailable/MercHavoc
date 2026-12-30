@@ -92,7 +92,7 @@ internal sealed class OrderSpot
         _away = Away();
         Enemy = Nearest(at, slack, enemies);
         Ward = Nearest(at, slack, Wards());
-        Ground = GroundSpots.Walkable(at);
+        Ground = Ward != null || GroundSpots.Walkable(at);
     }
 
     /// <summary>Where it is.</summary>
@@ -104,7 +104,7 @@ internal sealed class OrderSpot
     /// <summary>The escorted unit on its way or the standing site at the spot, or null.</summary>
     public OrderTarget? Ward { get; }
 
-    /// <summary>True if a unit can stand there.</summary>
+    /// <summary>True if a unit can stand there, or beside the <see cref="Ward" /> there.</summary>
     public bool Ground { get; }
 
     /// <summary>Every escorted unit on its way, the game mode's and the map's own, and every standing site to protect.</summary>

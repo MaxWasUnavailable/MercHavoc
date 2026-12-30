@@ -288,7 +288,7 @@ In a contested sector the outfit helps one side's own troops against the other. 
 
 **The defence** (Compound Garrison, difficulty 2 to 8, recipe `front-defence`): two of three stacks of shells inside the gate have to last 240 seconds. The squad lands beside them and the allies stand at the gate, about 25 from the nearest, where the ways from three sides meet. There are no turrets. Squads come from the wave area and, after 75 and 130 seconds, from the sectors.
 
-The stacks stand clear of the yard's fuel tanks (`O_Industrial_Storage_Fuel_Medium`), as made and turned. A tank has 100 health, takes damage from both sides' shots and explodes for 150 within 10 to layers 0, 6 and 9, which sets off the tanks beside it *[game]*. A built site is hit on a box of 12 by 12 (the whole sprite of its crate), so a tank reaches one whose centre is up to about 18 away. Six tanks beside a stack took 734 of its 900 health within a second.
+The stacks stand clear of the yard's fuel tanks (`O_Industrial_Storage_Fuel_Medium`), as made and turned. A tank has 100 health, takes damage from both sides' shots and explodes for 150 within 10 to layers 0, 6 and 9, which sets off the tanks beside it *[game]*. A built site is hit on the box of its crate, 3 by 6, so a tank reaches one whose centre is up to about 13 away. Six tanks beside a stack took 734 of its 900 health within a second.
 
 A bonus objective is to keep at least half of the allies. Their loss fails nothing else.
 
