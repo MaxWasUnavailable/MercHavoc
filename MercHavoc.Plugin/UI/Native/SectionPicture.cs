@@ -47,8 +47,9 @@ internal sealed class UnitDamage(string chassis, double hull, IReadOnlyList<Sect
 ///     healthy, through yellow, amber and orange to red, grey when destroyed; see <see cref="DamageShades" />). The
 ///     small form uses the tile icon (unit tiles, debrief rows); the large form the vehicle builder's drawing, with an
 ///     X over each destroyed section and the hull's and each section's condition and lost weapons listed beside it. A
-///     chassis without a mask that fits its picture shows the schematic doll of the mission HUD instead
-///     (<see cref="DollLayout" />, <see cref="SectionColors" />). An undamaged unit shows the picture as the game draws it.
+///     chassis without a mask, such as a vehicle mod's, takes the hull's colour all over; one whose picture can't be
+///     tinted shows the schematic doll of the mission HUD instead (<see cref="DollLayout" />,
+///     <see cref="SectionColors" />). An undamaged unit shows the picture as the game draws it.
 /// </summary>
 internal static class SectionPicture
 {

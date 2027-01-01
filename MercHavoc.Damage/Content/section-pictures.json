@@ -1,6 +1,7 @@
 // Section masks of the chassis pictures, per chassis (the "guid" of dump-vehicles): the tile icon ("tile",
 // ItemData.Preview32) and the vehicle builder's drawing ("drawing", ItemData.PreviewOutline). "size" is the picture's
-// width and height in pixels; a picture of another size shows the schematic doll instead. Each section lists the
+// width and height in pixels; a picture of another size shows the schematic doll instead, and the picture of a chassis
+// that isn't listed takes the hull's colour all over. Each section lists the
 // rectangles it covers as [left, top, right, bottom] fractions of the picture from its top left; the pictures face
 // right, so a walker's left arm is at the top. Whatever no section covers is the hull. Section names are those of
 // sections.json, or for an unmapped chassis those arm discovery gives; areas of different sections don't overlap.

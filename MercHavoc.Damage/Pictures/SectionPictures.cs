@@ -38,16 +38,12 @@ public static class SectionPictures
         ?? [];
 
     /// <summary>
-    ///     The mask of <paramref name="chassis" />'s <paramref name="kind" /> picture if it fits <paramref name="picture" />,
-    ///     else null: the chassis has no mask, or its picture changed size since the mask was drawn.
+    ///     The mask <paramref name="picture" /> (<paramref name="chassis" />'s <paramref name="kind" /> picture) is tinted by,
+    ///     all hull for a chassis without one (<see cref="SectionPictureMap.MaskFor" />); null without a picture, or if the
+    ///     picture changed size since the chassis's mask was drawn.
     /// </summary>
-    public static PictureMask? MaskFor(string chassis, PictureKind kind, Sprite? picture)
-    {
-        if (picture == null)
-            return null;
-        var mask = Map.For(chassis, kind);
-        return mask != null && mask.Fits((int)picture.rect.width, (int)picture.rect.height) ? mask : null;
-    }
+    public static PictureMask? MaskFor(string chassis, PictureKind kind, Sprite? picture) =>
+        picture == null ? null : Map.MaskFor(chassis, kind, (int)picture.rect.width, (int)picture.rect.height);
 
     /// <summary>
     ///     <paramref name="picture" /> (<paramref name="chassis" />'s <paramref name="kind" /> picture) with each section's
@@ -91,11 +87,8 @@ public static class SectionPictures
         mask = null;
         if (picture == null)
             return "the chassis has no picture";
-        var entry = Map.For(chassis, kind);
-        if (entry == null)
-            return "no mask";
-        if (!entry.Fits((int)picture.rect.width, (int)picture.rect.height))
-            return $"the mask is for {entry.Width}x{entry.Height}, the picture is {picture.rect.width}x{picture.rect.height}";
+        if (MaskFor(chassis, kind, picture) is not { } entry)
+            return $"the mask is for another size than the picture's {picture.rect.width}x{picture.rect.height}";
         pixels = PixelsOf(picture);
         if (pixels == null)
             return "the picture can't be read back";
@@ -130,6 +123,6 @@ public static class SectionPictures
         foreach (var error in file.Errors)
             logger.Error($"{FileName}: {error}");
         Map = file.Map;
-        logger.Info($"Loaded section pictures for {Map.Chassis.Count()} chassis; other chassis show the schematic doll");
+        logger.Info($"Loaded section pictures for {Map.Chassis.Count()} chassis; other chassis show the hull's condition alone");
     }
 }

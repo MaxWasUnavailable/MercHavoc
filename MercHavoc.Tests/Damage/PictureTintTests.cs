@@ -36,6 +36,27 @@ public class PictureTintTests
     }
 
     [Test]
+    public void Tint_ShowsAChassisWithoutMasksInTheHullsShadeAlone()
+    {
+        var mask = SectionPictureMap.Empty.MaskFor("mod:Unknown", PictureKind.Drawing, 4, 4)!;
+
+        var tinted = PictureTint.Tint(Picture(230, 230, 230, 255), mask, Shades, true);
+
+        Pixel(tinted, 1, 0).Should().Be(Rgb(DamageShades.Color(DamageShade.Damaged)), "no mask tells where the arm is");
+        Pixel(tinted, 1, 3).Should().Be(Rgb(DamageShades.Color(DamageShade.Damaged)));
+    }
+
+    [Test]
+    public void MaskFor_GivesNoneForAPictureOfAnotherSizeThanTheChassissMask()
+    {
+        var map = new SectionPictureMap(new Dictionary<string, IReadOnlyDictionary<PictureKind, PictureMask>>
+            { ["badger"] = new Dictionary<PictureKind, PictureMask> { [PictureKind.Drawing] = Mask } });
+
+        map.MaskFor("badger", PictureKind.Drawing, 4, 4).Should().BeSameAs(Mask);
+        map.MaskFor("badger", PictureKind.Drawing, 8, 8).Should().BeNull();
+    }
+
+    [Test]
     public void Tint_LeavesDarkAndTransparentPixelsAlone()
     {
         PictureTint.Tint(Picture(20, 20, 20, 255), Mask, Shades, false).Should().Equal(Picture(20, 20, 20, 255));
