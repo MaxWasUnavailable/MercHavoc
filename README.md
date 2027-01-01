@@ -6,6 +6,8 @@ A mod that turns [MechHavoc](https://store.steampowered.com/app/3237920) into a 
 
 > **Early development.** It's playable, but the balance isn't finished and a new version may not load older outfits.
 
+Disclaimer for those who care: This is built with heavy AI usage. I'm a professional developer, so I know what to review and check. But if this is something you oppose, please keep it respectful.
+
 ## What's in it
 - **Contracts** for four factions and smaller employers: strikes, defences, escorts, assassinations, interceptions, duels and front lines. Your reputation decides who hires you and how hard it gets.
 - **A strategic map** the factions fight over. Your outfit's walker travels to its contracts, has encounters on the way, and its contracts move the fronts.
