@@ -48,6 +48,7 @@ DevTools suppresses the game's Steam stat increments (config `[Steam] SuppressSt
 Paths: `<game>` is `MECHHAVOC_DIR`. Saves and `Player.log` are in `%USERPROFILE%\AppData\LocalLow\MidDevelopment\MechHavoc\`; the BepInEx log is `<game>\BepInEx\LogOutput.log`.
 
 ## Way of working
+- Every change goes on a feature branch named after what it does (`squad-order-wheel`, `fix-crate-pathing`) and reaches `main` through a pull request that the maintainer approves. Nothing is committed to `main` directly, except the release commit `tools/release.ps1` makes once the maintainer has asked for a release.
 - Domain logic goes in Core and is written test-first. The plugin layer stays thin: adapters between game and domain types, patches, UI.
 - Keep tests lean: cover the primary success and failure scenarios, share fixtures and builders where they help, and skip edge cases a player can't actually reach.
 - The maintainer playtests; unit tests, the debug channel, logs and screenshots cover the rest.
