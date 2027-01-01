@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- The Wrecking Machine contract.
+
 ## [0.12.2] - 2026-12-30
 
 ### Changed
@@ -344,7 +347,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `merc contract template <n> <id> <twist>` posts a contract with a twist.
 - Six contracts in stages: Gun yard, One door and Four roads (bring a Tortoise in, then hold it), Burn the stores, Gate guns and Three marks.
 - 24 contract templates: seven recoveries, four defences, four to hold out, three escorts, two demolitions, two assassinations, a 3v3 duel and a double convoy.
-- Contract template `demo-unit`: destroy HIVE Industrial's DEMO Unit at DEMO Compound, a map new to contracts. Its kill is counted and leaves salvage.
 - HIVE Industrial drops Ice Circle's two-armed Scavenger as a boss on other maps, from difficulty 7.
 - Factions can field units that stand on one map only.
 

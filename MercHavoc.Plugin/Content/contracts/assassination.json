@@ -18,21 +18,6 @@
       ]
     },
     {
-      "id": "demo-unit", "name": "Wrecking Machine", "mission": "SD_DemoBoss", "map": "DEMO Compound", "type": "assassination",
-      "native": "hive-industrial", "employers": ["haulers", "coalition", "militia"], "targets": ["hive-industrial"],
-      "objectives": [
-        { "id": "Obj_DemoBoss_Boss", "label": "Destroy DEMO Unit", "required": true },
-        { "id": "Obj_DemoBoss_Ships", "label": "Destroy Ship", "required": false },
-        { "id": "Obj_DemoBoss_Turrets", "label": "Destroy Turret", "required": false }
-      ],
-      "difficulty": { "min": 2, "max": 4 }, "days": 2, "basePay": 4500,
-      "briefing": [
-        "{target} parks a DEMO Unit at {map} between jobs, and its last job was a village. Destroy it before it's sent out again.",
-        "{employer.short} lost two depots to the same {target} DEMO Unit. It has gone back to {map}, and they want it scrapped there.",
-        "The dune road has been buried under rock twice this month, both times by a {target} DEMO Unit. {employer.short} traced it to {map} and {employer:wants|want} it destroyed there."
-      ]
-    },
-    {
       "id": "scavenger-hunt", "name": "Scavenger Hunt", "mission": "FW_Guardnt", "map": "Ice Circle", "type": "assassination",
       "native": "hive-industrial", "employers": ["holdouts", "hive-broker"], "targets": ["hive-industrial", "hive-haven"],
       "objectives": [

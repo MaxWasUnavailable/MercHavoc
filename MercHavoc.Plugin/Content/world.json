@@ -97,8 +97,7 @@
         { "map": "Dune Compound", "at": [454, 150] },
         { "map": "Depot", "at": [335, 20] },
         { "map": "Lost Field", "at": [232, 58] },
-        { "layout": "tollgate", "at": [400, 84] },
-        { "map": "DEMO Compound", "at": [130, 18] }
+        { "layout": "tollgate", "at": [400, 84] }
       ],
       "market": { "weights": { "Wheeled": 3, "Rocket": 2 } }
     },

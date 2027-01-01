@@ -26,7 +26,7 @@ Twelve: the seven regions the game plays, and five outer ones with names of the 
 | Canyons | Militia | Small Town, Canyon Checkpoint, Forest Canyon |
 | Outskirts | Militia | PMO OS-4, Outskirt Path |
 | **Foundry Belt** | Militia, attacked by HIVE | Forest Factory, Mill; Sawpit |
-| Open Dunes | Militia, attacked by the Coalition | Sandy Road, Dune Gateway, Dune Compound, Depot, Lost Field, DEMO Compound |
+| Open Dunes | Militia, attacked by the Coalition | Sandy Road, Dune Gateway, Dune Compound, Depot, Lost Field |
 | Fortress Pass | Coalition | Barbican, Crossing, Respite, Zwinger |
 | Southern District | UEE | Grid Gates, Grid blocks |
 | Frozen Wastes | HIVE | Frozen Wastes, Ice Circle |
@@ -124,7 +124,7 @@ Fills are 60% opaque, stripes 70%, 11 units wide with a gap of 3. The colours be
 - **Frontline contracts** take a place of their ring: one for each contested sector within 5 days, at most two, the nearest first (`board.frontline` in `contracts.json`). They leave the easy slot alone, are always between the two sides of the front, and are posted nowhere else.
 - **Nothing expires by distance:** a far offer only takes longer, and the row says so. The board is renewed after a contract, and once it is 7 days old while none is accepted, so it never shows a front from last month. A renewal by waiting costs a week's upkeep. A posted offer stays as posted when a front moves, as with standing (D58).
 - **Comms** (follow-up): an effect `offers` on the array's levels, one more offer at 2 or 3 days each.
-- **Thin places** *(shipped templates without the frontline ones, within a day / at 2 or 3 days / farther, at ceiling 2)*: Canyons 31 / 15 / 12, Outskirts 37 / 18 / 3, Open Dunes 29 / 23 / 6, Copper Flats 6 / 32 / 20, Frozen Wastes 2 / 43 / 13, Grand Harbour 6 / 20 / 32, White Shelf 3 / 8 / 47. An outfit with little notoriety that ends up in the north finds few jobs nearby, so the outer sectors' templates need two each from difficulty 1 or 2. A map is on the board once, so the first ring also needs three maps:
+- **Thin places** *(shipped templates without the frontline ones, within a day / at 2 or 3 days / farther, at ceiling 2)*: Canyons 30 / 15 / 12, Outskirts 36 / 18 / 3, Open Dunes 28 / 23 / 6, Copper Flats 6 / 31 / 20, Frozen Wastes 2 / 42 / 13, Grand Harbour 6 / 20 / 31, White Shelf 3 / 8 / 46. An outfit with little notoriety that ends up in the north finds few jobs nearby, so the outer sectors' templates need two each from difficulty 1 or 2. A map is on the board once, so the first ring also needs three maps:
 
   | Offers short of the plan *(200 boards a ceiling, standing 0)* | Ceiling | Within a day / 2 or 3 days / farther | Reason |
   |---|---|---|---|

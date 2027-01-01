@@ -143,17 +143,6 @@ public class DebriefFileTests
     public void Parse_RejectsAUnitWithoutAName() =>
         DebriefFile.Parse(WithUnits("""{ "E_Walker": " " }""")).Errors.Should().Equal("corelessUnits 'E_Walker' has no name");
 
-    [Test]
-    public void ShippedFile_GivesTheDemoUnitAKillWithSalvage()
-    {
-        var rules = Shipped().Rules!;
-
-        var kill = rules.KillOf("E_DemolitionWorker")!;
-
-        kill.Name.Should().Be("DEMO Unit");
-        Enumerable.Range(0, 50).SelectMany(seed => kill.RollSalvage(rules, new SeededRandom(seed))).Should().NotBeEmpty();
-    }
-
     private static string WithUnits(string units) => File().Replace("\"lootTables\"", $"\"corelessUnits\": {units}, \"lootTables\"");
 
     private static DebriefFile Shipped() =>

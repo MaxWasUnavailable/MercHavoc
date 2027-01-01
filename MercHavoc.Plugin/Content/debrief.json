@@ -39,7 +39,6 @@
     ],
     "wreckPieces": 1
   },
-  "corelessUnits": { "E_DemolitionWorker": "DEMO Unit" },
   "lootTables": {
     // HIVE Industrial
     "SK-LW-13 Swarf": [
@@ -137,12 +136,6 @@
       { "item": "ec51f5ee-51ee-4744-9107-ee97dede6c09", "weight": 2 }, // MRL10
       { "chassisPiece": "156ee86e-7ea6-4670-b82d-40b143a1644d", "weight": 1 }, // Falcon
       { "item": "a07f520a-6243-4c40-8f9e-2d49424fc703", "weight": 1 }, // Sandblaster
-      { "weight": 4 }
-    ],
-    "DEMO Unit": [
-      { "item": "c9383fea-389c-4641-a454-fd17e75f3460", "weight": 2 }, // GL40-AB
-      { "item": "62f948ae-2a9d-4508-9f27-9078e1735fb8", "weight": 1 }, // Plasma Cutter
-      { "chassisPiece": "49ee721e-15fc-454b-8455-778d3f1befdf", "weight": 1 }, // Mathilde
       { "weight": 4 }
     ],
     "TM-PL-19 Pylon-PL": [
