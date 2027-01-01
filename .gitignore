@@ -29,6 +29,9 @@ coverage*.xml
 # Agent tooling (local settings, worktrees)
 .claude/
 
+# Work board, a repository of its own
+/.kanban/
+
 # Game logs, saves and dumps: may contain machine paths or personal data
 *.log
 *.dmp
