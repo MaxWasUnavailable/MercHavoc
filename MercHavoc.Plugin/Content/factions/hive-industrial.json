@@ -33,7 +33,7 @@
 // needs one. A faction of variants needs no
 // "enemyType": its forces replace the map's own spawning, so it isn't fought with ambient recipes or without a force.
 // "drawsModdedUnits": true also fields the units derived for installed modded chassis while the [Content]
-// UseModdedUnits setting is on. "vehicleDamage" is the factor on the damage its variant units deal (default 0.14):
+// ModdedUnits setting is on. "vehicleDamage" is the factor on the damage its variant units deal (default 0.14):
 // they fire the player's own weapons, which would otherwise kill a unit in seconds. "weaponDamage" has the factors on the
 // damage of the weapons its unit groups carry, by the start of the weapon object's name (the longest that fits counts); a
 // weapon not listed keeps the game's damage. "unitHealth" (default 1) is the factor on the health and armor of its unit

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Installed vehicle mods are on the market and in the forces of some factions by default. The setting is now `ModdedUnits` (was `UseModdedUnits`, off by default).
+
 ## [0.12.3] - 2027-01-01
 
 ### Removed
