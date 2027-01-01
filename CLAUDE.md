@@ -35,6 +35,7 @@ dotnet build -p:DeployToGame=false   # build without touching the game folder
 pwsh tools/game.ps1 start|stop|path|send|status -Owner <name>   # deploy + launch in a copy of the game for in-game checks
 pwsh tools/game-copies.ps1        # make or refresh the copies (.game/, gitignored)
 dotnet test                       # unit tests (Core, Common)
+pwsh tools/reference-assemblies.ps1 -OutDir <dir>   # stripped game assemblies for the release workflow's private repository; never commit them here
 pwsh tools/decompile.ps1          # refresh .decomp/ (keeps the previous output as .decomp-<stamp> for diffing)
 uv run tools/base-drawing/draw.py # redraw the pictures of the outfit's base (MercHavoc.Plugin/Content/base)
 just profile [owner]              # play six contracts in a copy and write artifacts/profile/<commit>.md; just release needs it passed

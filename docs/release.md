@@ -45,13 +45,19 @@ The `profile` command times every `Update`, `LateUpdate`, `FixedUpdate` and `OnG
    - commits `Release x.y.z` and creates the annotated tag `vx.y.z`.
 
    Nothing is pushed.
+3. `git push origin main vx.y.z`. The tag starts the release workflow (see GitHub release).
+
+## GitHub release
+`.github/workflows/release.yml` runs for each pushed version tag, or by hand for an existing one (`gh workflow run release.yml -f tag=vx.y.z`). It checks that the tag and `<Version>` agree, runs the tests, builds the zip with `tools/package.ps1` and publishes it as the tag's release, with its changelog section as the text.
+
+The runner has no game. It compiles against stripped copies of the game's assemblies (types and members without code) from a private repository, read with the deploy key in the secret `REFERENCES_DEPLOY_KEY`. They are never committed here. After a game update, or when `build/GameReferences.props` gains a reference, refresh them: `pwsh tools/reference-assemblies.ps1 -OutDir <checkout of the private repository>`, then commit and push there.
 
 ## The package
 `just package [x.y.z]` (`pwsh tools/package.ps1`) writes `artifacts/MercHavoc-x.y.z.zip`; the version defaults to `<Version>` in `Directory.Build.props`. It cleans the Release outputs, builds Release (`--no-incremental`, without deploying) into a fresh staging folder, zips it and checks the layout, so it works on any checkout, a release tag included, and changes no tracked file. `just release` packages through the same script.
 
 Release builds name source files from the repository root (`/_/`) or the NuGet package folder (`/_nuget/`), so stack traces keep file names and line numbers without a path of the machine. The check refuses a zip whose files, symbols or metadata hold such a path: the checkout's, a user folder's or a network share's.
 
-The zip is what a release is shared as: send or upload `artifacts/MercHavoc-x.y.z.zip`. Its root `README.txt` tells the recipient what MercHavoc is, the supported game and BepInEx builds (the Compatibility paragraph of `README.md`) and how to install it; the text is the template `tools/package-readme.txt`. The zip extracts into the game folder (BepInEx 5 installed):
+The zip is what a release is shared as: the GitHub release's, or `artifacts/MercHavoc-x.y.z.zip` of a local build. Its root `README.txt` tells the recipient what MercHavoc is, the supported game and BepInEx builds (the Compatibility paragraph of `README.md`) and how to install it; the text is the template `tools/package-readme.txt`. The zip extracts into the game folder (BepInEx 5 installed):
 
 ```
 README.txt

@@ -23,7 +23,7 @@ Planned: a campaign layer.
 MechHavoc build `2b4ae374d3814488a43855089391f1f5` (Unity 6000.0.59), BepInEx 5.4.23.6.
 
 ## Installation
-With a release zip (`MercHavoc-x.y.z.zip`): install [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) (x64) into the MechHavoc folder, then extract the zip into the MechHavoc folder so `BepInEx/plugins/` merges. `just package` builds the zip from a checkout.
+With a release zip (`MercHavoc-x.y.z.zip`, from the [releases](https://github.com/MaxWasUnavailable/MercHavoc/releases)): install [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) (x64) into the MechHavoc folder, then extract the zip into the MechHavoc folder so `BepInEx/plugins/` merges. `just package` builds the zip from a checkout.
 
 From a build, or by hand:
 1. Install [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) (x64) into the MechHavoc folder.
