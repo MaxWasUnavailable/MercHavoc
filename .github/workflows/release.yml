@@ -45,9 +45,7 @@ jobs:
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          global-json-file: global.json
 
       - name: Check the version and take its changelog section
         run: |
@@ -55,7 +53,7 @@ jobs:
           if (-not (Get-Content Directory.Build.props -Raw).Contains("<Version>$version</Version>")) { throw "Directory.Build.props isn't at $version." }
           $section = [regex]::Match((Get-Content CHANGELOG.md -Raw), "(?ms)^## \[$([regex]::Escape($version))\][^\n]*\n(.*?)(?=^## \[|^\[[^\]]+\]: |\z)")
           if (-not $section.Success) { throw "CHANGELOG.md has no section for $version." }
-          $install = "Extract the zip into the MechHavoc folder, with [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) (x64) installed. The ``README.txt`` in it says which game build it is for."
+          $install = "See [INSTALL.md](https://github.com/$env:GITHUB_REPOSITORY/blob/main/INSTALL.md). You need [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) (x64)."
           Set-Content release-body.md "$($section.Groups[1].Value.Trim())`n`n### Installation`n$install"
           "VERSION=$version" >> $env:GITHUB_ENV
 

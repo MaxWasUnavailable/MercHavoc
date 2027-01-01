@@ -17,7 +17,7 @@ MercHavoc.Damage/    Per-section damage for player vehicles (+ MercHavoc.Damage.
 MercHavoc.Allies/    AI-controlled player vehicles.
 MercHavoc.Plugin/    The game mode: adapters, Harmony patches, UI.
 MercHavoc.Core/      netstandard2.1, no Unity/BepInEx/game refs. Domain model. Unit-tested.
-MercHavoc.Tests/     net8.0 NUnit + FluentAssertions.
+MercHavoc.Tests/     net10.0 NUnit + FluentAssertions.
 build/GameReferences.props   game DLL references (publicized Assembly-CSharp)
 tools/decompile.ps1          decompiles the game into .decomp/ (gitignored); keeps the previous output for diffing
 docs/                        decisions, plan, spec

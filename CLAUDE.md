@@ -21,7 +21,7 @@ This file covers how to work in the repo and gives a high-level overview. It hol
 | `MercHavoc.Fixes` | Fixes for issues of the base game (`FixesPlugin`, GUID `MaxWasUnavailable.MercHavoc.Fixes`), each a class and self-check feature of its own: `SubEmitterCollisionFix` (crash while explosions throw debris), `LoadingWaitFix` (a fixed second of waiting on the loading screen). Depends on Common only and works without the game mode. |
 | `MercHavoc.Plugin` | Game mode plugin (`MercHavocPlugin`, GUID `MaxWasUnavailable.MercHavoc`): `Patches/`, adapters, UI, and `Content/` data files (`ModContent` items, deployed next to the plugin and read at startup). Depends on Common and the library plugins (Allies, Damage). |
 | `MercHavoc.Core` | netstandard2.1 domain model of the game mode. **No Unity, BepInEx, game or logging references** (only Newtonsoft.Json, which the game ships, for content files), so it stays unit-testable; domain code returns results and the plugin layer logs. |
-| `MercHavoc.Tests` | net8.0 NUnit + FluentAssertions; references the Core projects, Common, Allies and ModMenu (for their Unity-free code, such as the command registry, the profile pass mark, how a stance changes a vehicle's conduct and the mods menu's model). |
+| `MercHavoc.Tests` | net10.0 NUnit + FluentAssertions; references the Core projects, Common, Allies and ModMenu (for their Unity-free code, such as the command registry, the profile pass mark, how a stance changes a vehicle's conduct and the mods menu's model). |
 | `build/GameReferences.props` | Game DLL references; `Assembly-CSharp(-firstpass)` are publicized. Add Unity module refs here as needed. |
 | `Directory.Build.user.props` | Local `MECHHAVOC_DIR` (gitignored; template in the `.example` file). |
 
