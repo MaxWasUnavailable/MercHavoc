@@ -20,7 +20,7 @@ internal static class ModdedReport
         var entries = ModdedUnits.Entries(UnitVariants.Explicit) ??
                       throw new CommandException("The market's prices aren't available yet; this opens from the main game menu");
         var name = GameContent.Names();
-        var lines = new List<string> { $"UseModdedUnits is {(ModdedUnits.Enabled ? "on" : "off")}; {entries.Count} installed modded chassis" };
+        var lines = new List<string> { $"ModdedUnits is {(ModdedUnits.Enabled ? "on" : "off")}; {entries.Count} installed modded chassis" };
         foreach (var entry in entries)
         {
             var chassis = entry.Chassis;

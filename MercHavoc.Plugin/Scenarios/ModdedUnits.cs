@@ -10,7 +10,7 @@ namespace MercHavoc.Plugin.Scenarios;
 
 /// <summary>
 ///     Content derived for the installed JSON-modded chassis that content doesn't cover (<see cref="DerivedUnits" />),
-///     used only when the config setting <c>[Content] UseModdedUnits</c> is on (read at startup, default off). Then the
+///     used while the config setting <c>[Content] ModdedUnits</c> is on (read at startup, default on). Then the
 ///     generated stock variants join <see cref="UnitVariants.Current" />, so the market sells them and their chassis, and
 ///     <see cref="Drawable" /> lists the entries a faction catalogue may draw from. The entries are rebuilt when the
 ///     installed mods change.
@@ -26,9 +26,9 @@ internal static class ModdedUnits
 
     internal static void Initialize(ILogger logger, ConfigFile config)
     {
-        Enabled = config.Bind("Content", "UseModdedUnits", false,
-            "Derives a tier, roles, a threat, a price and a stock build for installed modded chassis that no variant file covers, " +
-            "and puts them on the market and in the units that faction catalogues may draw. Read at startup.").Value;
+        Enabled = config.Bind("Content", "ModdedUnits", true,
+            "Sells installed vehicle mods on the market and lets some factions field them, with a tier, a price and a stock build " +
+            "worked out from the vehicle where no variant file covers it. Applies after a restart.").Value;
         ModRefresh.Refreshed += () =>
         {
             _for = null;
