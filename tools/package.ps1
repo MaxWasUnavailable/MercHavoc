@@ -49,6 +49,54 @@ function Get-PackageReadme {
 # The game mode's content folders, each of JSON files and optionally a _format.md for content authors; comms also has Markdown content, base pictures.
 $contentFolders = @('traits', 'item-variants', 'variants', 'factions', 'contracts', 'comms', 'maps', 'base', 'pilots', 'encounters')
 
+# Patterns of paths that name the machine a package was built on: its checkout, user folders, a folder with the user's
+# name, its network shares.
+function Get-MachinePatterns {
+    $patterns = @([regex]::Escape($root), '[a-z]:[\\/]+users[\\/]', '/(?:home|users)/[a-z0-9._-]+/')
+    if ([Environment]::UserName) { $patterns += "[\\/]$([regex]::Escape([Environment]::UserName))[\\/]" }
+    if ([Environment]::MachineName) { $patterns += "\\\\$([regex]::Escape([Environment]::MachineName))\\" }
+    $patterns
+}
+
+# Throws when the bytes hold text that names the machine, as UTF-8 or as UTF-16 at either alignment.
+function Assert-NoMachineText([string]$Name, [byte[]]$Bytes) {
+    $texts = @([Text.Encoding]::Latin1.GetString($Bytes), [Text.Encoding]::Unicode.GetString($Bytes))
+    if ($Bytes.Length -gt 1) { $texts += [Text.Encoding]::Unicode.GetString($Bytes, 1, $Bytes.Length - 1) }
+    foreach ($pattern in Get-MachinePatterns) {
+        foreach ($text in $texts) {
+            if ([regex]::IsMatch($text, $pattern, 'IgnoreCase, CultureInvariant')) { throw "$Name names the machine it was built on (pattern $pattern)." }
+        }
+    }
+}
+
+# Throws when the symbols name a source file by its path on the machine. They store paths in parts, so a search of the
+# bytes doesn't find them.
+function Assert-MappedSources([string]$Name, [byte[]]$Bytes) {
+    $provider = [Reflection.Metadata.MetadataReaderProvider]::FromPortablePdbStream([IO.MemoryStream]::new($Bytes))
+    try {
+        $reader = $provider.GetMetadataReader()
+        foreach ($handle in $reader.Documents) {
+            $source = $reader.GetString($reader.GetDocument($handle).Name)
+            if ($source -notmatch '^/_(nuget)?/') { throw "$Name names a source file by its path on this machine: $source" }
+        }
+    } finally { $provider.Dispose() }
+}
+
+# Checks every packaged file, and the zip itself for its entry names, comments and extra fields.
+function Test-MachineText {
+    Assert-NoMachineText (Split-Path $zip -Leaf) ([IO.File]::ReadAllBytes($zip))
+    $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+    try {
+        foreach ($entry in $archive.Entries) {
+            $content = [IO.MemoryStream]::new()
+            $stream = $entry.Open()
+            try { $stream.CopyTo($content) } finally { $stream.Dispose() }
+            Assert-NoMachineText $entry.FullName $content.ToArray()
+            if ($entry.Name.EndsWith('.pdb')) { Assert-MappedSources $entry.FullName $content.ToArray() }
+        }
+    } finally { $archive.Dispose() }
+}
+
 function Test-Package {
     $archive = [IO.Compression.ZipFile]::OpenRead($zip)
     try {
@@ -78,7 +126,7 @@ function Test-Package {
     if (-not $readme) { throw 'The package is missing README.txt.' }
     if ($readme -match '\{\{') { throw 'README.txt has an unfilled placeholder.' }
     if (-not $readme.Contains((Get-Compatibility))) { throw 'README.txt does not state the compatibility from README.md.' }
-    if ($readme -match '(?i)[a-z]:\\|/users/|/home/') { throw 'README.txt contains a local path.' }
+    Test-MachineText
     $entries | ForEach-Object { "    $_" }
 }
 

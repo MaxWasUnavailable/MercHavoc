@@ -24,6 +24,11 @@
     <PackageTags>mechhavoc;bepinex</PackageTags>
   </PropertyGroup>
 
+  <!-- SourceLink writes the path of the checkout into the symbols. See PathMap in Directory.Build.targets. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+
   <ItemGroup Condition="'$(TargetFramework.TrimEnd(`0123456789`))' == 'net'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all"/>
   </ItemGroup>

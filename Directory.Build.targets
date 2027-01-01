@@ -1,4 +1,11 @@
 <Project>
+  <!-- Release assemblies and symbols name source files from the repository or the NuGet package folder, never by their
+       path on the machine. NuGetPackageRoot isn't known yet in Directory.Build.props. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+    <PathMap Condition="'$(NuGetPackageRoot)' != ''">$(PathMap),$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))=/_nuget/</PathMap>
+  </PropertyGroup>
+
   <!-- Deploys each plugin into its own folder under a BepInEx plugins folder: the release package's when PackageDir is
        set, else the game's. The game deploy is skipped when BepInEx isn't installed or DeployToGame is false. -->
   <PropertyGroup Condition="'$(PackageDir)' != ''">
