@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2027-01-02
+
 ### Changed
 - Installed vehicle mods are on the market and in the forces of some factions by default. The setting is now `ModdedUnits` (was `UseModdedUnits`, off by default).
 
@@ -594,7 +596,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MercHavoc.DevTools plugin: a debug command channel (`help`, `dump-state`, `screenshot`, `goto`, `ui`, `gui`, and `merc` commands for driving every merc-mode feature), content dumps, Steam stat suppression and background running.
 - Unit-test project for the domain model, and tooling for decompiling the game, launching it for in-game checks and cutting releases with a player package.
 
-[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.12.3...HEAD
+[Unreleased]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.12.3...v0.13.0
 [0.12.3]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.12.2...v0.12.3
 [0.12.2]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/MaxWasUnavailable/MercHavoc/compare/v0.12.0...v0.12.1
